@@ -195,6 +195,10 @@ window.addEventListener("keyup",e=>{const k=code(e);if(k!=="Space"&&k!=="Enter")
 window.addEventListener("blur",cancelInput);window.addEventListener("narbe-input-cancelled",cancelInput);document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelInput()});
 
 if(game?.pendingCast&&!game.placement&&!game.attackChain&&!game.rivalTurn){delete game.pendingCast;if(game.phase==="cast")R.startRivals(game,"cast");save()}
+// Gate the first interactive screen on the complete approved atlas load.
+// Loading remains noninteractive: no scanner choices or intermediate sprites.
+$("title").textContent="Preparing the battlefield";
+$("message").textContent="Loading character artwork.";
+await approvedArtReady;
 title();
 
-approvedArtReady.then(()=>{const portrait=$("wizard-portrait");if(!portrait.hidden&&portrait.dataset.artSource==="legacy"&&game){const active=game.players[game.active??0];const art=active&&wizardCanvas(R.wizard(game,active.id)||{owner:active.id});if(art){const ctx=portrait.getContext("2d");ctx.clearRect(0,0,32,32);ctx.imageSmoothingEnabled=false;ctx.drawImage(art,0,0,32,32);portrait.dataset.artSource="approved"}}});

@@ -12,7 +12,17 @@ const url="http://127.0.0.1:"+server.address().port+"/";
 const seed=R.createGame(2,4,4);seed.players[0].hand=["Giant Rat","Wall"];
 async function press(page,key){await page.waitForTimeout(80);await page.keyboard.press(key);await page.waitForTimeout(80)}
 const check=async(page,selector,expected)=>{await page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[selector,expected]);};
-try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404,632],[1170,526]]){
+try{
+ // Hold atlas requests until the initial loading state is visible.
+ {const page=await browser.newPage();let release;const gate=new Promise(r=>release=r);
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route(/\/(wizards|humanoids|animals|mounts|flying|dragons|undead)\.png$/,async route=>{await gate;await route.continue()});
+ try{await page.goto(url,{waitUntil:"commit"});await page.waitForFunction(()=>document.querySelector("#title")?.textContent==="Preparing the battlefield");
+ assert.equal(await page.locator("#choices button").count(),0,"No gameplay choices before atlas readiness");
+ release();await page.waitForFunction(()=>document.querySelector("#choices button"));
+ assert.equal(await page.evaluate(async()=>await (await import("./scene.mjs")).approvedArtReady),true);
+ }finally{release();await page.close()}}
+ for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404,632],[1170,526]]){
  const page=await browser.newPage({viewport:{width,height}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());

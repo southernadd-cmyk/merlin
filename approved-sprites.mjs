@@ -6,8 +6,8 @@ export function directionFor(dx,dy){if(!dx&&!dy)return 0;return Math.abs(dx)>Mat
 const images=new Map();
 export function loadApproved(onReady=()=>{}){
  return Promise.all([...new Set(Object.values(spriteMap).map(p=>p.atlas))].map(atlas=>new Promise(resolve=>{
- const im=new Image();im.onload=()=>{const columns=Object.values(spriteMap).filter(p=>p.atlas===atlas).length;if(im.naturalWidth===columns*CELL&&im.naturalHeight===4*CELL){images.set(atlas,im);onReady();resolve(true)}else resolve(false)};im.onerror=()=>resolve(false);im.src=new URL(atlas,import.meta.url).href;
- }))).then(results=>results.every(Boolean))
+ const im=new Image();im.onload=()=>{const columns=Object.values(spriteMap).filter(p=>p.atlas===atlas).length;if(im.naturalWidth===columns*CELL&&im.naturalHeight===4*CELL){images.set(atlas,im);resolve(true)}else resolve(false)};im.onerror=()=>resolve(false);im.src=new URL(atlas,import.meta.url).href;
+ }))).then(results=>{onReady();return results.every(Boolean)})
 }
 export function paintApproved(ctx,name,dir=0,x=0,y=0,size=96){
  const p=spriteMap[name],im=p&&images.get(p.atlas);if(!im)return false;
