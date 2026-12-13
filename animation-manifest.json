@@ -1,1 +1,29 @@
-{"cell":96,"banks":{}}
+{
+  "cell": 96,
+  "banks": {
+    "Merlin": {
+      "cast": "anim-merlin-cast.png"
+    },
+    "Morgan le Fay": {
+      "cast": "anim-morgan-le-fay-cast.png"
+    },
+    "Maugis": {
+      "cast": "anim-maugis-cast.png"
+    },
+    "Medea": {
+      "cast": "anim-medea-cast.png"
+    },
+    "Nimue": {
+      "cast": "anim-nimue-cast.png"
+    },
+    "Atlantes": {
+      "cast": "anim-atlantes-cast.png"
+    },
+    "Circe": {
+      "cast": "anim-circe-cast.png"
+    },
+    "Klingsor": {
+      "cast": "anim-klingsor-cast.png"
+    }
+  }
+}
