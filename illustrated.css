@@ -1,0 +1,65 @@
+
+/* MB04f. Illustrated sword-and-sorcery rulebook. Live DOM controls remain
+   separate from decorative artwork. Wide layouts give the board priority. */
+:root{--ink:#211a13;--paper:#ead1a0;--paper-light:#f3ddb0;--red:#8d251b;--gold:#e8ba4b;--edge:#382718;--paper-texture:url("paper.svg")}
+html,body{background:#211a18;color:var(--ink);font-family:Georgia,"Palatino Linotype",serif}
+#game{background:linear-gradient(180deg,#1e1b18 0%,#28231c 24%,#33291d 100%);max-width:none;gap:8px;padding:8px}
+header{min-width:0;border:0;border-bottom:4px double #d2a24e;box-shadow:none;background:#211e1b;gap:10px;padding:4px 6px 7px;position:relative;isolation:isolate;color:#fae9c9}
+.brand{min-width:0;flex:1 1 auto;padding:5px 13px 8px;background:var(--paper-texture),linear-gradient(135deg,#9b2e20,#76271c 65%,#8d251b);border:2px solid #c69b4c;box-shadow:inset 0 0 0 2px #261c14;transform:skewX(-3deg)}
+.brand h1,.brand small{display:block;transform:skewX(3deg);font-family:Georgia,"Palatino Linotype",serif;text-transform:uppercase;font-weight:900}
+.brand small{font-size:clamp(12px,1.35vw,19px);line-height:1;color:#fff0d2;letter-spacing:.035em;text-shadow:1px 1px #18120e}
+.brand h1{font-size:clamp(24px,3.1vw,48px);line-height:.98;color:#efbf50;letter-spacing:.005em;text-shadow:2px 2px 0 #21150e,-1px -1px 0 #21150e;margin-top:5px}
+.subtitle-ribbon{display:none;font:bold clamp(14px,1.5vw,22px)/1.05 Georgia,serif;text-transform:uppercase;background:var(--paper-texture),#e8c98c;border:2px solid #4d3320;padding:8px 10px;color:#201811;box-shadow:2px 3px #0d0b09;text-align:center;transform:rotate(-2deg);max-width:20%}
+.battle-status{flex:0 1 auto;text-align:center;gap:6px}#summary{font:900 clamp(14px,1.7vw,25px)/1.1 Georgia,serif;text-transform:uppercase;color:#fff1d5;text-align:center;text-wrap:balance}
+#phase-label{display:block;font:900 clamp(13px,1.6vw,22px)/1.1 Georgia,serif;letter-spacing:.015em;color:#fff0d0;background:var(--paper-texture),#92291d;padding:5px 13px;border:1px solid #c39a49;text-align:center;box-shadow:inset 0 0 0 1px #342017}
+#scan-status{flex:0 0 auto;min-width:0;max-width:110px;font:700 14px/1.2 Arial,sans-serif;color:#fff2d6}
+#illustration,#landscape-frieze{display:none}
+#arena,#command{border:4px solid #39291b;outline:2px solid #c9a464;outline-offset:-2px;border-radius:3px;background:var(--paper-texture),var(--paper);box-shadow:inset 0 0 0 2px #8e693c,0 2px 0 #0c0a09}
+#arena{background:#e7cc98}
+#command{padding:clamp(9px,1.2vw,18px);gap:10px;color:var(--ink)}
+.command-heading{border-bottom:2px solid #9b3e29;padding-bottom:8px;gap:8px}
+#command-kicker{font:900 clamp(13px,1.4vw,20px)/1 Georgia,serif;color:#7d271a;text-transform:uppercase;letter-spacing:.025em;margin-bottom:4px}
+h2{font:900 clamp(24px,2.35vw,36px)/1.06 Georgia,"Palatino Linotype",serif;color:#211a13;text-shadow:none;letter-spacing:-.015em}
+#message{font:700 clamp(19px,1.65vw,25px)/1.23 Georgia,"Palatino Linotype",serif;color:#241b13;border-bottom:2px solid #a75338;padding-bottom:10px;min-height:0;overflow-wrap:anywhere}
+#wizard-portrait{background:#c3a375;border:2px solid #4a321c;width:48px;height:48px}
+#choices{gap:8px}
+button{position:relative;min-height:60px;font:700 clamp(19px,1.65vw,25px)/1.12 Georgia,"Palatino Linotype",serif;background:var(--paper-texture),linear-gradient(180deg,#f1d9a8,#e2bd7b);border:3px solid #3c2919;border-radius:5px;color:#22180e;box-shadow:inset 0 0 0 1px #ae8244,inset 0 0 0 3px #f2d7a2,0 2px #9e783f;text-align:left;padding:9px 13px}
+button:hover{background:var(--paper-texture),#f7e2b3}
+button.scan,button:focus-visible{background:var(--paper-texture),#8f281d;color:#fff5df;outline:4px solid #f6cd56;outline-offset:-5px;border-color:#231911;box-shadow:inset 0 0 0 7px #b34f2d,0 2px #4b291c;text-shadow:0 1px #401810}
+button.scan.braked{outline-style:dotted}
+#choices button[data-menu-icon]{display:flex;align-items:center;gap:12px}
+.menu-icon{display:block;width:30px;height:30px;flex:0 0 30px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#board-current{min-height:76px;background:var(--paper-texture),#8f281d;color:#fff5df;border:4px solid #edbc47;box-shadow:inset 0 0 0 2px #4f291a;text-shadow:0 1px #411a10;font-size:clamp(20px,1.8vw,26px)}
+#board-current:disabled{background:var(--paper-texture),#e8cb93;color:#241b13;border:2px solid #4b321d;box-shadow:none;text-shadow:none}
+.board-hint{font:700 16px/1.2 Georgia,serif;color:#302216}
+#arena .arena-caption{font:bold italic clamp(13px,1.5vw,21px)/1.15 Georgia,serif;background:var(--paper-texture),#e8c98c;color:#2a1b11;border:2px solid #4c311c;box-shadow:1px 2px #3a2a1a;bottom:5px;left:6px;padding:4px 11px}
+#game[data-effect="magic"] #arena{border-color:#70468a;box-shadow:inset 0 0 0 2px #e5c6ff}
+#game[data-effect="magic"] #title{color:#542b6a}
+#game[data-effect="combat"] #arena{border-color:#9a4223}
+#game[data-effect="move"] #arena{border-color:#4c5c31}
+@media(min-width:1200px) and (min-height:680px){
+ #game,#game.board-picker{grid-template-columns:minmax(150px,.23fr) minmax(0,1fr) minmax(330px,.56fr);grid-template-rows:auto minmax(0,1fr) 32px;gap:9px;padding:9px}
+ header{grid-column:1/-1;min-height:112px;gap:17px}
+ .brand{flex:0 1 43%;padding:8px 16px 11px}
+ .brand h1{font-size:clamp(31px,3.2vw,55px);max-width:17ch}
+ .subtitle-ribbon{display:block;flex:0 1 20%}
+ .battle-status{margin-left:auto}
+ #illustration{display:flex;grid-column:1;grid-row:2;position:relative;min-height:0;overflow:hidden;border:3px solid #2c2016;background:#152739;box-shadow:inset 0 0 0 2px #a8874b}
+ #illustration img{width:100%;height:100%;object-fit:cover;object-position:43% center;display:block}
+ .portrait-plaque{position:absolute;bottom:7px;left:6px;right:6px;font:italic bold clamp(12px,1.4vw,20px)/1.1 Georgia,serif;text-align:center;background:var(--paper-texture),#e6c98e;border:2px solid #2c1d13;padding:7px 4px;color:#21150e}
+ #arena{grid-column:2;grid-row:2}
+ #command{grid-column:3;grid-row:2}
+ #landscape-frieze{display:block;grid-column:1/-1;grid-row:3;background:#dfbf81 url("frieze.svg") repeat-x bottom center/auto 32px;border-top:2px solid #53361f;border-bottom:3px solid #8d251b}
+}
+@media(max-width:1199px),(max-height:679px){.brand{flex:1 1 46%;padding:5px 9px}.brand h1{font-size:clamp(20px,2.6vw,34px)}.brand small{font-size:12px}.subtitle-ribbon{display:none}}
+@media(max-width:800px){#game{gap:5px;padding:5px}header{gap:5px;padding:3px 3px 5px;min-height:0}.brand{padding:4px 5px}.brand h1{font-size:clamp(19px,3.6vw,28px);line-height:1.02}.brand small{font-size:10px}#summary{font-size:14px}#phase-label{font-size:12px;padding:3px 5px}#command{padding:7px;gap:5px}.command-heading{padding-bottom:4px}h2{font-size:23px}#message{font-size:18px;padding-bottom:5px}#choices{gap:5px}button{font-size:18px;min-height:64px;padding:7px}#wizard-portrait{width:36px;height:36px}#choices button[data-menu-icon]{gap:6px}.menu-icon{width:24px;height:24px;flex-basis:24px}}
+@media(max-height:560px){header{min-height:0}.brand small{display:none}.brand h1{font-size:22px}#phase-label{font-size:12px}#game #command{padding:5px;gap:3px}.command-heading{padding-bottom:3px}#message{font-size:16px;padding-bottom:3px;line-height:1.15}h2{font-size:21px}button{font-size:16px;min-height:64px;padding:5px}#board-current{min-height:64px;font-size:18px}.board-hint{display:none}.menu-icon{display:none}}
+@media(max-width:460px){#phase-label{display:none}#command-kicker{display:none}.brand small{display:none}#summary{font-size:12px}#scan-status{font-size:12px;max-width:68px}}
+#game.large button{font-size:24px}#game.large #message{font-size:24px}
+#game.contrast{background:#000}#game.contrast #illustration,#game.contrast #landscape-frieze{visibility:hidden}
+#game.contrast header,#game.contrast .brand,#game.contrast #phase-label,#game.contrast #command,#game.contrast button{background:#000;color:#fff;border-color:#fff;box-shadow:none;text-shadow:none}
+#game.contrast #arena{background:#000;border-color:white;outline-color:#fff}
+#game.contrast h1,#game.contrast h2,#game.contrast #message,#game.contrast #command-kicker,#game.contrast #phase-label,#game.contrast #summary,#game.contrast .board-hint{color:white;text-shadow:none;border-color:#fff}
+#game.contrast button.scan,#game.contrast button:focus-visible{background:#182a54;outline:4px solid #ff0;color:white}
+#game.contrast #arena .arena-caption{background:#000;color:#fff;border-color:white;box-shadow:none}
+@media(min-width:1200px) and (min-height:680px){#game.contrast,#game.contrast.board-picker{grid-template-columns:0 minmax(0,1fr) minmax(330px,.48fr)}}
