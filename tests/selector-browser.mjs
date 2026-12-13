@@ -33,6 +33,25 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  if(illustrated){const layout=await page.evaluate(async()=>{const img=document.querySelector("#illustration img");await img.decode();const a=document.querySelector("#illustration").getBoundingClientRect(),b=document.querySelector("#arena").getBoundingClientRect(),c=document.querySelector("#command").getBoundingClientRect(),f=document.querySelector("#landscape-frieze").getBoundingClientRect();return {artWidth:a.width,artHeight:a.height,ordered:a.right<=b.left&&b.right<=c.left,footer:f.height,decoded:img.naturalWidth>0,boardWidth:b.width,commandWidth:c.width}});assert.ok(layout.artWidth>=128&&layout.artHeight>=180&&layout.ordered&&layout.footer>=18&&layout.decoded&&layout.boardWidth>layout.commandWidth,JSON.stringify(layout));}
  await check(page,"#command-kicker","The grimoire");
  await page.screenshot({path:"artifacts/illustrated-menu-"+width+"x"+height+".png"});
+ // Windows voices have long vendor/locale names: visible text is concise,
+ // full scan and accessible labels stay intact. All settings pages must fit.
+ await page.evaluate(()=>{window.NarbeVoiceManager.getCurrentVoice=()=>({name:"Microsoft George - English (United Kingdom)",lang:"en-GB"})});
+ await page.getByRole("button",{name:"Settings",exact:true}).click();
+ const voiceButton=page.locator('[data-id="voice"]');
+ assert.equal(await voiceButton.textContent(),"Voice: George");
+ assert.equal(await voiceButton.getAttribute("aria-label"),"Voice: Microsoft George - English (United Kingdom)");
+ async function settingsFit(){
+  const bad=await page.evaluate(()=>{const q=document.querySelector("#command").getBoundingClientRect();return [...document.querySelectorAll("#choices button")].flatMap(b=>{const r=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b);const tr=range.getBoundingClientRect();return r.bottom>q.bottom+1||r.right>q.right+1||r.top<q.top-1||tr.bottom>r.bottom+1||tr.right>r.right+1||r.height<63?[{text:b.textContent,button:r.toJSON(),textRect:tr.toJSON(),panel:q.toJSON()}]:[]})});
+  assert.deepEqual(bad,[],JSON.stringify({width,height,bad}));
+ }
+ await settingsFit();
+ await page.getByRole("button",{name:"Next settings page",exact:true}).click();
+ await settingsFit();
+ await page.getByRole("button",{name:"Large text: Off",exact:true}).click();
+ await settingsFit();
+ await page.getByRole("button",{name:"Large text: On",exact:true}).click();
+ for(let p=2;p<5;p++){await page.getByRole("button",{name:"Next settings page",exact:true}).click();await settingsFit()}
+ await page.getByRole("button",{name:"Back",exact:true}).click();
  await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
  await page.getByRole("button",{name:"Spellbook",exact:true}).click();
  await page.getByRole("button",{name:/Giant Rat/}).click();
