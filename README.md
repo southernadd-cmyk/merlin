@@ -11,3 +11,5 @@ Accessibility target: [Benny's Hub ACCESSIBILITY.md](https://github.com/NARBEHOU
 ## Third-party art
 
 Selected tiles from [LPC Medieval Village Decorations](https://opengameart.org/content/lpc-medieval-village-decorations) by bluecarrot16 and contributing artists are used for the peripheral scenery and Magic Fire. The adapted art is CC BY-SA 3.0. Full author credits, source links and modifications are recorded in [LPC-CREDITS.txt](LPC-CREDITS.txt), also shipped with the playable game. The remaining custom creature and wizard sprites are unchanged.
+
+Additional LPC artwork: Monsters, Birds and Fruit Trees supply the cobra, bat, ghost, blob, eagle and both magical woods. See LPC-CREDITS.txt for exact credits, selected licences and changes. The existing custom horse, other creatures and wizard sprites remain until appropriate complete LPC art is available.
