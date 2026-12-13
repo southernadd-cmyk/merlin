@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Merlin's Greatest Battle</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css"></head>
+<body><main id="game" data-choice-state="step"><header><div class="brand"><small>THE BATTLE OF WIZARDS</small><h1>Merlin's Greatest Battle</h1></div><div id="summary"></div><div id="scan-status" aria-live="polite"></div></header><section id="arena" aria-label="Battlefield"><canvas id="fallback" aria-hidden="true"></canvas><div id="three" aria-hidden="true"></div><div class="arena-caption" id="caption">The ancient clearing</div></section><section id="command" aria-label="Commands"><h2 id="title"></h2><p id="message" aria-live="polite"></p><div id="choices"></div></section></main>
+<script src="shared/platform.js"></script>
+<script src="shared/scan-status-badge.js"></script>
+<script src="shared/choice-scan.js"></script>
+<script src="shared/choice-scan-adapter.js"></script>
+<script src="shared/scan-manager.js"></script>
+<script src="shared/voice-manager.js"></script>
+<script src="shared/safe-audio.js"></script>
+<script src="shared/ios-audio-fix.js"></script>
+<script src="shared/communication-channel.js"></script>
+<script src="shared/communication-speech.js"></script>
+<script type="module" src="app.mjs"></script></body></html>
