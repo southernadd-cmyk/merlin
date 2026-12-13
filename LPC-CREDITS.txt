@@ -105,3 +105,36 @@ https://opengameart.org/content/rpg-indoor-tileset-expansion-1
 Lanea Zimmerman (Sharm), William.Thompsonj
 CC-BY 3.0 / GPL 3.0 / GPL 2.0 / OGA-BY 3.0
 https://opengameart.org/content/lpc-dungeon-elements
+
+## Additional MB04d sprites
+
+"[LPC] Monsters" by Charles Sanchez (CharlesGabriel), bagzie, and bluecarrot16.
+https://opengameart.org/content/lpc-monsters
+https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+https://opengameart.org/content/bat-sprite
+CC BY-SA 3.0+ or GPL 3.0+; bat sprite also OGA-BY 3.0.
+Used for King Cobra, Ghost, Gooey Blob and Bat.
+
+"[LPC] Birds" by bluecarrot16, commissioned by castelonia.
+https://opengameart.org/content/lpc-birds
+CC BY 3.0 selected (https://creativecommons.org/licenses/by/3.0/).
+Eagle sprite and red bird frame (reserved, not used by rules).
+
+"[LPC] Fruit Trees" by bluecarrot16, Joshua Taylor, and cynicmusic. Commissioned by castelonia.
+https://opengameart.org/content/lpc-fruit-trees
+CC-BY-SA 3.0 / GPL 3.0
+
+## BASED ON:
+
+Fruit and Veggie Inventory
+JT = Joshua Taylor
+CC-BY-SA 3.0 / GPL 3.0 
+https://opengameart.org/content/fruit-and-veggie-inventory
+
+Pixelsphere 32x32 Tileset + Grass + Trees
+cynicmusic
+CC0
+http://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees
+
+Used for Magic Wood and Shadow Wood.
+Modifications: individual frames cropped from supplied files, trimmed, fitted into transparent 32x32 cells by nearest-neighbour resampling, palette-quantized and combined into a local embedded PNG atlas. Adapted atlas distributed under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Game code remains separate.
