@@ -18,7 +18,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
- await page.evaluate(async()=>{for(const font of ['Uncial Antiqua','Castoro Titling']){const faces=await document.fonts.load('24px "'+font+'"');if(!faces.length||faces.some(f=>f.status!=="loaded"))throw Error("Missing local font "+font)};await document.fonts.ready});
+ await page.evaluate(async()=>{for(const font of ['Germania One','Space Grotesk']){const faces=await document.fonts.load('24px "'+font+'"');if(!faces.length||faces.some(f=>f.status!=="loaded"))throw Error("Missing local font "+font)};await document.fonts.ready});
  assert.equal(await page.locator(".brand h1").textContent(),"MERLIN");
  assert.equal(await page.locator("#summary").evaluate(e=>getComputedStyle(e).textAlign),"right");assert.equal(await page.locator("#phase-label").evaluate(e=>getComputedStyle(e).textAlign),"right");
  if(width>=1200&&height>=680){const bounds=await page.evaluate(()=>{const h=document.querySelector("header").getBoundingClientRect(),l=document.querySelector(".brand h1").getBoundingClientRect();return {top:l.top-h.top,bottom:h.bottom-l.bottom,delta:Math.abs((l.top+l.bottom-h.top-h.bottom)/2)}});assert.ok(bounds.top>=0&&bounds.bottom>=0&&bounds.delta<=8,JSON.stringify(bounds));}
@@ -33,7 +33,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  const plaqueVariants=await page.locator("#choices button").evaluateAll(es=>es.map(e=>getComputedStyle(e).getPropertyValue("--plaque-normal").trim()));
  assert.equal(new Set(plaqueVariants).size,3,JSON.stringify(plaqueVariants));
  assert.ok(plaqueVariants.every(v=>/command-plaque-[abc]\.svg/.test(v)));
- assert.ok((await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Uncial Antiqua"));assert.ok((await page.locator("#title").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Castoro Titling"));
+ assert.ok((await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Germania One"));assert.ok((await page.locator("#title").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Germania One"));assert.ok((await page.locator("#message").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Space Grotesk"));
  if(width===1440){
  const original=await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"));
  const ink=await page.evaluate(async()=>{const {paintAttack}=await import("/attack-effects.mjs"),c=document.createElement("canvas");c.width=200;c.height=100;const ctx=c.getContext("2d");return ["melee","ranged"].map(kind=>{ctx.clearRect(0,0,200,100);paintAttack(ctx,kind,[30,50],[130,50],.4,40);return ctx.getImageData(0,0,200,100).data.some((v,i)=>i%4===3&&v>0)})});assert.deepEqual(ink,[true,true],"Both physical attack effects must draw visible pixels");
