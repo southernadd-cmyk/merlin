@@ -24,6 +24,30 @@
     },
     "Klingsor": {
       "cast": "anim-klingsor-cast.png"
+    },
+    "Goblin": {
+      "walk": "anim-goblin-walk.png",
+      "melee": "anim-goblin-melee.png"
+    },
+    "Orc": {
+      "walk": "anim-orc-walk.png",
+      "melee": "anim-orc-melee.png"
+    },
+    "Elf": {
+      "walk": "anim-elf-walk.png",
+      "melee": "anim-elf-melee.png"
+    },
+    "Faun": {
+      "walk": "anim-faun-walk.png",
+      "melee": "anim-faun-melee.png"
+    },
+    "Ogre": {
+      "walk": "anim-ogre-walk.png",
+      "melee": "anim-ogre-melee.png"
+    },
+    "Giant": {
+      "walk": "anim-giant-walk.png",
+      "melee": "anim-giant-melee.png"
     }
   }
 }
