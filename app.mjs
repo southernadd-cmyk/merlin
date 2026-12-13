@@ -42,6 +42,7 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
 }
 function save(){if(!practice)put(SAVE,game);put(PREF,options)}
 function last(){return game?.log.at(-1)||""}
+function rivalTiming(text,setting=0){const pace=[2000,1000,500][setting]||2000;const reading=Math.max(pace+500,Math.ceil(text.trim().split(/\s+/).length/([2.5,3.5,5][setting]||2.5)*1000));return {pace,reading}}
 function stopDemo(){clearTimeout(demoTimer);demoTimer=null;demo=null;$("game").dataset.demo="false";$("arena").removeAttribute("aria-description")}
 function startDemo(){
  demo=R.createDemoBattle(demoSeed++);$("game").dataset.demo="true";$("arena").setAttribute("aria-description","Silent automated battle between eight computer-controlled wizards");
@@ -52,12 +53,13 @@ function startDemo(){
  if(!battle.rivalTurn)R.startRivals(battle,battle.phase);
  const e=R.advanceRivals(battle);
  if(!e){schedule(100);return}
- if(!e.effect&&e.lines.every(l=>/prepares a spell|commands their army/.test(l))){schedule(50);return}
+
  const g=$("game");g.dataset.effect=e.effect||"";g.dataset.spellEffect=e.spellEffect||"";g.dataset.effectOrigin=e.origin?JSON.stringify(e.origin):"";g.dataset.attackKind=e.attackKind||"";g.dataset.eventKey="demo-"+(++demoSerial);g.dataset.demoEvent=String(demoSerial);
  $("summary").textContent="Demo · Round "+battle.round+" · "+battle.players.filter(p=>p.alive).length+" wizards";
  $("phase-label").textContent=e.caption||e.lines[0]||"Automated battle";
  scene(battle,e.point,[]);
- schedule(battle.phase==="over"?2500:e.effect==="magic"||e.effect==="combat"?900:350)
+ const {pace,reading}=rivalTiming([e.title,e.caption,...e.lines].filter(Boolean).join(". "),options.rivalPace);
+ schedule(Math.max(battle.phase==="over"?2500:0,reading+pace))
  }
  const g=$("game");g.dataset.effect="";g.dataset.spellEffect="";g.dataset.attackKind="";g.dataset.effectOrigin="";
  $("summary").textContent="Demo · Round 1 · 8 wizards";$("phase-label").textContent="Automated battle";scene(battle,null,[]);schedule(500)
@@ -180,8 +182,7 @@ function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=fa
  const p={q,event:e,page:q.page,timer:null,ticket:null};rivalPlayback=p;
  const valid=()=>rivalPlayback===p&&game?.rivalTurn===q&&q.current===e&&q.page===p.page;
  const text=spoken;
- const pace=[2000,1000,500][options.rivalPace]||2000;
- const reading=Math.max(pace+500,Math.ceil(text.trim().split(/\s+/).length/([2.5,3.5,5][options.rivalPace]||2.5)*1000));
+ const {pace,reading}=rivalTiming(text,options.rivalPace);
  const delay=ms=>{if(!valid())return;p.timer=setTimeout(()=>{if(!valid())return;if(document.hidden){pauseRivals("",false);return}if(held){delay(100);return}advanceRival(q,false)},ms)};
  if(document.hidden){pauseRivals("",false);return}
  const cue=q.page===0?cueFor({effect:e.effect,spellEffect:e.spellEffect,attackKind:e.attackKind,message:e.lines.join(" "),title:e.title}):null;
