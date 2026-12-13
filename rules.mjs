@@ -26,17 +26,34 @@ const vacant=(s,p)=>!at(s,p)&&!terrainAt(s,p);
 const treeNear=(s,p)=>terrain(s).some(t=>t.name==="Magic Wood"&&distance(t,p)<=1.5)||alive(s).some(t=>t.name==="Shadow Wood"&&distance(t,p)<=1.5);
 export const getUnit=(s,id)=>alive(s).find(u=>u.id===id);
 export const say=(s,m)=>{if(s.rivalTurn?.capture)s.rivalTurn.lines.push(m);s.log.push(m);if(s.log.length>100)s.log.shift();return m};
+export const STARTING_SPELLS=16;
+// Dedicated role slots guarantee useful opening options without removing random hands.
+const spellRoles=[
+ [4,p=>p.kind==="summon"&&p.chance>=70],
+ [1,p=>p.kind==="summon"&&p.mount],
+ [2,p=>p.kind==="summon"&&p.chance<70&&!p.mount],
+ [2,p=>p.kind==="damage"||p.kind==="alignmentAttack"],
+ [2,p=>["Magic Shield","Magic Armour","Magic Castle","Dark Citadel","Shadow Form","Wall"].includes(p.name)],
+ [1,p=>["Magic Wood","Magic Wings","Subversion","Raise Dead","Law-1","Law-2","Chaos-1","Chaos-2"].includes(p.name)]
+];
+export function dealSpellbook(s){
+ const hand=[];
+ const pick=pool=>{const choices=pool.filter(n=>hand.filter(x=>x===n).length<2);if(!choices.length)throw Error("Empty spell pool");hand.push(choices[Math.floor(random(s)*choices.length)])};
+ for(const [count,accept] of spellRoles){const pool=initialSpells.filter(n=>accept(spells[n]));for(let i=0;i<count;i++)pick(pool)}
+ while(hand.length<STARTING_SPELLS)pick(initialSpells);
+ // Shuffle so guarantees do not dictate the order of the spellbook.
+ for(let i=hand.length-1;i>0;i--){const j=Math.floor(random(s)*(i+1));[hand[i],hand[j]]=[hand[j],hand[i]]}
+ return hand;
+}
 export function createGame(count=4,level=4,seed=Date.now()>>>0,safeMode=false){
  const s={version:1,seed:seed>>>0,level,round:1,phase:"cast",alignment:0,players:[],units:[],terrain:[],nextId:1,log:[]};
  if(safeMode===true)s.safeMode=true;
- const pool=initialSpells;
  for(let i=0;i<Math.min(8,Math.max(2,count));i++){
  const difficulty=i===0?0:Math.max(0,Math.min(7,level-1));
  const roll=()=>Math.floor(random(s)*10);
  const attack=1+Math.floor(roll()/2)+Math.floor(difficulty/2),defence=1+Math.floor(roll()/2)+Math.floor(difficulty/2),maneuver=3+Math.floor(roll()/2)+Math.floor(difficulty/4),resist=6+Math.floor(roll()/4);
- const count=Math.min(19,10+Math.floor(roll()/2)+difficulty);
  const ability=roll()>5-Math.floor(difficulty/2)?Math.floor(roll()/4):0;
- const hand=Array.from({length:count},()=>pool[Math.floor(random(s)*pool.length)]);
+ const hand=dealSpellbook(s);
  s.players.push({id:i,name:names[i],human:i===0,hand,alive:true,ability});
  const [x,y]=starts[i];s.units.push({id:s.nextId++,owner:i,name:names[i],wizard:true,hp:startingWizardHP(level),maxHP:startingWizardHP(level),x,y,attack,defence,move:1,maneuver,resist,ranged:0,range:0,remaining:1});
  }
