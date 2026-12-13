@@ -205,8 +205,8 @@ export function chooseAICast(s,owner){
  const real=2+unitValue(p)*.75+(army.length<2?3:0)+(p.mount&&!w.mountedOn?1.5:0)+(near(enemies,t)<near(enemies,w)?1:0);
  // An illusion is certain to appear but discounted for exposure to Disbelieve.
  const fake=real*(.54+.12*(1-skill));illusion=prob<.7&&fake>real*prob&&random(s)<.55+skill*.35;
- value=illusion?fake:real*prob;
- }else if(p.kind==="damage")value=prob*hitProbability(name==="Lightning"?6:3,u.defence)*lethalValue(s,u);
+ value=(illusion?fake:real*prob)*(1-.18*skill*Math.min(1,army.length/4));
+ }else if(p.kind==="damage")value=prob*hitProbability(name==="Lightning"?6:3,u.defence)*lethalValue(s,u)*(1+skill*.4);
  else if(p.kind==="alignmentAttack")value=prob*alignmentScore(s,owner,t)*(attackCount(name)===3?1.5:1);
  else if(p.kind==="subvert")value=prob*resistanceChance(u)/100*unitValue(u)*1.6;
  else if(p.kind==="raise")value=prob*(unitValue(corpseAt(s,t))+2);
@@ -230,10 +230,22 @@ export function chooseAICast(s,owner){
 export function chooseAIMove(s,u){
  const {skill,noise}=aiProfile(s.players[u.owner]?.aiLevel??s.level),enemies=hostile(s,u.owner);if(!enemies.length)return null;
  const leader=u.wizard||riderOf(s,u),currentRisk=danger(s,u,u),currentNear=near(enemies,u);
+ const rivals=enemies.filter(v=>v.wizard||riderOf(s,v)),objectives=rivals.length?rivals:enemies;
+ const urgency=Math.min(1,s.round/turnLimit(s));
+ const allies=alive(s).filter(v=>v.owner===u.owner&&v.id!==u.id&&!v.hazard&&!v.wizard);
+ const advantage=allies.length>=2||u.attack>=6||u.ranged>=3;
  const score=t=>{const v=at(s,t);if(v)return hitProbability(u.attack,v.defence)*lethalValue(s,v)-(leader?skill*currentRisk*3:0);
  const z=terrainAt(s,t),risk=danger(s,u,t);
- if(leader)return (currentRisk-risk)*(3+skill*6)+(near(enemies,t)-currentNear)*(.2+skill*.6)+(z?3:0)-.6;
- const progress=currentNear-near(enemies,t);return progress*(1+skill*.7)-risk*skill*.65+(u.ranged&&enemies.some(e=>distance(t,e)<=u.range+.5&&los(s,t,e))?1.5:0);
+ if(leader){
+ const approach=near(objectives,u)-near(objectives,t);
+ // Preserve retreat from genuine danger, but exploit safe opportunities
+ // and advance behind a capable army rather than fleeing indefinitely.
+ const initiative=(advantage?1.2+skill*1.6:skill*.55)+urgency*skill;
+ return (currentRisk-risk)*(4+skill*3)+approach*initiative+(z?2:0)-.5;
+ }
+ const progress=currentNear-near(enemies,t),objectiveProgress=near(objectives,u)-near(objectives,t);
+ const firePosition=u.ranged&&enemies.some(e=>distance(t,e)<=u.range+.5&&los(s,t,e));
+ return progress*(1.1-skill*.35)+objectiveProgress*(.3+skill*1.6+urgency*.7)-risk*skill*.3+(firePosition?1.5:0);
  };
  const candidates=legalMoves(s,u).map(t=>({t,score:score(t)+random(s)*noise*.35})).sort((a,b)=>b.score-a.score);
  const best=candidates[0];return best&&best.score>(leader?.25:0)?best.t:null
