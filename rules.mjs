@@ -176,7 +176,7 @@ export function cast(s,owner,name,t,illusion=false){
  terminal(s);return true
 }
 // Difficulty controls evaluation accuracy, not access to hidden enemy illusion flags.
-export const aiProfile=level=>({skill:(Math.max(1,Math.min(8,level))-1)/7,noise:[4,3.2,2.5,1.8,1.2,.7,.3,.08][Math.max(1,Math.min(8,level))-1]});
+export const aiProfile=level=>({skill:(Math.max(1,Math.min(8,level))-1)/7,noise:[4,3.2,2.5,1.8,1.2,.7,.3,.08][Math.max(1,Math.min(8,level))-1],mistake:[.40,.30,.20,.12,.07,.03,.01,0][Math.max(1,Math.min(8,level))-1]});
 export function hitProbability(attack,defence){let wins=0;for(let a=1;a<=10;a++)for(let d=1;d<=10;d++)if(attack+a>defence+d)wins++;return wins/100}
 const hostile=(s,owner)=>alive(s).filter(v=>v.owner!==owner&&!v.hazard);
 const near=(units,p)=>Math.min(20,...units.map(v=>distance(v,p)));
@@ -198,7 +198,7 @@ function alignmentScore(s,owner,t){const u=at(s,t);if(!u)return 0;const v=riderO
 function bestTarget(s,targets,score,owner){const {noise}=aiProfile(s.players[owner]?.aiLevel??s.level);return targets.map(t=>({t,score:score(t)+random(s)*noise})).sort((a,b)=>b.score-a.score)[0]?.t}
 export function chooseAICast(s,owner){
  const w=wizard(s,owner);if(!w||s.phase==="over")return;
- const {skill,noise}=aiProfile(s.players[owner]?.aiLevel??s.level),enemies=hostile(s,owner),army=alive(s).filter(v=>v.owner===owner&&!v.wizard&&!v.hazard),risk=danger(s,w,w);
+ const {skill,noise,mistake}=aiProfile(s.players[owner]?.aiLevel??s.level),enemies=hostile(s,owner),army=alive(s).filter(v=>v.owner===owner&&!v.wizard&&!v.hazard),risk=danger(s,w,w);
  const opts=[];for(const name of new Set(["Disbelieve",...s.players[owner].hand])){const p=spells[name];for(const t of castTargets(s,owner,name)){
  const u=at(s,t),prob=chance(s,name,owner)/100;let value=0,illusion=false;
  if(p.kind==="summon"){
@@ -225,10 +225,10 @@ export function chooseAICast(s,owner){
  else if(p.kind==="self"){const matching=s.players[owner].hand.filter(n=>Math.sign(spells[n].align)===Math.sign(p.align)).length;value=prob*(matching*.23+(Math.sign(s.alignment)!==Math.sign(p.align)?1:0))}
  opts.push({name,t,score:value+random(s)*noise,illusion})
  }}
- opts.sort((a,b)=>b.score-a.score);return opts[0]||null
+ opts.sort((a,b)=>b.score-a.score);if(opts.length>1&&mistake>0&&random(s)<mistake){const alternatives=opts.filter(o=>o.name!==opts[0].name);if(alternatives.length)return alternatives[Math.floor(random(s)*alternatives.length)]}return opts[0]||null
 }
 export function chooseAIMove(s,u){
- const {skill,noise}=aiProfile(s.players[u.owner]?.aiLevel??s.level),enemies=hostile(s,u.owner);if(!enemies.length)return null;
+ const {skill,noise,mistake}=aiProfile(s.players[u.owner]?.aiLevel??s.level),enemies=hostile(s,u.owner);if(!enemies.length)return null;
  const leader=u.wizard||riderOf(s,u),currentRisk=danger(s,u,u),currentNear=near(enemies,u);
  const rivals=enemies.filter(v=>v.wizard||riderOf(s,v)),objectives=rivals.length?rivals:enemies;
  const urgency=Math.min(1,s.round/turnLimit(s));
@@ -240,7 +240,7 @@ export function chooseAIMove(s,u){
  const approach=near(objectives,u)-near(objectives,t);
  // Preserve retreat from genuine danger, but exploit safe opportunities
  // and advance behind a capable army rather than fleeing indefinitely.
- const initiative=(advantage?1.2+skill*1.6:skill*.55)+urgency*skill;
+ const initiative=(advantage?.8+skill*2:skill*.55)+urgency*skill;
  return (currentRisk-risk)*(4+skill*3)+approach*initiative+(z?2:0)-.5;
  }
  const progress=currentNear-near(enemies,t),objectiveProgress=near(objectives,u)-near(objectives,t);
@@ -248,7 +248,7 @@ export function chooseAIMove(s,u){
  return progress*(1.1-skill*.35)+objectiveProgress*(.3+skill*1.6+urgency*.7)-risk*skill*.3+(firePosition?1.5:0);
  };
  const candidates=legalMoves(s,u).map(t=>({t,score:score(t)+random(s)*noise*.35})).sort((a,b)=>b.score-a.score);
- const best=candidates[0];return best&&best.score>(leader?.25:0)?best.t:null
+ const best=candidates[0];if(!leader&&candidates.length>1&&mistake>0&&random(s)<mistake)return candidates[Math.floor(random(s)*candidates.length)].t;return best&&best.score>(leader?.25:0)?best.t:null
 }
 export function chooseAIShot(s,u){return bestTarget(s,shots(s,u),v=>hitProbability(u.ranged,v.defence)*lethalValue(s,v),u.owner)}
 
