@@ -2,7 +2,7 @@ import {W,H} from "./rules.mjs";
 // One projection for both renderers, labels, highlighting and pointer input.
 // Leave a gutter for coordinates and a separate strip for the caption.
 export function boardLayout(width,height){
- const left=width<480?22:28,top=24,right=8,bottom=42;
+ const left=width<480?22:34,top=30,right=8,bottom=42;
  const scale=Math.max(.1,Math.min((width-left-right)/W,(height-top-bottom)/H));
  const x0=left+(width-left-right-W*scale)/2,y0=top+(height-top-bottom-H*scale)/2;
  const cx=x0+W*scale/2,cy=y0+H*scale/2;
