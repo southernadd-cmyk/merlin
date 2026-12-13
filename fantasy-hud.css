@@ -127,7 +127,7 @@ header .brand h1{text-align:left;text-shadow:1px 2px #311909,-1px -1px #311909,2
 /* Lower the desktop wordmark by 20px without changing header geometry.
    Compact screens retain their existing safe positioning. */
 @media(min-width:1200px) and (min-height:680px){
- #game:not(.contrast) header .brand h1{transform:translateY(33px)}
+ #game:not(.contrast) header .brand h1{transform:none}
 }
 
 /* Let the gold lettering visibly overlap the lower frame. Keep the header
@@ -136,4 +136,11 @@ header .battle-status,#summary,#phase-label{text-align:right}
 @media(min-width:1200px) and (min-height:680px){
  #game:not(.contrast) header{position:relative;z-index:2;overflow:visible}
  #game:not(.contrast) header .brand{z-index:1}
+}
+
+/* MB14: anchor the wordmark to the actual lower edge, not a guessed offset.
+   Keep the title above the frame and allow its last 14px to overhang. */
+@media(min-width:1200px) and (min-height:680px){
+ #game:not(.contrast) header .brand{position:static;isolation:auto;display:block;z-index:auto}
+ #game:not(.contrast) header .brand h1{position:absolute;left:18px;bottom:-18px;transform:none;z-index:4}
 }
