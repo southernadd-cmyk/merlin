@@ -12,7 +12,7 @@ const url="http://127.0.0.1:"+server.address().port+"/";
 const seed=R.createGame(2,4,4);seed.players[0].hand=["Giant Rat","Wall"];
 async function press(page,key){await page.waitForTimeout(80);await page.keyboard.press(key);await page.waitForTimeout(80)}
 const check=async(page,selector,expected)=>{await page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[selector,expected]);};
-try{for(const [width,height] of [[1440,900],[390,844],[806,360]]){
+try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404,632],[1170,526]]){
  const page=await browser.newPage({viewport:{width,height}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
@@ -27,7 +27,10 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360]]){
  assert.deepEqual(portrait,[128,273]);
  const menu=await page.evaluate(()=>{const q=document.querySelector("#command").getBoundingClientRect(),a=document.querySelector("#arena").getBoundingClientRect(),h=document.querySelector("header").getBoundingClientRect(),buttons=[...document.querySelectorAll("#choices button")];return {count:buttons.length,icons:document.querySelectorAll(".menu-icon[aria-hidden='true']").length,clipped:buttons.some(b=>{const r=b.getBoundingClientRect();return r.bottom>q.bottom+1||r.right>q.right+1||r.top<q.top-1}),art:getComputedStyle(document.querySelector("#illustration")).display,area:a.width*a.height,header:h.bottom,overflow:document.documentElement.scrollHeight>innerHeight+1||document.documentElement.scrollWidth>innerWidth+1}});
  assert.equal(menu.count,5);assert.equal(menu.icons,5);assert.equal(menu.clipped,false,JSON.stringify(menu));assert.equal(menu.overflow,false,JSON.stringify(menu));
- assert.equal(menu.art==="none",width<1200||height<680);
+ const illustrated=(width>=1200&&height>=680)||(width>=1000&&height>=460&&width/height>=1.5);
+ assert.equal(menu.art!=="none",illustrated,JSON.stringify({width,height,menu}));
+ if(illustrated){const layout=await page.evaluate(async()=>{const img=document.querySelector("#illustration img");await img.decode();const a=document.querySelector("#illustration").getBoundingClientRect(),b=document.querySelector("#arena").getBoundingClientRect(),c=document.querySelector("#command").getBoundingClientRect(),f=document.querySelector("#landscape-frieze").getBoundingClientRect();return {artWidth:a.width,artHeight:a.height,ordered:a.right<=b.left&&b.right<=c.left,footer:f.height,decoded:img.naturalWidth>0,boardWidth:b.width,commandWidth:c.width}});assert.ok(layout.artWidth>=128&&layout.artHeight>=180&&layout.ordered&&layout.footer>=18&&layout.decoded&&layout.boardWidth>layout.commandWidth,JSON.stringify(layout));}
+ await check(page,"#command-kicker","The grimoire");
  await page.screenshot({path:"artifacts/illustrated-menu-"+width+"x"+height+".png"});
  await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
  await page.getByRole("button",{name:"Spellbook",exact:true}).click();
