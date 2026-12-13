@@ -123,3 +123,9 @@ header .brand h1{text-align:left;text-shadow:1px 2px #311909,-1px -1px #311909,2
  color:#ffebc4;
 }
 #game:not(.contrast) header #summary{color:#fff0cb}
+
+/* Lower the desktop wordmark by 20px without changing header geometry.
+   Compact screens retain their existing safe positioning. */
+@media(min-width:1200px) and (min-height:680px){
+ #game:not(.contrast) header .brand h1{transform:translateY(20px)}
+}
