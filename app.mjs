@@ -1,4 +1,4 @@
-import * as R from "./rules.mjs";import {render as scene,setBoardTap} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
+import * as R from "./rules.mjs";import {paintWizard} from "./pixel-art.mjs";import {render as scene,setBoardTap} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
 const $=id=>document.getElementById(id),scan=window.NarbeScanManager,voice=window.NarbeVoiceManager;
 const SAVE="merlin-battle-v1",PREF="merlin-options-v1";let game=null,options={count:4,level:4,large:false,contrast:false,sound:true};
 function load(key){try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}}
@@ -9,7 +9,12 @@ SafeAudio.preload("select");SafeAudio.setEnabled(options.sound);
 const bridge=NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>voice.speak(t),onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){$("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){SafeAudio.play("select");item.run()}}});
 const choice=(id,label,run,point=null)=>({id,label,run,point});
 function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,board=null,eventPoint=null,effect=""}={}){
- boardMode=board;$("game").classList.toggle("board-picker",!!board);$("board-controls").hidden=!board;$("caption").textContent=board?"Choose a highlighted row or square":"The ancient clearing";const key=redraw?current.key:"screen-"+(++menuSerial);current={key,title,message,choices,eventPoint};$("game").dataset.effect=effect;$("title").textContent=title;$("message").textContent=message;
+ boardMode=board;$("game").classList.toggle("board-picker",!!board);$("board-controls").hidden=!board;$("caption").textContent=board?"Choose a highlighted row or square":"The ancient clearing";const key=redraw?current.key:"screen-"+(++menuSerial);current={key,title,message,choices,eventPoint};$("game").dataset.effect=effect;
+ const rival=game?.rivalTurn,active=rival?game.players[rival.owner]:game?.players[0],isEvent=!!eventPoint||!!effect;
+ const portrait=$("wizard-portrait");portrait.hidden=!game||(!board&&!isEvent&&title!=="Choose a spell"&&title!=="Move and fight");if(!portrait.hidden&&active){const ctx=portrait.getContext("2d");ctx.clearRect(0,0,32,32);paintWizard(ctx,R.wizard(game,active.id)||{owner:active.id})}
+ $("command-kicker").textContent=isEvent?"Rival turn":board?"Battlefield selection":game?.phase==="cast"?"The grimoire":game?.phase==="move"?"Command your army":"The enchanted realm";
+ $("phase-label").textContent=game?(rival?(rival.kind==="cast"?"Rival casting":"Rival movement"):game.phase==="cast"?"Casting phase":game.phase==="move"?"Movement phase":"Battle ended"):"The ancient clearing";
+ $("title").textContent=title;$("message").textContent=message;
  $("summary").textContent=game? "Round "+game.round+"/"+R.turnLimit(game)+" · "+R.alignment(game)+" · "+game.players.filter(p=>p.alive).length+" wizards":"One player · Merlin";
  $("game").classList.toggle("large",options.large);$("game").classList.toggle("contrast",options.contrast);
  $("choices").replaceChildren();items=choices.map(a=>{const b=document.createElement("button");b.type="button";if(boardMode)b.tabIndex=-1;b.textContent=a.label;b.dataset.id=a.id;b.addEventListener("click",()=>{bridge.align(a.id);SafeAudio.play("select");a.run()});$("choices").append(b);return {...a,element:b}});
