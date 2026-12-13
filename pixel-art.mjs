@@ -1,3 +1,4 @@
+import {wizardBase} from "./lpc-wizards.mjs";
 // Original hand-authored pixel silhouettes. No external artwork or image dependencies.
 export const creatureNames=["King Cobra","Dire Wolf","Goblin","Crocodile","Faun","Lion","Elf","Orc","Bear","Gorilla","Ogre","Hydra","Giant Rat","Giant","Horse","Unicorn","Centaur","Pegasus","Gryphon","Manticore","Bat","Green Dragon","Red Dragon","Golden Dragon","Harpy","Eagle","Vampire","Ghost","Spectre","Wraith","Skeleton","Zombie"];
 const ink="#18201e",bone="#e4dbb7",gold="#efc66d";
@@ -51,7 +52,8 @@ export function paintCreature(ctx,name){
 export function paintWizard(ctx,u){
  const [dark,light,hair,hat,face]=wizardStyles[u.owner%8]||wizardStyles[0];
  const r=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
- r(9,13,14,15,ink);r(11,14,10,13,dark);r(8,17,5,11,dark);r(20,17,5,11,dark);r(14,15,3,12,light);r(10,26,13,2,light);r(12,6,9,9,"#dfb48a");r(11,7,2,9,hair);r(20,7,2,9,hair);r(14,9,2,2,ink);r(19,9,2,2,ink);if(face==="beard"){r(13,12,8,4,hair);r(15,16,4,4,hair)}else r(10,8,2,13,hair);
+ const base=wizardBase(ctx,u.owner);
+ r(9,13,14,15,ink);r(11,14,10,13,dark);r(8,17,5,11,dark);r(20,17,5,11,dark);r(14,15,3,12,light);r(10,26,13,2,light);if(!base){r(12,6,9,9,["#dfb48a","#70452e","#b58b53","#996238","#efbc98","#70452e","#efbc98","#996238"][u.owner%8]||"#dfb48a");r(14,9,2,2,ink);r(19,9,2,2,ink)}r(9,6,2,8,hair);r(21,6,2,8,hair);if(face==="beard"){r(13,12,8,4,hair);r(15,16,4,4,hair)}else r(10,8,2,13,hair);
  if(hat==="point"){r(7,7,19,3,dark);r(12,4,12,4,dark);r(15,1,7,4,dark);r(10,7,15,1,light)}
  if(hat==="crown"){r(11,4,12,3,gold);r(11,1,3,5,gold);r(16,0,3,6,gold);r(21,1,2,5,gold);r(17,4,2,2,light)}
  if(hat==="hood"||hat==="veil"){r(9,4,15,4,dark);r(8,8,4,10,dark);r(21,7,4,12,dark);r(10,3,12,2,light)}
