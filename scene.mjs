@@ -1,5 +1,5 @@
 import {loadAnimationBanks,paintAnimation} from "./animation-banks.mjs";
-import {travelPose,arrivalPose,fallPose,corpseFallPose,timing} from "./animation-poses.mjs";
+import {travelPose,arrivalPose,fallPose,corpseFallPose,resurrectionPose,timing} from "./animation-poses.mjs";
 import {wizardCanvas,approvedMount} from "./approved-equipment.mjs";
 import {loadApproved,paintApproved,directionFor} from "./approved-sprites.mjs";
 import {spells} from "./spell-data.mjs";
@@ -34,7 +34,7 @@ const lpcCreatures=makeLpcCreatures(()=>paintFrame());
 const lpc=makeDecorations(()=>paintFrame());
 const colors=["#e5cc77","#bd5355","#8bc6ee","#c7a0e2","#83cb79","#df9456","#d9d9df","#ec8db7"];
 const canvas=document.querySelector("#fallback"),host=document.querySelector("#three"),overlay=document.querySelector("#board-overlay");
-let targets=[],tap=null,project2d=null,lastCue="",spellCue=null,attackCue=null,lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;const arrivals=new Map();let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
+let targets=[],tap=null,project2d=null,lastCue="",spellCue=null,attackCue=null,lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;const arrivals=new Map(),resurrections=new Map();let previousCorpses=new Set();let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 export function creatureScale(u){if(u.wizard)return .98;switch(u.name){case "Green Dragon":case "Red Dragon":case "Golden Dragon":return 1.55;case "Giant":case "Ogre":case "Hydra":return 1.25;default:return .98}}
 const facing=new Map();
 export const approvedArtReady=Promise.all([loadApproved(),loadSpellArt(),loadAnimationBanks()]).then(results=>{paintFrame();return results.slice(0,2).every(Boolean)});
@@ -87,6 +87,8 @@ export function groundedArt(art,unit,contrast=false,secondary=false,alpha=1){
  }
  paintConnections(p,unit.name,mask,24,40,48);
  }
+ const raised=resurrections.get(unit.id);
+ if(raised!==undefined){const pose=resurrectionPose((performance.now()-raised)/timing.death);p.save();p.globalAlpha=pose.glow;p.fillStyle="#a5f2bd";p.beginPath();p.ellipse(48,69,25,12,0,0,Math.PI*2);p.fill();p.restore();p.drawImage(corpseArt(unit,pose.fall,art),22,31+pose.drop,52,52);return c}
  const approved=art.dataset.approved==="true";
  const size=48*creatureScale(unit)*(approved?(art.dataset.mounted==="true"?1.5:1):art.width/32);
  const m=motion.get(unit.id),pose=m?travelPose((performance.now()-m.start)/timing.move,!!unit.flying):{lift:0,scale:1};
@@ -180,17 +182,19 @@ function updateCue(){
  if(key!==lastCue){lastCue=key;attackCue=null;spellCue=null;const name=g.dataset.spellEffect;const attackKind=g.dataset.attackKind;if(kind==="combat"&&attackKind&&!matchMedia("(prefers-reduced-motion: reduce)").matches){let origin;try{origin=JSON.parse(g.dataset.effectOrigin)}catch{}if(origin&&Number.isInteger(origin.x)&&Number.isInteger(origin.y)){attackCue={kind:attackKind,origin,target:{x:focus.x,y:focus.y},start:performance.now()};if(!frame)frame=requestAnimationFrame(animateFrame)}}if(name&&!matchMedia("(prefers-reduced-motion: reduce)").matches){let origin=focus;try{origin=JSON.parse(g.dataset.effectOrigin)||focus}catch{}spellCue={name,origin:{x:origin.x,y:origin.y},target:{x:focus.x,y:focus.y},start:performance.now()};if(!frame)frame=requestAnimationFrame(animateFrame)}el.getAnimations().forEach(a=>a.cancel());if(!matchMedia("(prefers-reduced-motion: reduce)").matches)el.animate([{transform:"scale(.65)",opacity:.6},{transform:"scale(1.18)",opacity:.9},{transform:"scale(1)",opacity:.85}],{duration:480,easing:"ease-out"})}
 }
 function paintFrame(){updateCue();draw2d();draw3d();drawOverlay();if(spellCue){const ctx=overlay.getContext("2d"),layout=boardLayout(overlay.clientWidth,overlay.clientHeight);paintSpell(ctx,spellCue.name,layout.pos(spellCue.origin.x,spellCue.origin.y),layout.pos(spellCue.target.x,spellCue.target.y),(performance.now()-spellCue.start)/620,layout.scale)}if(attackCue){const ctx=overlay.getContext("2d"),l=boardLayout(overlay.clientWidth,overlay.clientHeight);paintAttack(ctx,attackCue.kind==="melee"&&state?.units.some(u=>u.id===attackCue.origin.id&&u.name==="Shadow Wood")?"branch":attackCue.kind,l.pos(attackCue.origin.x,attackCue.origin.y),l.pos(attackCue.target.x,attackCue.target.y),(performance.now()-attackCue.start)/700,l.scale)}}
-function animateFrame(){frame=0;for(const [key,start] of arrivals)if(performance.now()-start>=timing.spread)arrivals.delete(key);if(attackCue&&performance.now()-attackCue.start>=700)attackCue=null;if(spellCue&&performance.now()-spellCue.start>=620)spellCue=null;for(const [id,m] of motion){if(performance.now()-m.start>=timing.move)motion.delete(id)}for(const [id,d] of deaths)if(performance.now()-d.start>=timing.death)deaths.delete(id);paintFrame();if((motion.size||deaths.size||arrivals.size||spellCue||attackCue)&&!frame)frame=requestAnimationFrame(animateFrame)}
+function animateFrame(){frame=0;for(const [id,start] of resurrections)if(performance.now()-start>=timing.death)resurrections.delete(id);for(const [key,start] of arrivals)if(performance.now()-start>=timing.spread)arrivals.delete(key);if(attackCue&&performance.now()-attackCue.start>=700)attackCue=null;if(spellCue&&performance.now()-spellCue.start>=620)spellCue=null;for(const [id,m] of motion){if(performance.now()-m.start>=timing.move)motion.delete(id)}for(const [id,d] of deaths)if(performance.now()-d.start>=timing.death)deaths.delete(id);paintFrame();if((motion.size||deaths.size||arrivals.size||resurrections.size||spellCue||attackCue)&&!frame)frame=requestAnimationFrame(animateFrame)}
 let previousArtKeys=new Set();
 export function render(s,p,cells=[]){
  const keys=new Set(s?[...alive(s),...terrain(s)].map(u=>u.name+":"+u.x+","+u.y+":"+u.owner):[]);
  if(state!==s||matchMedia("(prefers-reduced-motion: reduce)").matches)arrivals.clear();else if(document.querySelector("#game")?.dataset.effect==="magic"){for(const k of keys)if(!previousArtKeys.has(k))arrivals.set(k,performance.now())}
  previousArtKeys=keys;
+ if(state!==s||matchMedia("(prefers-reduced-motion: reduce)").matches)resurrections.clear();else if(document.querySelector("#game")?.dataset.spellEffect==="Raise Dead"){for(const u of alive(s))if(u.undead&&previousCorpses.has(u.id))resurrections.set(u.id,performance.now())}
+ previousCorpses=new Set(s?s.units.filter(u=>u.dead&&u.corpse).map(u=>u.id):[]);
  const units=s?alive(s):[],next=new Map(units.map(u=>[u.id,{...u,equipment:{...u.equipment}}])),kind=document.querySelector("#game")?.dataset.effect;
  if(state===s&&["move","combat"].includes(kind)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){for(const [id,pt] of next){const old=lastPositions.get(id);if(old&&(old.x!==pt.x||old.y!==pt.y))motion.set(id,{...old,start:performance.now()})}}
  else if(state!==s||!kind)motion.clear();
  if(state!==s||matchMedia('(prefers-reduced-motion: reduce)').matches)deaths.clear();else if(state===s){for(const [id,old] of lastPositions)if(!next.has(id)&&s.units.some(u=>u.id===id&&u.dead))deaths.set(id,{unit:old,image:sprite(old),corpse:!!s.units.find(u=>u.id===id)?.corpse,start:performance.now()});for(const id of next.keys())deaths.delete(id)}
- if(state!==s)facing.clear();lastPositions=next;state=s;focus=p||null;targets=cells;paintFrame();if((motion.size||deaths.size||arrivals.size)&&!frame)frame=requestAnimationFrame(animateFrame)
+ if(state!==s)facing.clear();lastPositions=next;state=s;focus=p||null;targets=cells;paintFrame();if((motion.size||deaths.size||arrivals.size||resurrections.size)&&!frame)frame=requestAnimationFrame(animateFrame)
 }
 export function setBoardTap(fn){tap=fn}
 document.querySelector("#arena").addEventListener("click",e=>{if(!tap||!targets.length)return;const b=canvas.getBoundingClientRect(),p=squareFromPoint(boardLayout(b.width,b.height),e.clientX-b.left,e.clientY-b.top);if(p)tap(p)});
