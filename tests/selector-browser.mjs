@@ -18,6 +18,31 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
+ if(width===1440){
+ const original=await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"));
+ const click=async id=>page.locator('#choices button[data-id="'+id+'"]').click();
+ const chooseSquare=async()=>{
+   for(let depth=0;depth<2;depth++){
+     await page.locator("#board-current").waitFor({state:"visible"});
+     let selected=false;
+     for(let n=0;n<20;n++){
+       const label=await page.locator("#board-current").textContent();
+       if(/^(Row \d+|Column \d+)/i.test(label||"")){await page.locator("#board-current").click();selected=true;break}
+       await page.locator("#board-next").click();
+     }
+     assert.ok(selected,"Tutorial must expose a legal board selection");
+     if(await page.locator('#choices button[data-id="yes"]').count())return;
+   }
+   throw Error("Tutorial board selection did not reach confirmation");
+ };
+ await click("how");await click("practice");await check(page,"#title","Tutorial 1/5");
+ await click("next");await click("cast");await chooseSquare();
+ await click("yes");await check(page,"#title","Tutorial 3/5");
+ await click("move");await chooseSquare();
+ await click("yes");await check(page,"#title","Tutorial 4/5");
+ await click("attack");await chooseSquare();await click("yes");await check(page,"#title","Tutorial 5/5");await click("done");
+ assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),original,"Tutorial must preserve saved battle");
+ }
  assert.equal(await page.locator("#caption").isVisible(),false,"No decorative location label on the battlefield");
  const spellStyles=await page.evaluate(async()=>{const {spellStyle,paintSpell}=await import("/spell-effects.mjs");return ["Magic Bolt","Lightning","Dark Power","Justice","Magic Fire","Disbelieve","Raise Dead"].map(n=>{const c=document.createElement("canvas");c.width=c.height=100;paintSpell(c.getContext("2d"),n,[15,15],[75,75],.4,30);return {kind:spellStyle(n).kind,signature:c.toDataURL()}})});assert.equal(new Set(spellStyles.map(s=>s.kind)).size,7);assert.equal(new Set(spellStyles.map(s=>s.signature)).size,7);
  const deathPoses=await page.evaluate(async()=>{const {deathPose}=await import("/scene.mjs");return [deathPose(0),deathPose(1),deathPose(.5,true),deathPose(2)]});
