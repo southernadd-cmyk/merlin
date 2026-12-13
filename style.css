@@ -10,3 +10,37 @@
 
 /* First magical turn cue: a restrained illuminated arena edge, no flashing. */
 #game[data-effect="magic"] #arena{border-color:#d9bfff;box-shadow:inset 0 0 22px #b088df66,0 0 12px #b088df44}#game[data-effect="combat"] #arena{border-color:#efb77c}#game[data-effect="move"] #arena{border-color:#d3d99a}#game[data-effect="magic"] #title{color:#f3deff}.contrast[data-effect="magic"] #title{color:white}
+
+/* Enchanted field / illuminated-manuscript command deck. System fonts stay
+   local: decorative serifs only for short headings, readable sans for actions. */
+:root{--night:#111b27;--panel:#222835;--gold:#d5b778;--cream:#fff3d9;--muted:#d6d1be}
+html,body{background:#0b1320;color:var(--cream);font-family:Verdana,Arial,system-ui,sans-serif}
+header{background:linear-gradient(110deg,#1b2933,#262536);border:2px solid #ad925b;box-shadow:inset 0 0 0 2px #151c26}
+h1,h2{font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;font-weight:700;color:#ffdfa2;text-shadow:0 2px 0 #0c1019}
+h1{letter-spacing:.025em}h2{line-height:1.1}
+.brand small,#command-kicker,#phase-label{font-family:Verdana,Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:.09em;color:#d9c599;text-transform:uppercase}
+.battle-status{min-width:0;display:grid;gap:3px;text-align:right}
+#arena{border:2px solid var(--gold);background:#121e2b;box-shadow:inset 0 0 0 2px #192830}
+#command{border:2px solid #b59a65;background:linear-gradient(145deg,#293441,#1b2330 72%);box-shadow:inset 0 0 0 2px #141d28}
+.command-heading{display:flex;align-items:center;gap:10px;min-width:0}.command-heading>div{min-width:0}
+#wizard-portrait{width:48px;height:48px;image-rendering:pixelated;border:2px solid #b99d66;background:#111c28;flex:0 0 auto}
+#wizard-portrait[hidden]{display:none}#command-kicker{margin-bottom:3px}
+#message{color:var(--cream);font-weight:500;line-height:1.3}
+button{font-family:Verdana,Arial,sans-serif;background:linear-gradient(180deg,#394958,#283640);border:2px solid #bda575;color:var(--cream);border-radius:2px;box-shadow:inset 0 0 0 1px #1a2531}
+button:hover{background:#485b65}
+button.scan,button:focus-visible{background:#675332;outline:4px solid #fff0a3;outline-offset:-4px;color:#fff}
+button.scan.braked{outline-style:dotted}
+#board-current{background:#52452c;color:#fff7dc;border-color:#ffedab}
+#board-current:disabled{background:#293747;border-color:#b29c70}
+.arena-caption{background:#121d2aec;border:1px solid #c8ad77;color:#fff3d9;pointer-events:none}
+#magic-cue{position:absolute;pointer-events:none;width:64px;height:64px;margin:-32px 0 0 -32px;border:3px double #e9d6ff;border-radius:50%;box-shadow:0 0 14px #cda3ff;opacity:.85;transform:scale(1)}
+#magic-cue[hidden]{display:none}
+#magic-cue[data-kind="combat"]{border-color:#ffe0a4;box-shadow:0 0 12px #e8a85f;border-radius:20%}
+#magic-cue[data-kind="move"]{border-color:#e5efb9;box-shadow:none}
+#game.contrast #command,#game.contrast header,#game.contrast button{background:#000;border-color:white;box-shadow:none;color:white}
+#game.contrast h1,#game.contrast h2,#game.contrast #message,#game.contrast #phase-label,#game.contrast #command-kicker{color:white;text-shadow:none}
+#game.contrast button.scan{background:#182a54;outline-color:#ff0}
+@media(max-width:800px){.brand small{display:none}#phase-label,#command-kicker{font-size:10px}#wizard-portrait{width:36px;height:36px}.command-heading{gap:5px}}
+@media(max-height:560px){#command-kicker,#wizard-portrait{display:none}#phase-label{font-size:10px}#game #command{gap:3px}#message{line-height:1.15}}
+@media(max-width:460px){#phase-label{display:none}#game #command-kicker{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important}}
