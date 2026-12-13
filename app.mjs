@@ -1,4 +1,5 @@
-import * as R from "./rules.mjs";import {paintWizard} from "./pixel-art.mjs";import {render as scene,setBoardTap} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
+import * as R from "./rules.mjs";import {paintWizard} from "./pixel-art.mjs";import {render as scene,setBoardTap,paintLibraryArt} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
+import {categories,categorySpells,libraryPages} from "./spell-library.mjs";
 const $=id=>document.getElementById(id),scan=window.NarbeScanManager,voice=window.NarbeVoiceManager;
 const SAVE="merlin-battle-v1",PREF="merlin-options-v1";let game=null,options={count:4,level:4,large:false,contrast:false,sound:true,rivalAuto:true,rivalPace:0};
 function load(key){try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}}
@@ -12,6 +13,7 @@ const menuIcons={
  new:"M3 3l4 1 13 13-3 3L4 7 3 3z M13 17l4-4 M3 21l4-4 M21 3l-4 1-5 5 M21 3l-1 4-5 5 M3 21l4-1",
  continue:"M12 6c-3-3-7-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-1-10 2v15 M5 8l4 1 M5 12l4 1 M15 9l4-1 M15 13l4-1",
  how:"M6 4h13v3l-2 2v10H6l-2-2V7l2-3z M6 4C2 4 2 8 6 8h11 M6 19c-2 0-2-4 0-4h9 M8 9h6 M8 12h5",
+ library:"M3 4h7l2 2 2-2h7v16h-7l-2 1-2-1H3z M12 6v15 M6 8h3 M6 12h3 M15 8h3 M15 12h3",
  settings:"M9 3h6l1 3 3 1 2 4-2 2v3l-4 3-3-1-3 1-4-3v-3l-2-2 2-4 3-1 1-3z M16 11a4 4 0 1 1-8 0 4 4 0 1 1 8 0z",
  exit:"M4 21V10a8 8 0 0 1 16 0v11H4z M8 21V11a4 4 0 0 1 8 0v10 M14 15h.1 M2 21h20"};
 function menuIcon(id){const path=menuIcons[id];if(!path)return null;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","menu-icon");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");p.setAttribute("d",path);svg.append(p);return svg}
@@ -31,7 +33,17 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
 }
 function save(){if(!practice)put(SAVE,game);put(PREF,options)}
 function last(){return game?.log.at(-1)||""}
-function title(){draw("The ancient clearing","You are Merlin. Defeat every rival wizard.",[choice("new","New battle",setup),...(game?[choice("continue","Continue saved battle",play)]:[]),choice("how","How to Play",()=>draw("How to Play","Choose guided practice or the full rules.",[choice("practice","Interactive tutorial",startPractice),choice("rules","Read full rules",()=>help(title)),choice("back","Back",title)])),choice("settings","Settings",()=>settings(title)),choice("exit","Exit Game",()=>exit(title))])}
+function title(){draw("The ancient clearing","You are Merlin. Defeat every rival wizard.",[choice("new","New battle",setup),...(game?[choice("continue","Continue saved battle",play)]:[]),choice("how","How to Play",()=>draw("How to Play","Choose guided practice or the full rules.",[choice("practice","Interactive tutorial",startPractice),choice("rules","Read full rules",()=>help(title)),choice("back","Back",title)])),choice("library","Spell Library",libraryHome),choice("settings","Settings",()=>settings(title)),choice("exit","Exit Game",()=>exit(title))])}
+function libraryHome(){draw("Spell Library","Browse all spells. Casting chances are base values; alignment and wizard ability may improve them.",[...categories.map((c,i)=>choice("category-"+i,c.name,()=>libraryCategory(i))),choice("back","Main Menu",title)])}
+function libraryCategory(i,page=0){
+ const c=categories[i],entries=categorySpells(c);
+ list(c.name,"Choose a spell to read its details.",entries.map(p=>choice("library-"+p.name,p.name,()=>libraryDetail(i,p.name,0,page))),libraryHome,page)
+}
+function libraryDetail(i,name,part=0,listPage=0){
+ const pages=libraryPages(name);
+ draw(name+" · "+(part+1)+"/"+pages.length,pages[part],[choice("next","Next details",()=>libraryDetail(i,name,(part+1)%pages.length,listPage)),choice("repeat","Repeat information",()=>bridge.announce(name+". "+pages[part])),choice("back","Back to spells",()=>libraryCategory(i,listPage))]);
+ paintLibraryArt($("wizard-portrait"),name);
+}
 function setup(){draw("Prepare for battle","One human wizard. Every rival is computer controlled.",[choice("rivals","Rivals: "+(options.count-1),()=>{options.count=options.count===8?2:options.count+1;save();setup()}),choice("level","Computer level: "+options.level,()=>{options.level=options.level===8?1:options.level+1;save();setup()}),choice("start","Begin as Merlin",()=>game&&game.phase!=="over"?confirm("Replace saved battle?","The existing battle will be lost.",setup,newGame):newGame()),choice("back","Back",title)])}
 function newGame(){game=R.createGame(options.count,options.level);save();play()}
 function confirm(t,m,back,yes){draw(t,m,[choice("cancel","Cancel",back),choice("yes","Confirm",yes)])}
