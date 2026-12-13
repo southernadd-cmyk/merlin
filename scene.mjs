@@ -4,6 +4,7 @@ import {paintAttack} from "./attack-effects.mjs";
 import {composeMounted} from "./mounted-art.mjs";
 import {paintOwnership} from "./ownership-bases.mjs";
 import {wizardArtReady} from "./lpc-wizards.mjs";
+import {connectedKinds,connectionMask,paintConnections} from "./terrain-connections.mjs";
 import {W,H,alive,cell,exposedCorpses,terrain,riderOf} from "./rules.mjs";
 import {paintCreature,paintWizard} from "./pixel-art.mjs";
 import {boardLayout,squareFromPoint,cameraBounds,coordinateTrack} from "./board-view.mjs";
@@ -53,6 +54,7 @@ function displayPosition(u){if(attackCue?.kind==="melee"&&attackCue.origin.id===
 export function groundedArt(art,unit,contrast=false,secondary=false,alpha=1){
  const c=document.createElement("canvas");c.width=96;c.height=112;const p=c.getContext("2d");p.imageSmoothingEnabled=false;
  paintOwnership(p,unit.owner,48,64,48,{contrast,secondary,alpha});
+ if(state&&connectedKinds.has(unit.name))paintConnections(p,unit.name,connectionMask(unit,[...terrain(state),...alive(state)]),24,40,48);
  const size=48*creatureScale(unit)*art.width/32;
  p.drawImage(art,48-size/2,64-size+48*.37,size,size);
  return c;
