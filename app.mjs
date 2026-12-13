@@ -126,8 +126,8 @@ function stopRivalPlayback(){
  const p=rivalPlayback;if(!p)return;rivalPlayback=null;clearTimeout(p.timer);
  audio.stop();p.ticket?.cancel();voice.cancel();
 }
-function pauseRivals(notice="",announce=true){
- stopRivalPlayback();rivalScreen({manual:true,notice,announce});
+function pauseRivals(notice="",announce=true,speechRecovery=false){
+ stopRivalPlayback();rivalScreen({manual:true,notice,announce,speechRecovery});
 }
 function advanceRival(q,manual){
  if(game?.rivalTurn!==q)return;
@@ -135,19 +135,20 @@ function advanceRival(q,manual){
  if(q.page+1<q.current.lines.length)q.page++;else R.advanceRivals(game);
  save();rivalScreen({manual});
 }
-function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=false}={}){
+function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=false,speechRecovery=false}={}){
  stopRivalPlayback();
  const q=game?.rivalTurn;if(!q)return play();
  if(!q.current){R.advanceRivals(game);save();if(!game.rivalTurn)return play();intro=true}
  const e=q.current;if(!e)return play();
  const pages=e.lines.length,part=e.lines[q.page]||"",message=(q.page===0&&e.caption?e.caption+" ":"")+part;
  const heading=e.title+(pages>1?" · "+(q.page+1)+"/"+pages:"");
- const spoken=e.title+". "+message;
+ const spoken=message;
  if(manual){
   draw(heading,notice?notice+" "+message:message,[
-   choice("resume","Play automatically",()=>{options.rivalAuto=true;save();rivalScreen({manual:false,intro:true})}),
+   choice("resume",speechRecovery?"Retry speech and resume":"Play automatically",()=>{options.rivalAuto=true;save();rivalScreen({manual:false,intro:!speechRecovery})}),
+   ...(speechRecovery?[choice("resume-silent","Continue automatically without speech",()=>{voice.toggleTTS();if(voice.getSettings().ttsEnabled)voice.toggleTTS();options.rivalAuto=true;save();rivalScreen({manual:false})})]:[]),
    choice("repeat","Repeat information",()=>bridge.announce(spoken)),
-   choice("next","Next event",()=>advanceRival(q,true)),
+   choice("next","Next event",()=>advanceRival(q,speechRecovery?false:true)),
    choice("pause","Pause menu",()=>pause(()=>rivalScreen({manual:true})))
   ],{eventPoint:e.point,effect:e.effect,spellEffect:q.page===0?e.spellEffect:"",effectOrigin:e.origin,attackKind:q.page===0?(e.attackKind||""):"",announce});
   return;
@@ -155,9 +156,9 @@ function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=fa
  draw(heading,message,[choice("pause","Pause (either switch)",()=>pauseRivals())],{eventPoint:e.point,effect:e.effect,spellEffect:q.page===0?e.spellEffect:"",effectOrigin:e.origin,attackKind:q.page===0?(e.attackKind||""):"",announce:false,mechanic:true});
  const p={q,event:e,page:q.page,timer:null,ticket:null};rivalPlayback=p;
  const valid=()=>rivalPlayback===p&&game?.rivalTurn===q&&q.current===e&&q.page===p.page;
- const text=(intro?"Rivals play automatically. Press either switch to pause. ":"")+spoken;
+ const text=spoken;
  const pace=[2000,1000,500][options.rivalPace]||2000;
- const reading=Math.max(pace+500,Math.ceil(text.trim().split(/\\s+/).length/([2.5,3.5,5][options.rivalPace]||2.5)*1000));
+ const reading=Math.max(pace+500,Math.ceil(text.trim().split(/\s+/).length/([2.5,3.5,5][options.rivalPace]||2.5)*1000));
  const delay=ms=>{if(!valid())return;p.timer=setTimeout(()=>{if(!valid())return;if(document.hidden){pauseRivals("",false);return}if(held){delay(100);return}advanceRival(q,false)},ms)};
  if(document.hidden){pauseRivals("",false);return}
  const cue=q.page===0?cueFor({effect:e.effect,spellEffect:e.spellEffect,attackKind:e.attackKind,message:e.lines.join(" "),title:e.title}):null;
@@ -171,9 +172,9 @@ function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=fa
   if(result?.reason==="disabled"||!voice.getSettings().ttsEnabled){delay(reading);return}
   // A failed, cancelled or timed-out owned ticket cannot advance past an
   // unheard event. Leave the text visible with replay and manual controls.
-  if(!retry){p.timer=setTimeout(()=>speakEvent(true),250);return}
-  pauseRivals("Speech could not finish. Repeat information or continue.");
- },()=>{if(valid())pauseRivals("Speech could not finish. Repeat information or continue.")});
+  if(!retry){p.timer=setTimeout(()=>speakEvent(true),650);return}
+  pauseRivals("Speech unavailable. Choose Next event to continue, retry speech, or continue without speech.",true,true);
+ },()=>{if(valid())pauseRivals("Speech unavailable. Choose Next event to continue, retry speech, or continue without speech.",true,true)});
  };
  if(cue){voice.cancel();audio.sequence(cue,eventId).then(()=>speakEvent())}else speakEvent();
 }
