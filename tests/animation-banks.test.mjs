@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {animationCell,frameCounts,frameIndex} from "../animation-banks.mjs";
+test("all animation sequences address valid cells in four directions",()=>{for(const [action,count] of Object.entries(frameCounts)){assert.equal(frameIndex(action,-1),0);assert.equal(frameIndex(action,1),count-1);assert.equal(frameIndex(action,2),count-1);for(let dir=0;dir<4;dir++)for(let i=0;i<count;i++)assert.deepEqual(animationCell(action,dir,(i+.5)/count),{column:i,row:dir})}});

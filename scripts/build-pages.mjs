@@ -9,6 +9,7 @@ await cp("shared",destination+"/shared",{recursive:true});
 await cp("fonts",destination+"/fonts",{recursive:true});
 await copyFile("manifest.json",destination+"/manifest.json");
 await copyFile("spell-art-manifest.json",destination+"/spell-art-manifest.json");
+await copyFile("animation-manifest.json",destination+"/animation-manifest.json");
 for(const file of spellArtFiles)await copyFile(file,destination+"/"+file);
 for(const file of new Set(Object.values(spriteMap).map(x=>x.atlas)))await copyFile(file,destination+"/"+file);
 await import("node:fs/promises").then(fs=>fs.writeFile(destination+"/.nojekyll",""));

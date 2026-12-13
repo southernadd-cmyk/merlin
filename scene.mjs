@@ -1,3 +1,4 @@
+import {loadAnimationBanks,paintAnimation} from "./animation-banks.mjs";
 import {travelPose,arrivalPose,fallPose,timing} from "./animation-poses.mjs";
 import {wizardCanvas,approvedMount} from "./approved-equipment.mjs";
 import {loadApproved,paintApproved,directionFor} from "./approved-sprites.mjs";
@@ -36,16 +37,18 @@ const canvas=document.querySelector("#fallback"),host=document.querySelector("#t
 let targets=[],tap=null,project2d=null,lastCue="",spellCue=null,attackCue=null,lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;const arrivals=new Map();let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 export function creatureScale(u){if(u.wizard)return .98;switch(u.name){case "Green Dragon":case "Red Dragon":case "Golden Dragon":return 1.55;case "Giant":case "Ogre":case "Hydra":return 1.25;default:return .98}}
 const facing=new Map();
-export const approvedArtReady=Promise.all([loadApproved(),loadSpellArt()]).then(results=>{paintFrame();return results.every(Boolean)});
+export const approvedArtReady=Promise.all([loadApproved(),loadSpellArt(),loadAnimationBanks()]).then(results=>{paintFrame();return results.slice(0,2).every(Boolean)});
 export function sprite(u,explicitRider=null){
  const rider=explicitRider||(state&&riderOf(state,u)),m=motion.get(u.id);
  let dir=facing.get(u.id)||0;
  if(m)dir=directionFor(u.x-m.x,u.y-m.y);
  if(attackCue?.origin.id===u.id)dir=directionFor(attackCue.target.x-attackCue.origin.x,attackCue.target.y-attackCue.origin.y);
  if(u.id>=0)facing.set(u.id,dir);
- if(rider){const mounted=approvedMount(u,rider,dir);if(mounted)return mounted}
- else if(u.wizard){const wizard=wizardCanvas(u,dir);if(wizard)return wizard}
- else{const c=document.createElement("canvas");c.width=c.height=96;if(paintApproved(c.getContext("2d"),u.name,dir)||paintSpellArt(c.getContext("2d"),u.name,0,0,96)){c.dataset.approved="true";return c}}
+ const now=performance.now(),cast=spellCue&&u.wizard&&u.x===spellCue.origin.x&&u.y===spellCue.origin.y;
+ const pose=attackCue?.origin.id===u.id?{action:attackCue.kind,progress:(now-attackCue.start)/timing.attack}:cast?{action:"cast",progress:(now-spellCue.start)/timing.spell}:m?{action:u.flying?"fly":"walk",progress:(now-m.start)/timing.move}:null;
+ if(rider){const mounted=approvedMount(u,rider,dir,pose);if(mounted)return mounted}
+ else if(u.wizard){const wizard=wizardCanvas(u,dir,pose);if(wizard)return wizard}
+ else{const c=document.createElement("canvas");c.width=c.height=96;if(paintAnimation(c.getContext("2d"),u.name,dir,pose)||paintApproved(c.getContext("2d"),u.name,dir)||paintSpellArt(c.getContext("2d"),u.name,0,0,96)){c.dataset.approved="true";return c}}
  return legacySprite(u,explicitRider);
 }
 function legacySprite(u,explicitRider=null){const c=document.createElement("canvas");c.width=32;c.height=32;const p=c.getContext("2d");p.imageSmoothingEnabled=false;const r=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
@@ -64,7 +67,7 @@ export function paintLibraryArt(canvas,name){
  else paintSpell(ctx,name,[3,4],[17,17],.45,24);
 }
 export const deathPose=fallPose;
-function deathArt(d){const c=document.createElement('canvas');c.width=c.height=144;const p=c.getContext('2d');p.imageSmoothingEnabled=false;const pose=deathPose((performance.now()-d.start)/timing.death,['Ghost','Spectre','Wraith'].includes(d.unit.name));p.globalAlpha=pose.opacity;p.translate(72,117);p.rotate(pose.angle);p.scale(1,pose.height);p.drawImage(d.image,-48,-96,96,96);return c}
+function deathArt(d){const c=document.createElement('canvas');c.width=c.height=144;const p=c.getContext('2d');p.imageSmoothingEnabled=false;const pose=deathPose((performance.now()-d.start)/timing.death,['Ghost','Spectre','Wraith'].includes(d.unit.name));const progress=(performance.now()-d.start)/timing.death;p.globalAlpha=pose.opacity;if(paintAnimation(p,d.unit.name,facing.get(d.unit.id)||0,{action:'death',progress},24,21,96))return c;p.translate(72,117);p.rotate(pose.angle);p.scale(1,pose.height);p.drawImage(d.image,-48,-96,96,96);return c}
 function displayPosition(u){if(attackCue?.kind==="melee"&&attackCue.origin.id===u.id){const p=Math.min(1,(performance.now()-attackCue.start)/700),a=attackCue.origin,b=attackCue.target;const f=p<.35?p/.35:p<.55?1:Math.max(0,(1-p)/.45);const moved=u.x===b.x&&u.y===b.y;const k=moved?Math.min(1,p/.48):f*.65;return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}}const m=motion.get(u.id);if(!m)return u;const e=travelPose((performance.now()-m.start)/timing.move,!!u.flying).progress;return {x:m.x+(u.x-m.x)*e,y:m.y+(u.y-m.y)*e}}
 // The base is part of the actor artwork, never painted over the sprite.
 // The cell centre in this texture is (48,64); the original sprite's
