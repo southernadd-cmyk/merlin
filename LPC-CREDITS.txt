@@ -245,3 +245,6 @@ Crocodile by bleutailfly, originally created for Stendhal. Source and attributio
 
 ## MB05i — Gorilla
 Original Gorilla sprite sheet supplied and identified as his own work by Adam Clement. The three-quarter idle pose was extracted from the supplied sheet, white background removed and fitted into a transparent 32x32 PNG for the shared animal renderer. Embedded sprite in lpc-animals.mjs. No third-party Summer Engine artwork used. No new public artwork license asserted; original project artwork.
+
+## MB06a — Wizard bases
+LPC Character Skintone Rework by Eliza Wyatt (ElizaWy), based on adult LPC artwork by Stephen Challener (Redshrike) and LPC contributors. Source: https://opengameart.org/content/lpc-character-skintone-rework ; supplied ElizasLpcSkintones.zip. Selected license CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/ . Adaptations: crop first south-facing walk frame from adult sheets, trim transparent margins, nearest-neighbour resize to fit 32x32; original robe, headwear and equipment overlays in game renderer. Embedded base artwork retains CC BY-SA 3.0. Slots 4 and 8 reuse the brown male base with distinct outfits.
