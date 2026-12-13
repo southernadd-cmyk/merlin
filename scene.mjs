@@ -54,7 +54,7 @@ export function groundedArt(art,unit,contrast=false,secondary=false,alpha=1){
  const c=document.createElement("canvas");c.width=96;c.height=112;const p=c.getContext("2d");p.imageSmoothingEnabled=false;
  paintOwnership(p,unit.owner,48,64,48,{contrast,secondary,alpha});
  const size=48*creatureScale(unit)*art.width/32;
- p.drawImage(art,48-size/2,64-size+48*.49,size,size);
+ p.drawImage(art,48-size/2,64-size+48*.37,size,size);
  return c;
 }
 function draw2d(){
@@ -62,7 +62,7 @@ function draw2d(){
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  ctx.imageSmoothingEnabled=false;const layout=boardLayout(w,h);project2d=layout;
  const {pos,scale,x0,y0}=layout;
- const contrast=document.querySelector("#game").classList.contains("contrast");ctx.fillStyle=contrast?"#000":"#e7cc98";ctx.fillRect(0,0,w,h);
+ const contrast=document.querySelector("#game").classList.contains("contrast");ctx.fillStyle=contrast?"#000":"#d2b77f";ctx.fillRect(0,0,w,h);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=x0+x*scale,b=y0+y*scale;ctx.fillStyle=contrast?((x+y)%2?"#193123":"#2b4835"):["#68734b","#72794d","#667149","#7a7f53","#6d744b"][(x*37+y*17)%5];ctx.fillRect(a,b,scale,scale);if((x*13+y*7)%6===0){ctx.fillStyle="#b1ac7450";ctx.fillRect(a+scale*.17,b+scale*.72,Math.max(1,scale*.10),Math.max(1,scale*.04))}}
  for(const corpse of state?exposedCorpses(state):[]){const [x,y]=pos(corpse.x,corpse.y);ctx.fillStyle="#d0c5aa";ctx.fillRect(x-scale*.22,y-scale*.08,scale*.44,scale*.16);ctx.fillStyle="#54483d";ctx.fillRect(x-scale*.05,y-scale*.2,scale*.1,scale*.4)}
  const units=state?alive(state):[],occupied=new Set(units.map(u=>u.x+","+u.y));for(const u of state?[...terrain(state),...units]:[]){const d=displayPosition(u),[x,y]=pos(d.x,d.y),art=groundedArt(sprite(u),u,contrast,terrain(state).includes(u)&&occupied.has(u.x+","+u.y));ctx.drawImage(art,x-scale,y-scale*64/48,scale*2,scale*112/48)}
@@ -97,7 +97,7 @@ function drawOverlay(){
 function meshBox(w,h,d,color,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
 function fit(){if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);Object.assign(camera,cameraBounds(boardLayout(w,h)));camera.updateProjectionMatrix()}
 function disposeActors(){for(const o of actors.children){o.material?.map?.dispose();o.material?.dispose();o.geometry?.dispose()}actors.clear()}
-function draw3d(){if(!renderer)return;const contrast=document.querySelector("#game").classList.contains("contrast");renderer.setClearColor(contrast?0x000000:0xe7cc98,1);disposeActors();const units=state?alive(state):[],occupied=new Set(units.map(u=>u.x+","+u.y));if(state)for(const u of [...terrain(state),...units]){const art=groundedArt(sprite(u),u,contrast,terrain(state).includes(u)&&occupied.has(u.x+","+u.y)),tex=new T.CanvasTexture(art);tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false}));const d=displayPosition(u);sp.position.set(d.x-(W-1)/2,.7,d.y-(H-1)/2-1/6);sp.scale.set(2,112/48,1);sp.renderOrder=terrain(state).includes(u)?1:2;actors.add(sp);}
+function draw3d(){if(!renderer)return;const contrast=document.querySelector("#game").classList.contains("contrast");renderer.setClearColor(contrast?0x000000:0xd2b77f,1);disposeActors();const units=state?alive(state):[],occupied=new Set(units.map(u=>u.x+","+u.y));if(state)for(const u of [...terrain(state),...units]){const art=groundedArt(sprite(u),u,contrast,terrain(state).includes(u)&&occupied.has(u.x+","+u.y)),tex=new T.CanvasTexture(art);tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false}));const d=displayPosition(u);sp.position.set(d.x-(W-1)/2,.7,d.y-(H-1)/2-1/6);sp.scale.set(2,112/48,1);sp.renderOrder=terrain(state).includes(u)?1:2;actors.add(sp);}
  for(const d of deaths.values()){const base=document.createElement("canvas");base.width=96;base.height=112;paintOwnership(base.getContext("2d"),d.unit.owner,48,64,48,{contrast,alpha:Math.max(0,1-(performance.now()-d.start)/560)});const bt=new T.CanvasTexture(base);const bs=new T.Sprite(new T.SpriteMaterial({map:bt,transparent:true,depthWrite:false}));bs.position.set(d.unit.x-(W-1)/2,.69,d.unit.y-(H-1)/2-1/6);bs.scale.set(2,112/48,1);bs.renderOrder=1;actors.add(bs);const tex=new T.CanvasTexture(deathArt(d));tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));const size=creatureScale(d.unit)*1.5;sp.position.set(d.unit.x-(W-1)/2,.72,d.unit.y-(H-1)/2);sp.scale.set(size,size,1);sp.renderOrder=3;actors.add(sp)}
  if(state)for(const corpse of exposedCorpses(state)){const m=new T.Mesh(new T.BoxGeometry(.56,.10,.22),new T.MeshBasicMaterial({color:0xc6bda2}));m.position.set(corpse.x-(W-1)/2,.13,corpse.y-(H-1)/2);actors.add(m)}
  for(const p of targets){const m=new T.Mesh(new T.PlaneGeometry(.83,.83),new T.MeshBasicMaterial({color:0xdfce70,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(p.x-(W-1)/2,.11,p.y-(H-1)/2);actors.add(m)}
