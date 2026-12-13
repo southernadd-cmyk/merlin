@@ -179,10 +179,10 @@ export function startRivals(s,kind){
  if(kind!=="cast"&&kind!=="move")return false;
  s.rivalTurn={kind,owner:1,stage:"intro",units:null,index:0,lines:[],current:null,page:0};return true
 }
-function rivalEvent(s,title,point,action,caption="",effect="",spellEffect="",origin=null){
- const q=s.rivalTurn;q.lines=[];q.capture=true;
+function rivalEvent(s,title,point,action,caption="",effect="",spellEffect="",origin=null,attackKind=""){
+ const q=s.rivalTurn;q.lines=[];q.capture=true;const source=origin?{x:origin.x,y:origin.y,...(attackKind&&origin.id!=null?{id:origin.id}:{})}:null,target=point?{x:point.x,y:point.y}:null;
  try{action()}finally{q.capture=false}
- q.current={title,caption,effect,spellEffect,origin:origin?{x:origin.x,y:origin.y}:null,lines:q.lines.length?q.lines.slice():["No change to the battlefield."],point:point?{x:point.x,y:point.y}:null};q.page=0;
+ q.current={title,caption,effect,spellEffect,origin:source,...(attackKind?{attackKind}:{}),lines:q.lines.length?q.lines.slice():["No change to the battlefield."],point:target};q.page=0;
  return q.current
 }
 export function advanceRivals(s){
@@ -206,10 +206,10 @@ export function advanceRivals(s){
   if(u.wizard){const mounts=mountTargets(s,u);if(mounts.length){q.index++;const m=mounts[0];return rivalEvent(s,title,m,()=>mount(s,u.id,m),name+" chooses "+m.name+".","move")}}
   if(u.remaining>0){const targets=alive(s).filter(v=>v.owner!==owner);
    const options=targets.length?legalMoves(s,u).map(t=>{const v=at(s,t);return {t,score:v?(v.wizard?-20:-8):Math.min(...targets.map(a=>distance(a,t)))+random(s)*.4}}).sort((a,b)=>a.score-b.score):[];
-   if(options.length){const t=options[0].t,v=at(s,t);return rivalEvent(s,title,t,()=>move(s,u.id,t),name+"'s "+u.name+(v?" attacks "+v.name:" moves toward "+cell(t))+".",v?"combat":"move")}
+   if(options.length){const t=options[0].t,v=at(s,t);return rivalEvent(s,title,t,()=>move(s,u.id,t),name+"'s "+u.name+(v?" attacks "+v.name:" moves toward "+cell(t))+".",v?"combat":"move","",v?u:null,v?"melee":"")}
   }
   finishUnit(s,u.id);const v=shots(s,u)[0];q.index++;
-  if(v)return rivalEvent(s,title,v,()=>shoot(s,u.id,v),name+"'s "+u.name+" fires at "+v.name+".","combat")
+  if(v)return rivalEvent(s,title,v,()=>shoot(s,u.id,v),name+"'s "+u.name+" fires at "+v.name+".","combat","",u,"ranged")
  }
  if(q.kind==="cast"&&q.stage!=="hazards"){q.stage="hazards";return rivalEvent(s,"Wild magic",null,()=>advanceTerrain(s),"Fire, blobs and magical shelters resolve.","magic")}
  const kind=q.kind;delete s.rivalTurn;if(kind==="cast")prepareMovement(s);else nextRound(s);return null
