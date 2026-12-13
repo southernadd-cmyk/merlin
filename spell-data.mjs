@@ -51,20 +51,32 @@ const other=[
 ["Decree","alignmentAttack",80,15,1,12,false],
 ["Dark Power","alignmentAttack",50,15,-2,11,false],
 ["Justice","alignmentAttack",50,15,2,11,false],
-["Magic Shield","buff",70,0,1,23,false],
-["Magic Armour","buff",40,0,1,23,false],
-["Magic Sword","buff",40,0,1,16,false],
-["Magic Knife","buff",70,0,1,16,false],
-["Magic Bow","buff",50,0,1,17,false],
-["Magic Wings","buff",50,0,0,14,false],
+["Magic Shield","buff",70,0,1,23,true],
+["Magic Armour","buff",40,0,1,23,true],
+["Magic Sword","buff",40,0,1,16,true],
+["Magic Knife","buff",70,0,1,16,true],
+["Magic Bow","buff",50,0,1,17,true],
+["Magic Wings","buff",50,0,0,14,true],
 ["Law-1","self",80,0,2,5,true],
 ["Law-2","self",60,0,4,6,true],
 ["Chaos-1","self",80,0,-2,5,true],
 ["Chaos-2","self",60,0,-4,6,true],
-["Shadow Form","buff",70,0,0,18,false],
-["Subversion","subvert",100,7.5,0,18,false],
-["Raise Dead","raise",50,4.5,-1,18,false],
+["Shadow Form","buff",70,0,0,18,true],
+["Subversion","subvert",100,7.5,0,18,true],
+["Raise Dead","raise",50,4.5,-1,18,true],
 ["Turmoil","turmoil",100,10,-1,17,false]
 ];
 for(const [name,kind,chance,range,align,sort,implemented] of other)spells[name]={name,kind,chance,range,castRange:range,align,sort,implemented};
 export const playableSpells=Object.values(spells).filter(p=>p.implemented&&p.name!=="Disbelieve").map(p=>p.name);
+
+export const magicEffects={
+"Magic Shield":"Adds 2 defence, replacing armour.",
+"Magic Armour":"Adds 4 defence, replacing shield.",
+"Magic Sword":"Adds 4 combat, replacing knife. Can strike undead.",
+"Magic Knife":"Adds 2 combat, replacing sword. Can strike undead.",
+"Magic Bow":"Grants ranged combat 3 and range 6. Can strike undead with the bow.",
+"Magic Wings":"Grants flight with movement range 6.",
+"Shadow Form":"Adds 3 defence and movement 3. Ignores engagement until you attack.",
+"Subversion":"Attempts to take control of a real enemy creature. High magic resistance makes it harder. Illusions cannot be converted.",
+"Raise Dead":"Returns a fallen creature as your undead servant. Requires an exposed corpse in range and line of sight."
+};
