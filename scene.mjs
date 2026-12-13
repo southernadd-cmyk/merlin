@@ -1,3 +1,4 @@
+import {wizardArtReady} from "./lpc-wizards.mjs";
 import {W,H,alive,cell,exposedCorpses,terrain,riderOf} from "./rules.mjs";
 import {paintCreature,paintWizard} from "./pixel-art.mjs";
 import {boardLayout,squareFromPoint,cameraBounds} from "./board-view.mjs";
@@ -11,6 +12,7 @@ import {makeWingedArt} from "./winged-creatures.mjs";
 import {makeHumanoidArt} from "./lpc-humanoids.mjs";
 import {makeSpiritArt} from "./spirit-creatures.mjs";
 const humanoids=makeHumanoidArt(()=>paintFrame());
+wizardArtReady.then(ok=>{if(ok)paintFrame()});
 const spirits=makeSpiritArt(()=>paintFrame());
 const winged=makeWingedArt(()=>paintFrame());
 const fantasy=makeFantasyArt(()=>paintFrame());
