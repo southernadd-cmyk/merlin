@@ -78,6 +78,8 @@ function displayPosition(u){if(u.stationary)return u;if(attackCue?.kind==="melee
 export function groundedArt(art,unit,contrast=false,secondary=false,alpha=1){
  const c=document.createElement("canvas");c.width=96;c.height=112;const p=c.getContext("2d");p.imageSmoothingEnabled=false;
  paintOwnership(p,unit.owner,48,64,48,{contrast,secondary,alpha});
+ // Keep the owner base intact; a separate skull glyph denotes undead status.
+ if(unit.undead){p.save();p.fillStyle=contrast?"#fff":"#e1e6cf";p.strokeStyle="#18231b";p.lineWidth=2;p.beginPath();p.arc(69,75,7,0,Math.PI*2);p.fill();p.stroke();p.fillRect(65,77,8,6);p.fillStyle="#18231b";p.fillRect(65,73,3,3);p.fillRect(70,73,3,3);p.restore()}
  if(connectedKinds.has(unit.name)){const mask=state?connectionMask(unit,[...terrain(state),...alive(state)]):0;
  // Full-cell tiles meet at the grid boundaries; do not overlay the old central sprite.
  if(paintTerrainArt(p,unit.name,mask,24,40,48)){
