@@ -22,8 +22,8 @@ test("successful Raise Dead transfers original creature and consumes spell; seco
  kill(s,u);assert.equal(u.corpse,false);assert.ok(!corpseAt(s,u));
 });
 test("failed Raise Dead consumes spell but preserves body",()=>{
- const s=setup(),u=creature(s);kill(s,u);s.seed=2000;s.players[0].ability=0;
- assert.equal(cast(s,0,"Raise Dead",u),true);assert.equal(u.dead,true);assert.equal(u.corpse,true);assert.equal(s.players[0].hand.length,0);
+ const s=setup(),u=creature(s);kill(s,u);s.seed=1500;s.players[0].ability=0;s.alignment=0; // First RNG roll is above the 50% casting chance.
+ assert.equal(cast(s,0,"Raise Dead",u),true);assert.equal(u.dead,true);assert.equal(u.corpse,true);assert.equal(s.players[0].hand.length,0);assert.match(s.log.at(-1),/Raise Dead fails/);
 });
 test("ordinary melee cannot target a raised undead creature but magic weapons can",()=>{
  const s=setup(),u=creature(s,{undead:true}),w=wizard(s,0);s.phase="move";assert.ok(!has(legalMoves(s,w),u));assert.equal(move(s,w.id,u),false);w.magicWeapon=true;assert.ok(has(legalMoves(s,w),u));
