@@ -118,7 +118,7 @@ export function advanceTerrain(s){
  }
  for(const t of [...terrain(s)]){if(t.name==="Wall")continue;if(random(s)>=.1)continue;
   const u=at(s,t);s.terrain=s.terrain.filter(a=>a.id!==t.id);
-  if(t.name==="Magic Wood"&&u?.wizard){const hand=s.players[u.owner].hand;if(hand.length<19){const n=playableSpells[Math.floor(random(s)*playableSpells.length)];hand.push(n);say(s,u.name+" gains "+n+" from Magic Wood.")}else say(s,"Magic Wood vanishes; the spellbook is full.")}
+  if(t.name==="Magic Wood"&&u?.wizard){const hand=s.players[u.owner].hand;if(hand.length<19){const n=playableSpells[Math.floor(random(s)*playableSpells.length)];hand.push(n);say(s,u.name+" gains "+n+" from Magic Wood. The tree vanishes.")}else say(s,"Magic Wood vanishes; the spellbook is full.")}
   else say(s,t.name+" disappears at "+cell(t)+".");
  }
 }
@@ -245,6 +245,8 @@ function chooseDemoCast(s,owner){
 export function chooseAIMove(s,u){
  const {skill,noise,mistake}=aiProfile(s.players[u.owner]?.aiLevel??s.level),enemies=hostile(s,u.owner);if(!enemies.length)return null;
  const leader=u.wizard||riderOf(s,u),currentRisk=danger(s,u,u),currentNear=near(enemies,u);
+ // A sheltered wizard with room for a spell should wait for Magic Wood to expire.
+ if(u.wizard&&terrainAt(s,u)?.name==="Magic Wood"&&s.players[u.owner].hand.length<19)return null;
  const rivals=enemies.filter(v=>v.wizard||riderOf(s,v)),objectives=rivals.length?rivals:enemies;
  const urgency=Math.min(1,s.round/turnLimit(s));
  const allies=alive(s).filter(v=>v.owner===u.owner&&v.id!==u.id&&!v.hazard&&!v.wizard);
@@ -256,7 +258,7 @@ export function chooseAIMove(s,u){
  // Preserve retreat from genuine danger, but exploit safe opportunities
  // and advance behind a capable army rather than fleeing indefinitely.
  const initiative=(advantage?.8+skill*2:skill*.55)+urgency*skill;
- return (currentRisk-risk)*(4+skill*3)+approach*initiative+(z?2:0)-.5;
+ return (currentRisk-risk)*(4+skill*3)+approach*initiative+(z?2:0)+(u.wizard&&z?.name==="Magic Wood"&&s.players[u.owner].hand.length<19?4:0)-.5;
  }
  const progress=currentNear-near(enemies,t),objectiveProgress=near(objectives,u)-near(objectives,t);
  const firePosition=u.ranged&&enemies.some(e=>distance(t,e)<=u.range+.5&&los(s,t,e));
