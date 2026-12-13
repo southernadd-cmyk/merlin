@@ -2,6 +2,7 @@ import {spells} from "./spell-data.mjs";
 import {paintSpell} from "./spell-effects.mjs";
 import {paintAttack} from "./attack-effects.mjs";
 import {composeMounted} from "./mounted-art.mjs";
+import {paintOwnership} from "./ownership-bases.mjs";
 import {wizardArtReady} from "./lpc-wizards.mjs";
 import {W,H,alive,cell,exposedCorpses,terrain,riderOf} from "./rules.mjs";
 import {paintCreature,paintWizard} from "./pixel-art.mjs";
@@ -81,7 +82,9 @@ function drawOverlay(){
  for(const p of targets){const x=x0+p.x*scale,y=y0+p.y*scale;ctx.strokeStyle="#e4cf7d";ctx.lineWidth=1.5;ctx.strokeRect(x+2,y+2,Math.max(0,scale-4),Math.max(0,scale-4));}
  if(focus){const row=Number.isInteger(focus.row),x=x0+(row?0:focus.x*scale),y=y0+(row?focus.row:focus.y)*scale,ww=row?W*scale:scale;
  if(Number.isFinite(x)&&Number.isFinite(y)){ctx.fillStyle="#ffe98c24";ctx.fillRect(x,y,ww,scale);ctx.strokeStyle="#fff4a5";ctx.lineWidth=Math.max(2,Math.min(4,scale*.12));ctx.strokeRect(x+2,y+2,Math.max(0,ww-4),Math.max(0,scale-4))}}
- for(const u of state?alive(state):[]){const d=displayPosition(u),[x,y]=pos(d.x,d.y),size=Math.max(9,Math.min(23,scale*.39));ctx.fillStyle="#211a13";ctx.fillRect(x+scale*.45-size,y+scale*.45-size,size,size);ctx.strokeStyle=contrast?"#fff":"#e9c66f";ctx.lineWidth=1;ctx.strokeRect(x+scale*.45-size,y+scale*.45-size,size,size);ctx.font="bold "+Math.max(8,Math.floor(size*.78))+"px Arial";ctx.fillStyle="#fff";ctx.fillText(String(u.owner+1),x+scale*.45-size/2,y+scale*.45-size/2)}
+ // Shared overlay: ownership is identical in Canvas and WebGL.
+ if(state){const units=alive(state),occupied=new Set(units.map(u=>u.x+","+u.y));for(const u of terrain(state)){const [x,y]=pos(u.x,u.y);paintOwnership(ctx,u.owner,x,y,scale,{contrast,secondary:occupied.has(u.x+","+u.y)})}for(const u of units){const d=displayPosition(u),[x,y]=pos(d.x,d.y);paintOwnership(ctx,u.owner,x,y,scale,{contrast})}}
+ for(const d of deaths.values()){const [x,y]=pos(d.unit.x,d.unit.y);paintOwnership(ctx,d.unit.owner,x,y,scale,{contrast,alpha:Math.max(0,1-(performance.now()-d.start)/560)})}
 }
 function meshBox(w,h,d,color,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
 function fit(){if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);Object.assign(camera,cameraBounds(boardLayout(w,h)));camera.updateProjectionMatrix()}
