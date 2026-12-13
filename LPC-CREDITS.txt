@@ -162,3 +162,23 @@ CC BY-SA 3.0 selected. Based on:
 Only a cropped Inverness cape is used as a wizard clothing overlay.
 
 All five frames are fitted into 32x32 transparent cells and palette-quantized in a single atlas distributed CC BY-SA 3.0; the game code remains separate. Original source URLs and author credits above.
+
+## MB05a — Skeleton and Zombie
+
+Source: https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator
+License selected: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/).
+Skeleton body and head: bluecarrot16, Napsio, JaidynReiman, Johannes Sjölund (wulax), Stephen Challener (Redshrike).
+https://opengameart.org/content/lpc-skeleton
+Zombie body and head: Stephen Challener (Redshrike), Johannes Sjölund (wulax), Sander Frenken (castelonia), Benjamin K. Smith (BenCreating), bluecarrot16.
+https://opengameart.org/content/lpc-zombie
+Both derive from:
+https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+https://opengameart.org/content/lpc-character-bases
+Attribution from upstream CREDITS.csv entries for the walking body and head sheets.
+Exact upstream paths and blob identifiers:
+Skeleton: spritesheets/body/bodies/skeleton/walk.png — Git blob 0ff5b2fbca89c547577403d612ed3035ef32b53e
+Skeleton: spritesheets/head/heads/skeleton/adult/walk.png — Git blob 99d86cb5977657d547e76414df662f4584ea4335
+Zombie: spritesheets/body/bodies/zombie/walk/zombie.png — Git blob c01c56a5d5fae1a9de5d368936ef3425cb14ac5f
+Zombie: spritesheets/head/heads/zombie/adult/walk.png — Git blob 1c3795156c7a6514226f41c9f7a8a0203f31c992
+Modifications: composite south-facing first walking frame, trim transparent margins and fit to 32×32 using nearest-neighbour sampling. Source PNG sheets embedded without modification in lpc-undead.mjs; resulting sprites distributed CC BY-SA 3.0. Game code remains separate.
