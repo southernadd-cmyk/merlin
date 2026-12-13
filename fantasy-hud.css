@@ -37,3 +37,22 @@ header .subtitle-ribbon{display:none}
 #game:not(.contrast) #choices button.scan,#game:not(.contrast) #choices button:focus-visible,#game:not(.contrast) #board-controls button.scan,#game:not(.contrast) #board-controls button:focus-visible,#game:not(.contrast) #board-current:not(:disabled){background:transparent url("command-plaque-selected.svg") center/100% 100% no-repeat;color:#fff5df;text-shadow:0 1px #40190d;outline:3px solid #ffe28c;outline-offset:-5px}
 #game:not(.contrast) #choices button.scan.braked{outline-style:dotted}
 #game.contrast .brand::before{display:none}
+
+/* MB08c — directly match the supplied ink-and-gouache grimoire reference. */
+header .brand{justify-items:start;padding-inline:12px 0}
+header .brand::before{inset:12% 0 12% 0;background:#982e20 url("paper.svg");border:3px solid #342317;clip-path:polygon(2% 0,96% 1%,100% 87%,1% 100%)}
+header .brand h1{text-align:left;text-shadow:1px 2px #311909,-1px -1px #311909,2px 3px #311909;justify-self:start}
+#game:not(.contrast) #choices button,#game:not(.contrast) #board-controls button{text-align:left;padding-inline:13px;color:#1b150e;text-shadow:none}
+#game:not(.contrast) #board-current,#game:not(.contrast) .board-nav button{text-align:center}
+#game:not(.contrast) #choices button.scan,#game:not(.contrast) #choices button:focus-visible,#game:not(.contrast) #board-controls button:focus-visible{color:#fff4d6;text-shadow:none;outline:3px solid #f7cf56;outline-offset:-4px}
+#game:not(.contrast) #choices button.scan.braked{outline-style:dotted}
+#game:not(.contrast) #board-current:not(:disabled){color:#fff4d6;text-shadow:none}
+#illustration img{filter:none;image-rendering:auto}
+@media(min-width:1200px) and (min-height:740px){
+ #game.library-menu #choices{grid-template-columns:1fr;gap:5px}
+ #game.library-menu #choices button[data-menu-icon]{display:flex;align-items:center;gap:13px}
+ #game.library-menu #choices .menu-icon{display:block;width:30px;height:30px;flex:0 0 30px;stroke-width:1.8}
+ #game.library-menu #choices button{min-height:64px;padding-block:7px}
+}
+@media(max-width:460px){header .brand{padding-inline:4px 0}}
+#game.contrast .brand::before{display:none}
