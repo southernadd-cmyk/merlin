@@ -4,7 +4,7 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 
 ## Summon inventory (32)
 
-| Creature | Current art after MB05i |
+| Creature | Current art after MB05j |
 |---|---|
 | King Cobra | Existing LPC |
 | Dire Wolf | MB05b LPC (visual review pending) |
@@ -17,20 +17,20 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 | Bear | MB05b LPC (visual review pending) |
 | Gorilla | MB05i original project sprite (visual review pending) |
 | Ogre | MB05f LPC-based art (visual review pending) |
-| Hydra | Custom art — replacement needed |
+| Hydra | MB05j supplied project artwork (visual review pending) |
 | Giant Rat | MB05b LPC (visual review pending) |
 | Giant | MB05f LPC-based art (visual review pending) |
 | Horse | Existing LPC |
 | Unicorn | MB05c LPC-based art (visual review pending) |
 | Centaur | MB05c LPC-based art (visual review pending) |
 | Pegasus | MB05d LPC-based art (visual review pending) |
-| Gryphon | Custom art — replacement needed |
-| Manticore | Custom art — replacement needed |
+| Gryphon | MB05j supplied project artwork (visual review pending) |
+| Manticore | MB05j supplied project artwork (visual review pending) |
 | Bat | Existing LPC |
 | Green Dragon | MB05d licensed fantasy pixel art (visual review pending) |
 | Red Dragon | MB05d licensed fantasy pixel art (visual review pending) |
 | Golden Dragon | MB05d licensed fantasy pixel art (visual review pending) |
-| Harpy | Custom art — replacement needed |
+| Harpy | MB05j supplied project artwork (visual review pending) |
 | Eagle | Existing LPC |
 | Vampire | MB05e licensed fantasy pixel art (visual review pending) |
 | Ghost | Existing LPC |
@@ -39,7 +39,7 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 | Skeleton | MB05a LPC (visual review pending) |
 | Zombie | MB05a LPC (visual review pending) |
 
-Coverage after successful integration: 28/32 replacement sprites (18 LPC-based, 9 compatible fantasy sprites, 1 original project sprite), 4 still custom. This is asset provenance coverage, not a visual-quality certification.
+Coverage after successful integration: 32/32 replacement sprites (18 LPC-based, 9 compatible fantasy sprites, 1 original project sprite, 4 supplied project sprites). This is asset provenance coverage, not a visual-quality certification.
 
 ## Other spells
 
@@ -47,5 +47,4 @@ Existing LPC: Gooey Blob, Magic Fire, Magic Wood, Shadow Wood. Still review Magi
 
 ## Next source candidates
 
-- Remaining Hydra, Gryphon, Manticore and Harpy need sourcing or bespoke matching art.
 - Review all spell visuals after completing creature coverage.
