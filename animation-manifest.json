@@ -88,6 +88,46 @@
     "Centaur": {
       "walk": "anim-centaur-walk.png",
       "melee": "anim-centaur-melee.png"
+    },
+    "Pegasus": {
+      "fly": "anim-pegasus-fly.png",
+      "melee": "anim-pegasus-melee.png"
+    },
+    "Gryphon": {
+      "fly": "anim-gryphon-fly.png",
+      "melee": "anim-gryphon-melee.png"
+    },
+    "Manticore": {
+      "fly": "anim-manticore-fly.png",
+      "melee": "anim-manticore-melee.png"
+    },
+    "Eagle": {
+      "fly": "anim-eagle-fly.png",
+      "melee": "anim-eagle-melee.png"
+    },
+    "Bat": {
+      "fly": "anim-bat-fly.png",
+      "melee": "anim-bat-melee.png"
+    },
+    "Harpy": {
+      "fly": "anim-harpy-fly.png",
+      "melee": "anim-harpy-melee.png"
+    },
+    "Hydra": {
+      "walk": "anim-hydra-walk.png",
+      "melee": "anim-hydra-melee.png"
+    },
+    "Red Dragon": {
+      "fly": "anim-red-dragon-fly.png",
+      "melee": "anim-red-dragon-melee.png"
+    },
+    "Green Dragon": {
+      "fly": "anim-green-dragon-fly.png",
+      "melee": "anim-green-dragon-melee.png"
+    },
+    "Golden Dragon": {
+      "fly": "anim-golden-dragon-fly.png",
+      "melee": "anim-golden-dragon-melee.png"
     }
   }
 }
