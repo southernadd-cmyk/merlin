@@ -4,16 +4,16 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 
 ## Summon inventory (32)
 
-| Creature | Current art after MB05b |
+| Creature | Current art after MB05c |
 |---|---|
 | King Cobra | Existing LPC |
 | Dire Wolf | MB05b LPC (visual review pending) |
-| Goblin | Custom art — replacement needed |
+| Goblin | MB05c licensed fantasy pixel art (visual review pending) |
 | Crocodile | Custom art — replacement needed |
 | Faun | Custom art — replacement needed |
 | Lion | MB05b LPC (visual review pending) |
 | Elf | Custom art — replacement needed |
-| Orc | Custom art — replacement needed |
+| Orc | MB05c licensed fantasy pixel art (visual review pending) |
 | Bear | MB05b LPC (visual review pending) |
 | Gorilla | Custom art — replacement needed |
 | Ogre | Custom art — replacement needed |
@@ -21,8 +21,8 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 | Giant Rat | MB05b LPC (visual review pending) |
 | Giant | Custom art — replacement needed |
 | Horse | Existing LPC |
-| Unicorn | Custom art — replacement needed |
-| Centaur | Custom art — replacement needed |
+| Unicorn | MB05c LPC-based art (visual review pending) |
+| Centaur | MB05c LPC-based art (visual review pending) |
 | Pegasus | Custom art — replacement needed |
 | Gryphon | Custom art — replacement needed |
 | Manticore | Custom art — replacement needed |
@@ -39,7 +39,7 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 | Skeleton | MB05a LPC (visual review pending) |
 | Zombie | MB05a LPC (visual review pending) |
 
-Coverage after successful integration: 11/32 licensed LPC, 21 still custom. This is asset provenance coverage, not a visual-quality certification.
+Coverage after successful integration: 15/32 sourced/licensed sprites (13 LPC-based, 2 compatible fantasy sprites), 17 still custom. This is asset provenance coverage, not a visual-quality certification.
 
 ## Other spells
 
@@ -47,6 +47,6 @@ Existing LPC: Gooey Blob, Magic Fire, Magic Wood, Shadow Wood. Still review Magi
 
 ## Next source candidates
 
-- Goblin, Orc, Elf and other humanoids: Universal LPC generator with complete body, clothing and head layers. Verify per-layer attribution.
-- Dragons and mythical beasts: source individually; avoid unrelated stand-ins.
-- Natural creatures integrated from authenticated GitHub mirrors; original creator and licence references retained in LPC-CREDITS.txt.
+- Elf and Ogre still need full provenance verification; do not use uncredited substitutes.
+- Pegasus and dragons have promising sourced sheets; verify their individual licenses before adapting.
+- Remaining mythic creatures, humanoids and undead still require sourcing or bespoke matching art.
