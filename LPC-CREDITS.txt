@@ -208,3 +208,14 @@ Orc: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/o
 Centaur: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/centaur/PNG/64x85/centaur-m-brown-hornless.png (blob de603e95d9e16b00053f2817de638a2024d875a6)
 Unicorn: https://github.com/AntumDeluge/game-resources/blob/master/sprite/animal/horse/PNG/64x85/unicorn.png (blob a17975a7cb8d54abd586f74bbefe713455527d11)
 Modifications: extract complete standing/side-facing frames, remove flat keyed backdrop if present, trim and fit to a 32x32 cell with nearest-neighbour scaling. Embedded original PNG sheets retained in fantasy-creatures.mjs; adapted sprites retain selected licenses. Game code separate. Goblin and Orc are compatible fantasy pixel art, not claimed to be original LPC assets.
+
+## MB05d — Pegasus and dragons
+
+Source collection: Jordan Irwin (AntumDeluge), https://github.com/AntumDeluge/game-resources .
+Pegasus: derived from [LPC] Horses by bluecarrot16 (https://opengameart.org/node/69398) and Wings by lemmling (CC0, https://openclipart.org/detail/17610), adapted by Jordan Irwin (https://opengameart.org/node/77472). CC BY-SA 3.0 selected: https://creativecommons.org/licenses/by-sa/3.0/ . Source attribution: https://github.com/AntumDeluge/game-resources/blob/master/sprite/animal/horse/sources.md .
+Dragons: original Red Dragon by ZaPaper (https://opengameart.org/node/79018), flying red/gold rework by Jordan Irwin (https://opengameart.org/node/83655). CC BY 3.0 selected: https://creativecommons.org/licenses/by/3.0/ . Source attribution: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/flying_dragon/sources.md . Green Dragon is an additional green-palette adaptation of the gold frame, not a separate original asset. The three dragons are compatible fantasy pixel art, not claimed to be original LPC.
+Exact source paths and blob IDs:
+Pegasus: https://github.com/AntumDeluge/game-resources/blob/master/sprite/animal/horse/PNG/64x85/pegasus.png (blob 826ada39d994cebfcbfd7435c3ba528d03f9adcd)
+Red Dragon: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/flying_dragon/PNG/144x128/flying_dragon-red.png (blob c4f5d5484743891d08b7e757b0f4a1cbf8b1f0c5)
+Golden Dragon: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/flying_dragon/PNG/144x128/flying_dragon-gold.png (blob 7e2c87b482ba1759aa0d65039f121b19f3d45dd8)
+Modifications: select front-facing wings-spread frame, key flat backdrop if present, trim, fit within a 32x32 cell, and adapt the Green Dragon palette. Source PNGs embedded in winged-creatures.mjs. Game code separate.

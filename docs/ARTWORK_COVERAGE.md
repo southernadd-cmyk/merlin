@@ -4,7 +4,7 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 
 ## Summon inventory (32)
 
-| Creature | Current art after MB05c |
+| Creature | Current art after MB05d |
 |---|---|
 | King Cobra | Existing LPC |
 | Dire Wolf | MB05b LPC (visual review pending) |
@@ -23,13 +23,13 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 | Horse | Existing LPC |
 | Unicorn | MB05c LPC-based art (visual review pending) |
 | Centaur | MB05c LPC-based art (visual review pending) |
-| Pegasus | Custom art — replacement needed |
+| Pegasus | MB05d LPC-based art (visual review pending) |
 | Gryphon | Custom art — replacement needed |
 | Manticore | Custom art — replacement needed |
 | Bat | Existing LPC |
-| Green Dragon | Custom art — replacement needed |
-| Red Dragon | Custom art — replacement needed |
-| Golden Dragon | Custom art — replacement needed |
+| Green Dragon | MB05d licensed fantasy pixel art (visual review pending) |
+| Red Dragon | MB05d licensed fantasy pixel art (visual review pending) |
+| Golden Dragon | MB05d licensed fantasy pixel art (visual review pending) |
 | Harpy | Custom art — replacement needed |
 | Eagle | Existing LPC |
 | Vampire | Custom art — replacement needed |
@@ -39,7 +39,7 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 | Skeleton | MB05a LPC (visual review pending) |
 | Zombie | MB05a LPC (visual review pending) |
 
-Coverage after successful integration: 15/32 sourced/licensed sprites (13 LPC-based, 2 compatible fantasy sprites), 17 still custom. This is asset provenance coverage, not a visual-quality certification.
+Coverage after successful integration: 19/32 sourced/licensed sprites (14 LPC-based, 5 compatible fantasy sprites), 13 still custom. This is asset provenance coverage, not a visual-quality certification.
 
 ## Other spells
 
@@ -48,5 +48,5 @@ Existing LPC: Gooey Blob, Magic Fire, Magic Wood, Shadow Wood. Still review Magi
 ## Next source candidates
 
 - Elf and Ogre still need full provenance verification; do not use uncredited substitutes.
-- Pegasus and dragons have promising sourced sheets; verify their individual licenses before adapting.
-- Remaining mythic creatures, humanoids and undead still require sourcing or bespoke matching art.
+- Remaining Crocodile, Faun, Gorilla, Hydra, Giant, Gryphon, Manticore, Harpy, Vampire, Spectre and Wraith need sourcing or bespoke matching art.
+- Review all spell visuals after completing creature coverage.
