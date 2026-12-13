@@ -3,17 +3,19 @@ import {paintCreature,paintWizard} from "./pixel-art.mjs";
 import {boardLayout,squareFromPoint,cameraBounds} from "./board-view.mjs";
 import {makeDecorations,decorationSlots} from "./lpc-decorations.mjs";
 import {makeLpcCreatures} from "./lpc-creatures.mjs";
+import {makeMountArt,horseFrame,boarSlot} from "./lpc-mounts.mjs";
+const mounts=makeMountArt(()=>paintFrame());
 const lpcCreatures=makeLpcCreatures(()=>paintFrame());
 const lpc=makeDecorations(()=>paintFrame());
 const colors=["#e5cc77","#bd5355","#8bc6ee","#c7a0e2","#83cb79","#df9456","#d9d9df","#ec8db7"];
 const canvas=document.querySelector("#fallback"),host=document.querySelector("#three"),overlay=document.querySelector("#board-overlay");
 let targets=[],tap=null,project2d=null,lastCue="",lastPositions=new Map(),motion=new Map(),frame=0;let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 function sprite(u){const c=document.createElement("canvas");c.width=32;c.height=32;const p=c.getContext("2d");p.imageSmoothingEnabled=false;const r=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
- const coat=colors[u.owner];r(8,27,16,2,"#101a13");if(lpcCreatures.draw(p,u.name)){}else if(u.name==="Magic Fire"&&lpc.draw(p,3,0,0,32)){}else if(u.name==="Magic Fire"){r(5,22,22,6,"#a84b21");r(7,14,6,12,"#f08732");r(12,7,6,20,"#f4b344");r(18,12,8,15,"#d56222");r(15,16,4,11,"#fff4b5")}
+ const coat=colors[u.owner];r(8,27,16,2,"#101a13");const m=motion.get(u.id);if(u.name==="Horse"&&mounts.draw(p,horseFrame(m?performance.now()-m.start:null),0,0,32,32,!!m&&u.x<m.x)){}else if(lpcCreatures.draw(p,u.name)){}else if(u.name==="Magic Fire"&&lpc.draw(p,3,0,0,32)){}else if(u.name==="Magic Fire"){r(5,22,22,6,"#a84b21");r(7,14,6,12,"#f08732");r(12,7,6,20,"#f4b344");r(18,12,8,15,"#d56222");r(15,16,4,11,"#fff4b5")}
  else if(u.name==="Gooey Blob"){r(3,21,26,7,"#2f6041");r(6,15,20,11,"#5da750");r(11,10,10,12,"#8ebc5b");r(8,17,5,3,"#b6d784");r(20,21,3,3,"#315943")}
  else if(u.name==="Shadow Wood"||u.name==="Magic Wood"){r(13,13,6,15,"#69492e");r(6,9,21,13,u.name==="Shadow Wood"?"#40334d":"#526c3b");r(10,4,14,12,u.name==="Shadow Wood"?"#60516f":"#7d984f");r(7,13,5,5,"#91a958");if(u.name==="Shadow Wood"){r(11,15,2,2,"#f7c46b");r(20,15,2,2,"#f7c46b")}}
  else if(u.name==="Wall"||u.name==="Magic Castle"||u.name==="Dark Citadel"){const wall=u.name==="Wall",color=u.name==="Dark Citadel"?"#535064":"#a19a7a";r(4,wall?16:9,24,19-(wall?7:0),color);r(4,wall?13:5,5,5,color);r(13,wall?13:5,5,5,color);r(23,wall?13:5,5,5,color);r(4,21,24,2,"#5d5a53");r(10,15,2,6,"#5d5a53");if(!wall){r(13,17,7,11,"#222723");r(21,5,3,5,"#ffe0a0")}}
- else if(u.wizard)paintWizard(p,u);
+ else if(u.wizard){paintWizard(p,u);mounts.cape(p,u)}
  else paintCreature(p,u.name);
  const rider=state&&riderOf(state,u);if(rider){r(10,3,10,3,"#261e16");r(13,0,5,5,colors[rider.owner]);r(13,6,5,5,"#e2b58a");r(11,10,9,7,colors[rider.owner]);r(16,10,3,6,"#e5dcc1");r(22,5,2,13,"#d6b677")}return c}
 function displayPosition(u){const m=motion.get(u.id);if(!m)return u;const f=Math.min(1,(performance.now()-m.start)/240),e=1-(1-f)*(1-f);return {x:m.x+(u.x-m.x)*e,y:m.y+(u.y-m.y)*e}}
@@ -32,7 +34,7 @@ function drawOverlay(){
  const w=overlay.clientWidth,h=overlay.clientHeight;if(!w||!h)return;if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}
  const ctx=overlay.getContext("2d"),layout=boardLayout(w,h),{x0,y0,scale,pos}=layout;ctx.clearRect(0,0,w,h);
  const contrast=document.querySelector("#game").classList.contains("contrast");
- if(!contrast)for(const item of decorationSlots(layout))lpc.draw(ctx,item.index,item.x,item.y,item.size);
+ if(!contrast){for(const item of decorationSlots(layout))lpc.draw(ctx,item.index,item.x,item.y,item.size);const boar=boarSlot(layout);if(boar)mounts.draw(ctx,3,boar.x,boar.y,boar.size,boar.size)}
  ctx.strokeStyle=contrast?"#fff":"#132920";ctx.lineWidth=1;
  for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x0+x*scale,y0);ctx.lineTo(x0+x*scale,y0+H*scale);ctx.stroke()}
  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(x0,y0+y*scale);ctx.lineTo(x0+W*scale,y0+y*scale);ctx.stroke()}
