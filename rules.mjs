@@ -26,8 +26,9 @@ const vacant=(s,p)=>!at(s,p)&&!terrainAt(s,p);
 const treeNear=(s,p)=>terrain(s).some(t=>t.name==="Magic Wood"&&distance(t,p)<=1.5)||alive(s).some(t=>t.name==="Shadow Wood"&&distance(t,p)<=1.5);
 export const getUnit=(s,id)=>alive(s).find(u=>u.id===id);
 export const say=(s,m)=>{if(s.rivalTurn?.capture)s.rivalTurn.lines.push(m);s.log.push(m);if(s.log.length>100)s.log.shift();return m};
-export function createGame(count=4,level=4,seed=Date.now()>>>0){
+export function createGame(count=4,level=4,seed=Date.now()>>>0,safeMode=false){
  const s={version:1,seed:seed>>>0,level,round:1,phase:"cast",alignment:0,players:[],units:[],terrain:[],nextId:1,log:[]};
+ if(safeMode===true)s.safeMode=true;
  const pool=initialSpells;
  for(let i=0;i<Math.min(8,Math.max(2,count));i++){
  const difficulty=i===0?0:Math.max(0,Math.min(7,level-1));
@@ -136,7 +137,7 @@ export function dismount(s,mid,t){const m=getUnit(s,mid),w=m&&riderOf(s,m);if(s.
  delete w.mountedOn;w.x=t.x;w.y=t.y;w.remaining=0;m.remaining=0;m.shot=true;say(s,w.name+" dismounts from "+m.name+".");return true;
 }
 
-export function kill(s,u){if(u.dead)return true;if(u.wizard){u.hp=Math.max(firstRoundProtection(s)?1:0,wizardHP(u,s)-1);if(u.hp>0){say(s,u.name+" survives the hit. "+healthText(u,s)+(firstRoundProtection(s)?". First-round protection is active.":"."));return false}}const w=riderOf(s,u);if(w){delete w.mountedOn;w.x=u.x;w.y=u.y;w.remaining=0;say(s,w.name+" survives the loss of "+u.name+".")}u.dead=true;releaseBlob(s,u);u.corpse=!u.wizard&&!u.illusion&&!u.undead&&!u.stationary;if(u.wizard){s.players[u.owner].alive=false;vanishCreations(s,u.owner);say(s,u.name+" falls. Their creations vanish.")}return true}
+export function kill(s,u){if(u.dead)return true;if(u.wizard){const safe=s.safeMode===true&&u.owner===0;u.hp=Math.max(safe||firstRoundProtection(s)?1:0,wizardHP(u,s)-1);if(u.hp>0){say(s,u.name+" survives the hit. "+healthText(u,s)+(safe?". Safe Mode protects Merlin.":firstRoundProtection(s)?". First-round protection is active.":"."));return false}}const w=riderOf(s,u);if(w){delete w.mountedOn;w.x=u.x;w.y=u.y;w.remaining=0;say(s,w.name+" survives the loss of "+u.name+".")}u.dead=true;releaseBlob(s,u);u.corpse=!u.wizard&&!u.illusion&&!u.undead&&!u.stationary;if(u.wizard){s.players[u.owner].alive=false;vanishCreations(s,u.owner);say(s,u.name+" falls. Their creations vanish.")}return true}
 export function terminal(s){if(s.phase==="over")return true;const living=s.players.filter(p=>p.alive);if(!s.players[0].alive||living.length===1){s.phase="over";s.winner=living.length===1?living[0].name:null;say(s,s.players[0].alive?"Merlin wins the battle!":"Merlin has fallen.");return true}return false}
 export function cast(s,owner,name,t,illusion=false){
  const p=spells[name],w=wizard(s,owner),hand=s.players[owner]?.hand;
@@ -176,7 +177,7 @@ function prepareMovement(s){
 }
 function nextRound(s){
  if(s.phase==="over")return;
- if(s.round>=turnLimit(s)){s.phase="over";s.winner=null;s.draw=true;say(s,"The battle ends in a draw after "+s.round+" rounds.");return}
+ if(s.round>=turnLimit(s)){s.phase="over";s.winner=null;s.draw=true;say(s,s.safeMode?"Safe Mode complete. Merlin survives "+s.round+" rounds. The battle ends in a draw.":"The battle ends in a draw after "+s.round+" rounds.");return}
  s.round++;s.phase="cast";say(s,"Round "+s.round+". Choose Merlin's spell.")
 }
 export function startRivals(s,kind){
