@@ -1,3 +1,4 @@
+import {spells} from "./spell-data.mjs";
 import {paintSpell} from "./spell-effects.mjs";
 import {wizardArtReady} from "./lpc-wizards.mjs";
 import {W,H,alive,cell,exposedCorpses,terrain,riderOf} from "./rules.mjs";
@@ -34,6 +35,12 @@ function sprite(u){const c=document.createElement("canvas");c.width=32;c.height=
  else if(u.wizard){paintWizard(p,u);mounts.cape(p,u)}
  else paintCreature(p,u.name);
  const rider=state&&riderOf(state,u);if(rider){r(10,3,10,3,"#261e16");r(13,0,5,5,colors[rider.owner]);r(13,6,5,5,"#e2b58a");r(11,10,9,7,colors[rider.owner]);r(16,10,3,6,"#e5dcc1");r(22,5,2,13,"#d6b677")}return c}
+export function paintLibraryArt(canvas,name){
+ const p=spells[name];if(!p)return;
+ canvas.hidden=false;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,32,32);
+ if(["summon","hazard","structure"].includes(p.kind))ctx.drawImage(sprite({name,owner:0,id:-1}),0,0);
+ else paintSpell(ctx,name,[3,4],[17,17],.45,24);
+}
 export function deathPose(progress,spirit=false){const t=Math.max(0,Math.min(1,progress));return {opacity:1-t,angle:spirit?0:t*Math.PI/2,height:spirit?1+t*.3:1-t*.55}}
 function deathArt(d){const c=document.createElement('canvas');c.width=c.height=48;const p=c.getContext('2d');p.imageSmoothingEnabled=false;const pose=deathPose((performance.now()-d.start)/560,['Ghost','Spectre','Wraith'].includes(d.unit.name));p.globalAlpha=pose.opacity;p.translate(24,39);p.rotate(pose.angle);p.scale(1,pose.height);p.drawImage(d.image,-16,-32);return c}
 function displayPosition(u){const m=motion.get(u.id);if(!m)return u;const f=Math.min(1,(performance.now()-m.start)/240),e=1-(1-f)*(1-f);return {x:m.x+(u.x-m.x)*e,y:m.y+(u.y-m.y)*e}}
