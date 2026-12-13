@@ -6,7 +6,7 @@ import {paintOwnership} from "./ownership-bases.mjs";
 import {wizardArtReady} from "./lpc-wizards.mjs";
 import {W,H,alive,cell,exposedCorpses,terrain,riderOf} from "./rules.mjs";
 import {paintCreature,paintWizard} from "./pixel-art.mjs";
-import {boardLayout,squareFromPoint,cameraBounds} from "./board-view.mjs";
+import {boardLayout,squareFromPoint,cameraBounds,coordinateTrack} from "./board-view.mjs";
 import {makeDecorations,decorationSlots} from "./lpc-decorations.mjs";
 import {makeLpcCreatures} from "./lpc-creatures.mjs";
 import {makeMountArt,horseFrame,boarSlot} from "./lpc-mounts.mjs";
@@ -102,9 +102,20 @@ function drawOverlay(){
  ctx.strokeStyle=contrast?"#fff":"#24291b";ctx.lineWidth=1.2;
  for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x0+x*scale,y0);ctx.lineTo(x0+x*scale,y0+H*scale);ctx.stroke()}
  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(x0,y0+y*scale);ctx.lineTo(x0+W*scale,y0+y*scale);ctx.stroke()}
- ctx.font="900 "+Math.max(10,Math.min(23,Math.floor(scale*.46)))+"px Arial Black, Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=contrast?"#fff":"#f4dfaa";
- for(let x=0;x<W;x++)ctx.fillText(String.fromCharCode(65+x),pos(x,0)[0],y0-12);
- for(let y=0;y<H;y++)ctx.fillText(String(y+1),x0-12,pos(0,y)[1]);
+ const {fontSize,columnY,rowX}=coordinateTrack(layout);
+ ctx.save();ctx.font="900 "+fontSize+"px Arial Black, Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+ const engrave=(label,x,y)=>{
+  if(contrast){ctx.fillStyle="#fff";ctx.fillText(label,x,y);return}
+  // Incised lettering: highlight the lower lip, shade the upper edge,
+  // then fill the recessed face with muted warm brass for legibility.
+  ctx.lineJoin="round";ctx.lineWidth=Math.max(1.4,fontSize*.12);ctx.strokeStyle="#21160f";ctx.strokeText(label,x,y-.7);
+  ctx.fillStyle="#b28a54";ctx.fillText(label,x+.45,y+1.2);
+  ctx.fillStyle="#281a10";ctx.fillText(label,x,y-.65);
+  ctx.fillStyle="#d7b77d";ctx.fillText(label,x,y);
+ };
+ for(let x=0;x<W;x++)engrave(String.fromCharCode(65+x),pos(x,0)[0],columnY);
+ for(let y=0;y<H;y++)engrave(String(y+1),rowX,pos(0,y)[1]);
+ ctx.restore();
  for(const p of targets){const x=x0+p.x*scale,y=y0+p.y*scale;ctx.strokeStyle="#e4cf7d";ctx.lineWidth=1.5;ctx.strokeRect(x+2,y+2,Math.max(0,scale-4),Math.max(0,scale-4));}
  if(focus){const row=Number.isInteger(focus.row),x=x0+(row?0:focus.x*scale),y=y0+(row?focus.row:focus.y)*scale,ww=row?W*scale:scale;
  if(Number.isFinite(x)&&Number.isFinite(y)){ctx.fillStyle="#ffe98c24";ctx.fillRect(x,y,ww,scale);ctx.strokeStyle="#fff4a5";ctx.lineWidth=Math.max(2,Math.min(4,scale*.12));ctx.strokeRect(x+2,y+2,Math.max(0,ww-4),Math.max(0,scale-4))}}
