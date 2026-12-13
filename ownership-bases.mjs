@@ -19,8 +19,8 @@ function outline(ctx,shape,x,y,r){
 }
 // Tabletop rim and silhouette in the lower cell strip.
 export function paintOwnership(ctx,owner,x,y,size,{contrast=false,alpha=1,secondary=false}={}){
- const id=ownership[owner]||{color:"#9c9b92",shape:"circle"},r=Math.max(3,size*(secondary?.16:.245)),cy=y+size*.245,cx=x+(secondary?size*.31:0);
- ctx.save();ctx.globalAlpha=alpha;ctx.lineJoin="round";
+ const id=ownership[owner]||{color:"#9c9b92",shape:"circle"},r=Math.max(3,size*(secondary?.15:.31)),cy=y+size*.39,cx=x+(secondary?size*.30:0);
+ ctx.save();ctx.globalAlpha=alpha;ctx.lineJoin="round";ctx.translate(cx,cy);ctx.scale(1,.46);ctx.translate(-cx,-cy);
  outline(ctx,id.shape,cx,cy+Math.max(1,r*.10),r);ctx.fillStyle="#151710";ctx.fill();
  outline(ctx,id.shape,cx,cy,r);ctx.fillStyle=contrast?"#fff":id.color;ctx.fill();ctx.strokeStyle=contrast?"#000":"#182017";ctx.lineWidth=Math.max(1.2,r*.14);ctx.stroke();
  outline(ctx,id.shape,cx,cy,r*.73);ctx.strokeStyle=contrast?"#000":"#fff7d1";ctx.lineWidth=Math.max(.8,r*.075);ctx.stroke();
