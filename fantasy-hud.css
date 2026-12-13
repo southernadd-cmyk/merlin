@@ -20,3 +20,20 @@ header{background:linear-gradient(180deg,#38291b,#17130f);border-bottom:5px ridg
 #game.contrast .brand h1,#game.contrast #message{color:#fff}
 @media(max-width:800px),(max-height:679px){.brand h1{font-size:clamp(20px,2.2vw,30px)}#title{font-size:clamp(20px,1.8vw,24px)}}
 @media(max-height:560px){.brand h1{font-size:22px}#title{font-size:20px}}
+
+/* MB08b: oversized wordmark on a shallow mounting plate; the lettering
+   breaks the plaque's vertical bounds without enlarging the header row. */
+header .brand{position:relative;overflow:visible;isolation:isolate;min-width:0;flex:0 1 40%;padding:0 8px;border:0;background:none;box-shadow:none;align-self:center;height:clamp(29px,4vw,58px);display:grid;place-items:center}
+header .brand::before{content:"";position:absolute;inset:12% 0;z-index:-1;background:linear-gradient(#5a3820,#26170e);border:3px double #b68a48;clip-path:polygon(3% 0,97% 0,100% 50%,97% 100%,3% 100%,0 50%);pointer-events:none}
+header .brand h1{margin:0;position:relative;width:max-content;max-width:100%;font-family:"Uncial Antiqua",Georgia,serif;font-size:clamp(40px,5vw,80px);line-height:1;font-weight:400;letter-spacing:.025em;text-transform:uppercase;color:#f6d38a;text-shadow:0 2px #8d5425,0 4px #422510,0 6px #140b05,2px 7px 6px #100a06;transform:none}
+header .subtitle-ribbon{display:none}
+@media(min-width:1000px) and (min-height:460px) and (max-height:679px) and (min-aspect-ratio:3/2){header{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto}}
+@media(max-width:800px),(max-height:560px){header .brand{height:27px}header .brand h1{font-size:clamp(30px,5vw,44px)}}
+@media(max-width:460px){header .brand h1{font-size:clamp(26px,8vw,36px);letter-spacing:0}}
+/* Illustrated command plaques, not browser bevels. The SVG is decorative,
+   with actual text, focus and switch semantics remaining on native buttons. */
+#game:not(.contrast) #choices button,#game:not(.contrast) #board-controls button{border:0;border-image:none;border-radius:0;background:transparent url("command-plaque.svg") center/100% 100% no-repeat;color:#291b10;text-shadow:0 1px #f2d5a0;box-shadow:none;text-align:center;padding-inline:16px;font-family:Georgia,serif;font-weight:700}
+#game:not(.contrast) #choices button:hover,#game:not(.contrast) #board-controls button:hover{background-color:transparent;filter:brightness(1.08)}
+#game:not(.contrast) #choices button.scan,#game:not(.contrast) #choices button:focus-visible,#game:not(.contrast) #board-controls button.scan,#game:not(.contrast) #board-controls button:focus-visible,#game:not(.contrast) #board-current:not(:disabled){background:transparent url("command-plaque-selected.svg") center/100% 100% no-repeat;color:#fff5df;text-shadow:0 1px #40190d;outline:3px solid #ffe28c;outline-offset:-5px}
+#game:not(.contrast) #choices button.scan.braked{outline-style:dotted}
+#game.contrast .brand::before{display:none}

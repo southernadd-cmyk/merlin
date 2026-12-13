@@ -19,6 +19,10 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
  await page.evaluate(async()=>{for(const font of ['Uncial Antiqua','Castoro Titling']){const faces=await document.fonts.load('24px "'+font+'"');if(!faces.length||faces.some(f=>f.status!=="loaded"))throw Error("Missing local font "+font)};await document.fonts.ready});
+ assert.equal(await page.locator(".brand h1").textContent(),"MERLIN");
+ const masthead=await page.evaluate(()=>{const b=document.querySelector(".brand").getBoundingClientRect(),h=document.querySelector(".brand h1").getBoundingClientRect();return {plate:b.height,logo:h.height,left:h.left,right:h.right,width:innerWidth}});
+ assert.ok(masthead.logo>masthead.plate&&masthead.left>=0&&masthead.right<=masthead.width,JSON.stringify(masthead));
+ assert.ok((await page.locator('#choices button').first().evaluate(e=>getComputedStyle(e).backgroundImage)).includes("command-plaque.svg"));
  assert.ok((await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Uncial Antiqua"));assert.ok((await page.locator("#title").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Castoro Titling"));
  if(width===1440){
  const original=await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"));
