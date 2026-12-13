@@ -226,4 +226,20 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  assert.equal(await p.locator("#game").getAttribute("data-choice-index"),"-1");
  assert.ok((await p.evaluate(()=>window.rivalSpoken)).some(x=>x.includes(initial.players[7].name)));
  await p.close();
+ // Reproduce the reported failure with TTS enabled and two failed tickets.
+ const recovery=await browser.newPage({viewport:{width:1440,height:900}});
+ await recovery.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ const recoverySeed=R.createGame(2,4,91);
+ await recovery.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("merlin-options-v1",JSON.stringify({rivalAuto:true,rivalPace:2,soundMode:"Off"}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:true}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},recoverySeed);
+ await recovery.goto(url);
+ await recovery.evaluate(()=>{const v=window.NarbeVoiceManager;v.speak=()=>({started:Promise.resolve(false),finished:Promise.resolve({reason:v.getSettings().ttsEnabled?"failed-to-start":"disabled",started:false}),cancel(){}})});
+ await recovery.getByRole("button",{name:"Continue saved battle",exact:true}).click();
+ await recovery.getByRole("button",{name:"Pass casting",exact:true}).click();
+ await recovery.getByRole("button",{name:"Confirm",exact:true}).click();
+ await recovery.getByRole("button",{name:"Continue automatically without speech",exact:true}).waitFor();
+ const failed=await recovery.evaluate(()=>localStorage.getItem("merlin-battle-v1"));
+ await recovery.getByRole("button",{name:"Continue automatically without speech",exact:true}).click();
+ await recovery.waitForFunction(s=>localStorage.getItem("merlin-battle-v1")!==s,failed);
+ assert.equal(await recovery.evaluate(()=>window.NarbeVoiceManager.getSettings().ttsEnabled),false);
+ await recovery.close();
  }finally{await browser.close();server.close()}
