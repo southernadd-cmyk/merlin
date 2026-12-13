@@ -137,3 +137,7 @@ header .brand h1{position:relative;inset:auto;transform:none;line-height:1;justi
 html,body,#summary,#scan-status,#message,#choices button,#board-controls button,.board-hint,#arena .arena-caption{font-family:"Space Grotesk",Arial,sans-serif}
 #command-kicker,#phase-label{font-family:"Space Grotesk",Arial,sans-serif;font-weight:700}
 #game:not(.contrast) #choices button,#game:not(.contrast) #board-controls button{font-family:"Space Grotesk",Arial,sans-serif}
+
+/* Camlann subtitle belongs to the wordmark, not a separate banner. */
+header .brand h1 .brand-subtitle{display:block;font-size:clamp(12px,1.35vw,22px);line-height:1.08;letter-spacing:.015em;text-transform:none;white-space:normal;margin-top:2px}
+@media(max-width:800px),(max-height:560px){header .brand h1 .brand-subtitle{font-size:clamp(11px,1.6vw,16px)}}
