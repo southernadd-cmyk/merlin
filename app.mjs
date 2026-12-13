@@ -8,6 +8,14 @@ let boardMode=null;let current=null,items=[],menuSerial=0,held=null,holdTimer=nu
 SafeAudio.preload("select");SafeAudio.setEnabled(options.sound);
 const bridge=NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>voice.speak(t),onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){$("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){SafeAudio.play("select");item.run()}}});
 const choice=(id,label,run,point=null)=>({id,label,run,point});
+const menuIcons={
+ new:"M3 3l4 1 13 13-3 3L4 7 3 3z M13 17l4-4 M3 21l4-4 M21 3l-4 1-5 5 M21 3l-1 4-5 5 M3 21l4-1",
+ continue:"M12 6c-3-3-7-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-1-10 2v15 M5 8l4 1 M5 12l4 1 M15 9l4-1 M15 13l4-1",
+ how:"M6 4h13v3l-2 2v10H6l-2-2V7l2-3z M6 4C2 4 2 8 6 8h11 M6 19c-2 0-2-4 0-4h9 M8 9h6 M8 12h5",
+ settings:"M9 3h6l1 3 3 1 2 4-2 2v3l-4 3-3-1-3 1-4-3v-3l-2-2 2-4 3-1 1-3z M16 11a4 4 0 1 1-8 0 4 4 0 1 1 8 0z",
+ exit:"M4 21V10a8 8 0 0 1 16 0v11H4z M8 21V11a4 4 0 0 1 8 0v10 M14 15h.1 M2 21h20"};
+function menuIcon(id){const path=menuIcons[id];if(!path)return null;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","menu-icon");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");p.setAttribute("d",path);svg.append(p);return svg}
+
 function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,board=null,eventPoint=null,effect=""}={}){
  boardMode=board;$("game").classList.toggle("board-picker",!!board);$("board-controls").hidden=!board;$("caption").textContent=board?"Choose a highlighted row or square":"The ancient clearing";const key=redraw?current.key:"screen-"+(++menuSerial);current={key,title,message,choices,eventPoint};$("game").dataset.effect=effect;$("game").dataset.eventKey=key;
  const rival=game?.rivalTurn,active=rival?game.players[rival.owner]:game?.players[0],isEvent=!!eventPoint||!!effect;
@@ -17,7 +25,7 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  $("title").textContent=title;$("message").textContent=message;
  $("summary").textContent=game? "Round "+game.round+"/"+R.turnLimit(game)+" · "+R.alignment(game)+" · "+game.players.filter(p=>p.alive).length+" wizards":"One player · Merlin";
  $("game").classList.toggle("large",options.large);$("game").classList.toggle("contrast",options.contrast);
- $("choices").replaceChildren();items=choices.map(a=>{const b=document.createElement("button");b.type="button";if(boardMode)b.tabIndex=-1;b.textContent=a.label;b.dataset.id=a.id;b.addEventListener("click",()=>{bridge.align(a.id);SafeAudio.play("select");a.run()});$("choices").append(b);return {...a,element:b}});
+ $("choices").replaceChildren();items=choices.map(a=>{const b=document.createElement("button");b.type="button";if(boardMode)b.tabIndex=-1;b.textContent=a.label;b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.addEventListener("click",()=>{bridge.align(a.id);SafeAudio.play("select");a.run()});$("choices").append(b);return {...a,element:b}});
  bridge.sync({key,items},{fresh:!redraw,restoreId});scene(game,focus,boardMode?.cells||[]);if(announce)bridge.announce(title+". "+message);
 }
 function save(){put(SAVE,game);put(PREF,options)}
