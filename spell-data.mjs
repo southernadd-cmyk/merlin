@@ -38,13 +38,13 @@ const creatures=[
 export const spells=Object.fromEntries(creatures.map(([name,attack,defence,maneuver,resist,move,ranged,range,chance,align,flags])=>[name,{name,kind:"summon",attack,defence,maneuver,resist,move,ranged,range,chance,align,castRange:1.5,sort:18,flying:flags.includes("F"),undead:flags.includes("U"),mount:flags.includes("M"),implemented:true}]));
 const other=[
 ["Disbelieve","disbelieve",100,Infinity,0,0,true],
-["Gooey Blob","hazard",90,6.5,-1,18,false],
-["Magic Fire","hazard",80,6.5,-1,18,false],
-["Magic Wood","structure",80,8.5,1,17,false],
-["Shadow Wood","structure",40,8.5,-1,18,false],
-["Magic Castle","structure",50,8.5,1,23,false],
-["Dark Citadel","structure",50,8.5,-1,23,false],
-["Wall","structure",80,6.5,0,12,false],
+["Gooey Blob","hazard",90,6.5,-1,18,true],
+["Magic Fire","hazard",80,6.5,-1,18,true],
+["Magic Wood","structure",80,8.5,1,17,true],
+["Shadow Wood","structure",40,8.5,-1,18,true],
+["Magic Castle","structure",50,8.5,1,23,true],
+["Dark Citadel","structure",50,8.5,-1,23,true],
+["Wall","structure",80,6.5,0,12,true],
 ["Magic Bolt","damage",100,6.5,0,18,true],
 ["Lightning","damage",100,4.5,0,18,true],
 ["Vengeance","alignmentAttack",80,15,-1,12,false],
@@ -70,6 +70,13 @@ for(const [name,kind,chance,range,align,sort,implemented] of other)spells[name]=
 export const playableSpells=Object.values(spells).filter(p=>p.implemented&&p.name!=="Disbelieve").map(p=>p.name);
 
 export const magicEffects={
+"Magic Fire":"Spreading flame kills opposing creatures. Your own creatures are safe.",
+"Gooey Blob":"Spreads and traps opposing creatures until the blob holding them is destroyed.",
+"Magic Wood":"Creates up to eight trees. Wizards may enter a tree and gain a new spell when it vanishes.",
+"Shadow Wood":"Place up to eight separated trees. Each can attack adjacent enemies but cannot move.",
+"Magic Castle":"A temporary invulnerable shelter for your wizard.",
+"Dark Citadel":"A temporary invulnerable shelter for your wizard.",
+"Wall":"Place up to four adjoining wall sections. They block ground movement and line of sight.",
 "Magic Shield":"Adds 2 defence, replacing armour.",
 "Magic Armour":"Adds 4 defence, replacing shield.",
 "Magic Sword":"Adds 4 combat, replacing knife. Can strike undead.",
