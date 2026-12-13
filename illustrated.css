@@ -202,3 +202,13 @@ button.scan,button:focus-visible{background:var(--paper-texture),#88251a;border-
  button{min-height:64px;padding:5px;border-width:3px}
 }
 #caption[hidden]{display:none!important}
+
+/* Settings keep every control within the viewport, including long system
+   voice names, large text and small landscape displays. No scroll or shrink. */
+#game.settings-screen #choices{grid-auto-rows:max-content;min-width:0}
+#game.settings-screen #choices button{height:auto;min-width:0;min-height:64px;white-space:normal;overflow-wrap:anywhere}
+#game.settings-screen #message{min-height:0}
+@media(max-width:800px),(max-height:560px){
+ #game.settings-screen #choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #game.settings-screen #command{gap:4px}
+}
