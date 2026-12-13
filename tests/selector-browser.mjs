@@ -64,7 +64,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.getByRole("button",{name:"Large text: Off",exact:true}).click();
  await settingsFit();
  await page.getByRole("button",{name:"Large text: On",exact:true}).click();
- for(let p=2;p<5;p++){await page.getByRole("button",{name:"Next settings page",exact:true}).click();await settingsFit()}
+ for(let p=2;p<6;p++){await page.getByRole("button",{name:"Next settings page",exact:true}).click();await settingsFit()}
  await page.getByRole("button",{name:"Back",exact:true}).click();
  await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
  await page.getByRole("button",{name:"Spellbook",exact:true}).click();
@@ -106,4 +106,42 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("merlin-battle-v1")).round),1);
  assert.deepEqual(errors,[]);
  await page.close();
- }}finally{await browser.close();server.close()}
+ }
+ // Full eight-wizard casting phase, speech ticket ownership, pause and
+ // resume, manual step, saved cursor and return to a stationary choice.
+ const p=await browser.newPage({viewport:{width:1440,height:900}});
+ await p.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ const initial=R.createGame(8,4,91);
+ const expected=structuredClone(initial);R.beginMovement(expected);
+ await p.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("merlin-options-v1",JSON.stringify({rivalAuto:true,rivalPace:2}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},initial);
+ await p.goto(url);
+ // Synthetic owned speech: do not release the first rival event until
+ // the test says so, independently of menu announcements.
+ await p.evaluate(()=>{const v=window.NarbeVoiceManager,old=v.speak;window.rivalSpoken=[];window.rivalFinish=null;v.speak=(text,...args)=>{if(!document.querySelector('[data-id="pause"]')?.textContent.includes("either switch"))return old(text,...args);window.rivalSpoken.push(text);let finish;const finished=new Promise(r=>finish=r);window.rivalFinish=()=>finish({reason:"end",started:true});return {started:Promise.resolve(true),finished,cancel:()=>finish({reason:"cancelled",started:true})}}});
+ await p.getByRole("button",{name:"Continue saved battle",exact:true}).click();
+ await p.getByRole("button",{name:"Pass casting",exact:true}).click();
+ await p.getByRole("button",{name:"Confirm",exact:true}).click();
+ await p.getByRole("button",{name:"Pause (either switch)",exact:true}).waitFor();
+ const snapshot=()=>p.evaluate(()=>localStorage.getItem("merlin-battle-v1"));
+ const first=await snapshot();
+ assert.equal(await p.locator("#game").getAttribute("data-choice-active"),"false");
+ await p.waitForTimeout(650);assert.equal(await snapshot(),first,"Unfinished speech cannot advance");
+ await p.keyboard.down("Enter");await p.evaluate(()=>window.rivalFinish());await p.waitForTimeout(650);assert.equal(await snapshot(),first,"Held switch must not advance into another state");
+ await p.keyboard.up("Enter");await p.getByRole("button",{name:"Play automatically",exact:true}).waitFor();
+ assert.equal(await snapshot(),first,"Pause preserves the current saved event");
+ assert.equal(await p.locator("#game").getAttribute("data-choice-index"),"-1");
+ await p.getByRole("button",{name:"Repeat information",exact:true}).click();assert.equal(await snapshot(),first);
+ await p.getByRole("button",{name:"Next event",exact:true}).click();const stepped=await snapshot();assert.notEqual(stepped,first);
+ await p.waitForTimeout(650);assert.equal(await snapshot(),stepped,"Manual review remains untimed");
+ await p.getByRole("button",{name:"Play automatically",exact:true}).click();
+ await p.getByRole("button",{name:"Pause (either switch)",exact:true}).waitFor();
+ // Complete each owned narration immediately in this test, but require
+ // the real pacing timer to move the rules cursor without any input.
+ await p.clock.install();
+ for(let i=0;i<150;i++){if(await p.locator("#title").textContent()==="Move and fight")break;await p.evaluate(()=>window.rivalFinish?.());await p.clock.fastForward(800);await p.waitForTimeout(10)}
+ await check(p,"#title","Move and fight");
+ const final=JSON.parse(await snapshot());assert.deepEqual(final,expected,"Automatic playback must not alter seeded rules or replay actions");
+ assert.equal(await p.locator("#game").getAttribute("data-choice-index"),"-1");
+ assert.ok((await p.evaluate(()=>window.rivalSpoken)).some(x=>x.includes(initial.players[7].name)));
+ await p.close();
+ }finally{await browser.close();server.close()}
