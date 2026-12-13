@@ -140,7 +140,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await p.clock.install();
  for(let i=0;i<150;i++){if(await p.locator("#title").textContent()==="Move and fight")break;await p.evaluate(()=>window.rivalFinish?.());await p.clock.fastForward(800);await p.waitForTimeout(10)}
  await check(p,"#title","Move and fight");
- const final=JSON.parse(await snapshot());assert.deepEqual(final,expected,"Automatic playback must not alter seeded rules or replay actions");
+ const final=JSON.parse(await snapshot());assert.deepEqual(final,JSON.parse(JSON.stringify(expected)),"Automatic playback must not alter seeded rules or replay actions (both states in persisted JSON format)");
  assert.equal(await p.locator("#game").getAttribute("data-choice-index"),"-1");
  assert.ok((await p.evaluate(()=>window.rivalSpoken)).some(x=>x.includes(initial.players[7].name)));
  await p.close();
