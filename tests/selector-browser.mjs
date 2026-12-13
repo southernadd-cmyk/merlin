@@ -242,4 +242,18 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await recovery.waitForFunction(s=>localStorage.getItem("merlin-battle-v1")!==s,failed);
  assert.equal(await recovery.evaluate(()=>window.NarbeVoiceManager.getSettings().ttsEnabled),false);
  await recovery.close();
+ const safePage=await browser.newPage({viewport:{width:1440,height:900}});
+ await safePage.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await safePage.addInitScript(()=>{localStorage.setItem("merlin-options-v1",JSON.stringify({level:8,count:2}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))});
+ await safePage.goto(url);
+ await safePage.locator('[data-id="new"]').click();
+ await safePage.getByRole("button",{name:"Safe Mode: Off",exact:true}).click();
+ await safePage.getByRole("button",{name:"Safe Mode: On",exact:true}).waitFor();
+ await safePage.getByRole("button",{name:"Begin as Merlin",exact:true}).click();
+ assert.equal(await safePage.evaluate(()=>JSON.parse(localStorage.getItem("merlin-battle-v1")).safeMode),true);
+ await check(safePage,"#phase-label","Safe Mode");
+ await safePage.reload();
+ await safePage.getByRole("button",{name:"Continue saved battle",exact:true}).click();
+ await check(safePage,"#phase-label","Safe Mode");
+ await safePage.close();
  }finally{await browser.close();server.close()}
