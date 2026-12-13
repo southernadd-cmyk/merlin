@@ -38,7 +38,7 @@ button.scan.braked{outline-style:dotted}
 #game[data-effect="combat"] #arena{border-color:#9a4223}
 #game[data-effect="move"] #arena{border-color:#4c5c31}
 @media(min-width:1200px) and (min-height:680px){
- #game,#game.board-picker{grid-template-columns:minmax(150px,.23fr) minmax(0,1fr) minmax(330px,.56fr);grid-template-rows:auto minmax(0,1fr) 32px;gap:9px;padding:9px}
+ #game,#game.board-picker{grid-template-columns:minmax(155px,.30fr) minmax(0,1fr) minmax(330px,.56fr);grid-template-rows:auto minmax(0,1fr) 32px;gap:9px;padding:9px}
  header{grid-column:1/-1;min-height:112px;gap:17px}
  .brand{flex:0 1 43%;padding:8px 16px 11px}
  .brand h1{font-size:clamp(31px,3.2vw,55px);max-width:17ch}
@@ -63,3 +63,6 @@ button.scan.braked{outline-style:dotted}
 #game.contrast button.scan,#game.contrast button:focus-visible{background:#182a54;outline:4px solid #ff0;color:white}
 #game.contrast #arena .arena-caption{background:#000;color:#fff;border-color:white;box-shadow:none}
 @media(min-width:1200px) and (min-height:680px){#game.contrast,#game.contrast.board-picker{grid-template-columns:0 minmax(0,1fr) minmax(330px,.48fr)}}
+
+/* Keep decorative art out of switch choice bounds on compact displays. */
+#game.board-picker #choices button[data-menu-icon]{display:none}
