@@ -1,3 +1,4 @@
+import {paintSpell} from "./spell-effects.mjs";
 import {wizardArtReady} from "./lpc-wizards.mjs";
 import {W,H,alive,cell,exposedCorpses,terrain,riderOf} from "./rules.mjs";
 import {paintCreature,paintWizard} from "./pixel-art.mjs";
@@ -23,7 +24,7 @@ const lpcCreatures=makeLpcCreatures(()=>paintFrame());
 const lpc=makeDecorations(()=>paintFrame());
 const colors=["#e5cc77","#bd5355","#8bc6ee","#c7a0e2","#83cb79","#df9456","#d9d9df","#ec8db7"];
 const canvas=document.querySelector("#fallback"),host=document.querySelector("#three"),overlay=document.querySelector("#board-overlay");
-let targets=[],tap=null,project2d=null,lastCue="",lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
+let targets=[],tap=null,project2d=null,lastCue="",spellCue=null,lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 export function creatureScale(u){if(u.wizard)return .98;switch(u.name){case "Green Dragon":case "Red Dragon":case "Golden Dragon":return 1.55;case "Giant":case "Ogre":case "Hydra":return 1.25;default:return .98}}
 function sprite(u){const c=document.createElement("canvas");c.width=32;c.height=32;const p=c.getContext("2d");p.imageSmoothingEnabled=false;const r=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
  const coat=colors[u.owner];r(8,27,16,2,"#101a13");const m=motion.get(u.id);if(u.name==="Horse"&&mounts.draw(p,horseFrame(m?performance.now()-m.start:null),0,0,32,32,!!m&&u.x<m.x)){}else if(humanoids.draw(p,u.name)){}else if(spirits.draw(p,u.name)){}else if(animals.draw(p,u.name)){}else if(winged.draw(p,u.name)){}else if(fantasy.draw(p,u.name)){}else if(undead.draw(p,u.name)){}else if(lpcCreatures.draw(p,u.name)){}else if(u.name==="Magic Fire"&&lpc.draw(p,3,0,0,32)){}else if(u.name==="Magic Fire"){r(5,22,22,6,"#a84b21");r(7,14,6,12,"#f08732");r(12,7,6,20,"#f4b344");r(18,12,8,15,"#d56222");r(15,16,4,11,"#fff4b5")}
@@ -86,12 +87,12 @@ function draw3d(){if(!renderer)return;renderer.setClearColor(document.querySelec
  }fit();renderer.render(scene,camera)}
 function updateCue(){
  const el=document.querySelector("#magic-cue"),g=document.querySelector("#game"),kind=g.dataset.effect,key=g.dataset.eventKey;
- if(!kind||!focus||!Number.isInteger(focus.x)){el.hidden=true;return}
+ if(!kind||!focus||!Number.isInteger(focus.x)){el.hidden=true;spellCue=null;return}
  const layout=boardLayout(canvas.clientWidth,canvas.clientHeight),xy=layout.pos(focus.x,focus.y),size=layout.scale*.9;el.hidden=false;el.dataset.kind=kind;el.style.left=xy[0]+"px";el.style.top=xy[1]+"px";el.style.width=size+"px";el.style.height=size+"px";el.style.marginLeft=-size/2+"px";el.style.marginTop=-size/2+"px";
- if(key!==lastCue){lastCue=key;el.getAnimations().forEach(a=>a.cancel());if(!matchMedia("(prefers-reduced-motion: reduce)").matches)el.animate([{transform:"scale(.65)",opacity:.6},{transform:"scale(1.18)",opacity:.9},{transform:"scale(1)",opacity:.85}],{duration:480,easing:"ease-out"})}
+ if(key!==lastCue){lastCue=key;const name=g.dataset.spellEffect;if(name&&!matchMedia("(prefers-reduced-motion: reduce)").matches){let origin=focus;try{origin=JSON.parse(g.dataset.effectOrigin)||focus}catch{}spellCue={name,origin:{x:origin.x,y:origin.y},target:{x:focus.x,y:focus.y},start:performance.now()};if(!frame)frame=requestAnimationFrame(animateFrame)}el.getAnimations().forEach(a=>a.cancel());if(!matchMedia("(prefers-reduced-motion: reduce)").matches)el.animate([{transform:"scale(.65)",opacity:.6},{transform:"scale(1.18)",opacity:.9},{transform:"scale(1)",opacity:.85}],{duration:480,easing:"ease-out"})}
 }
-function paintFrame(){draw2d();draw3d();drawOverlay();updateCue()}
-function animateFrame(){frame=0;for(const [id,m] of motion){if(performance.now()-m.start>=240)motion.delete(id)}for(const [id,d] of deaths)if(performance.now()-d.start>=560)deaths.delete(id);paintFrame();if(motion.size||deaths.size)frame=requestAnimationFrame(animateFrame)}
+function paintFrame(){draw2d();draw3d();drawOverlay();updateCue();if(spellCue){const ctx=overlay.getContext("2d"),layout=boardLayout(overlay.clientWidth,overlay.clientHeight);paintSpell(ctx,spellCue.name,layout.pos(spellCue.origin.x,spellCue.origin.y),layout.pos(spellCue.target.x,spellCue.target.y),(performance.now()-spellCue.start)/620,layout.scale)}}
+function animateFrame(){frame=0;if(spellCue&&performance.now()-spellCue.start>=620)spellCue=null;for(const [id,m] of motion){if(performance.now()-m.start>=240)motion.delete(id)}for(const [id,d] of deaths)if(performance.now()-d.start>=560)deaths.delete(id);paintFrame();if((motion.size||deaths.size||spellCue)&&!frame)frame=requestAnimationFrame(animateFrame)}
 export function render(s,p,cells=[]){
  const units=s?alive(s):[],next=new Map(units.map(u=>[u.id,{...u,equipment:{...u.equipment}}])),kind=document.querySelector("#game")?.dataset.effect;
  if(state===s&&["move","combat"].includes(kind)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){for(const [id,pt] of next){const old=lastPositions.get(id);if(old&&(old.x!==pt.x||old.y!==pt.y))motion.set(id,{...old,start:performance.now()})}}
