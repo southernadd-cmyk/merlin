@@ -47,10 +47,10 @@ const other=[
 ["Wall","structure",80,6.5,0,12,true],
 ["Magic Bolt","damage",100,6.5,0,18,true],
 ["Lightning","damage",100,4.5,0,18,true],
-["Vengeance","alignmentAttack",80,15,-1,12,false],
-["Decree","alignmentAttack",80,15,1,12,false],
-["Dark Power","alignmentAttack",50,15,-2,11,false],
-["Justice","alignmentAttack",50,15,2,11,false],
+["Vengeance","alignmentAttack",80,15,-1,12,true],
+["Decree","alignmentAttack",80,15,1,12,true],
+["Dark Power","alignmentAttack",50,15,-2,11,true],
+["Justice","alignmentAttack",50,15,2,11,true],
 ["Magic Shield","buff",70,0,1,23,true],
 ["Magic Armour","buff",40,0,1,23,true],
 ["Magic Sword","buff",40,0,1,16,true],
@@ -64,12 +64,20 @@ const other=[
 ["Shadow Form","buff",70,0,0,18,true],
 ["Subversion","subvert",100,7.5,0,18,true],
 ["Raise Dead","raise",50,4.5,-1,18,true],
-["Turmoil","turmoil",100,10,-1,17,false]
+["Turmoil","turmoil",100,10,-1,17,true]
 ];
 for(const [name,kind,chance,range,align,sort,implemented] of other)spells[name]={name,kind,chance,range,castRange:range,align,sort,implemented};
+// Original initial deal excludes Turmoil; Magic Wood can award it.
 export const playableSpells=Object.values(spells).filter(p=>p.implemented&&p.name!=="Disbelieve").map(p=>p.name);
 
+export const initialSpells=playableSpells.filter(n=>n!=="Turmoil");
+export const attackCount=n=>["Justice","Dark Power"].includes(n)?3:1;
 export const magicEffects={
+"Vengeance":"One magical attack against an enemy. Resistance may save them. A successful hit on a wizard removes their creations.",
+"Decree":"One magical attack against an enemy. Resistance may save them. A successful hit on a wizard removes their creations.",
+"Justice":"Up to three magical attacks against enemies. A successful hit on a wizard removes their creations.",
+"Dark Power":"Up to three magical attacks against enemies. A successful hit on a wizard removes their creations.",
+"Turmoil":"Randomly redistributes creatures, wizards and structures across the battlefield.",
 "Magic Fire":"Spreading flame kills opposing creatures. Your own creatures are safe.",
 "Gooey Blob":"Spreads and traps opposing creatures until the blob holding them is destroyed.",
 "Magic Wood":"Creates up to eight trees. Wizards may enter a tree and gain a new spell when it vanishes.",
