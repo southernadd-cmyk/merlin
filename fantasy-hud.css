@@ -86,3 +86,27 @@ header .brand h1{text-align:left;text-shadow:1px 2px #311909,-1px -1px #311909,2
 #game:not(.contrast) #command-kicker{color:#803b26;letter-spacing:.055em}
 #game:not(.contrast) #message{font-weight:600}
 #game:not(.contrast) #choices button.scan,#game:not(.contrast) #choices button:focus-visible{outline:4px solid #f8d576;outline-offset:-5px}
+
+/* MB13 — weathered printed masthead, real text and local texture only. */
+#game:not(.contrast) header .brand::before{
+ inset:10% 0 10% 0;
+ background:var(--paper-texture),linear-gradient(100deg,#6b2119,#a33e29 45%,#702319);
+ border:2px solid #3c2116;
+ box-shadow:inset 0 0 0 1px #c38951,inset 0 0 12px #41180e;
+ clip-path:polygon(1% 3%,15% 0,36% 3%,58% 1%,79% 4%,96% 0,100% 92%,84% 96%,61% 93%,38% 98%,17% 95%,0 100%);
+}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ #game:not(.contrast) header .brand h1{
+  background:#efd098 url("masthead-gold.svg") center/100% 100% no-repeat;
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;
+  -webkit-text-stroke:.45px #805022;
+  text-shadow:none;filter:drop-shadow(0 2px 0 #482a16) drop-shadow(1px 2px 0 #130d08);
+ }
+}
+#game:not(.contrast) #phase-label{
+ background:var(--paper-texture),linear-gradient(90deg,#60251a,#8b3625 50%,#60251a);
+ border:1px solid #bd9458;box-shadow:inset 0 0 0 1px #4c291b;
+ color:#ffebc4;
+}
+#game:not(.contrast) #summary{color:#f1d9a6;text-shadow:0 1px #160f09}
