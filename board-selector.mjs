@@ -7,3 +7,11 @@ export function groupSquares(points){
 }
 export const squareId=p=>"square-"+p.x+"-"+p.y;
 export const coordinates=p=>"Row "+(p.y+1)+", column "+(p.x+1);
+
+// Eight adjacent summon squares are quicker to scan directly. Wide-area
+// construction keeps row/column scanning even if the board becomes crowded.
+export const DIRECT_LIMIT=8;
+export function selectorMode(points,{spell=null,forceGrid=false}={}){
+ const count=groupSquares(points).reduce((n,row)=>n+row.cells.length,0);
+ return forceGrid||["Wall","Magic Wood","Shadow Wood"].includes(spell)||count>DIRECT_LIMIT?"grid":"direct";
+}
