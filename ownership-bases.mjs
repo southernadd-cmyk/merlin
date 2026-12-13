@@ -4,8 +4,8 @@ export const ownership=Object.freeze([
  {name:"red diamond",color:"#d84d51",shape:"diamond"},
  {name:"green triangle",color:"#63b55d",shape:"triangle"},
  {name:"purple square",color:"#a788db",shape:"square"},
- {name:"gold hexagon",color:"#e8c24a",shape:"hexagon"},
- {name:"teal octagon",color:"#39b8ae",shape:"octagon"},
+ {name:"gold cross",color:"#e8c24a",shape:"cross"},
+ {name:"teal crescent",color:"#39b8ae",shape:"crescent"},
  {name:"orange star",color:"#ed933d",shape:"star"},
  {name:"silver shield",color:"#d8e1ec",shape:"shield"}
 ].map(Object.freeze));
@@ -13,7 +13,8 @@ export function ownershipName(owner){return ownership[owner]?.name||"neutral sto
 function outline(ctx,shape,x,y,r){
  ctx.beginPath();
  if(shape==="circle"){ctx.arc(x,y,r,0,Math.PI*2);return}
- const custom={diamond:[[0,-1],[1,0],[0,1],[-1,0]],square:[[-.82,-.82],[.82,-.82],[.82,.82],[-.82,.82]],shield:[[-.85,-.8],[.85,-.8],[.72,.35],[0,1],[-.72,.35]]};
+ if(shape==="crescent"){ctx.arc(x,y,r,0,Math.PI*2);ctx.moveTo(x+r*.62,y-r*.48);ctx.arc(x+r*.05,y-r*.48,r*.57,0,Math.PI*2,true);return}
+ const custom={cross:[[-.34,-1],[.34,-1],[.34,-.34],[1,-.34],[1,.34],[.34,.34],[.34,1],[-.34,1],[-.34,.34],[-1,.34],[-1,-.34],[-.34,-.34]],diamond:[[0,-1],[1,0],[0,1],[-1,0]],square:[[-.82,-.82],[.82,-.82],[.82,.82],[-.82,.82]],shield:[[-.85,-.8],[.85,-.8],[.72,.35],[0,1],[-.72,.35]]};
  let points=custom[shape];if(!points){const n=shape==="triangle"?3:shape==="hexagon"?6:shape==="octagon"?8:10;points=Array.from({length:n},(_,i)=>{const a=-Math.PI/2+i*Math.PI*2/n,k=shape==="star"&&i%2?.46:1;return [Math.cos(a)*k,Math.sin(a)*k]})}
  points.forEach(([a,b],i)=>i?ctx.lineTo(x+a*r,y+b*r):ctx.moveTo(x+a*r,y+b*r));ctx.closePath();
 }
@@ -24,5 +25,23 @@ export function paintOwnership(ctx,owner,x,y,size,{contrast=false,alpha=1,second
  outline(ctx,id.shape,cx,cy+Math.max(1,r*.10),r);ctx.fillStyle="#151710";ctx.fill();
  outline(ctx,id.shape,cx,cy,r);ctx.fillStyle=contrast?"#fff":id.color;ctx.fill();ctx.strokeStyle=contrast?"#000":"#182017";ctx.lineWidth=Math.max(1.2,r*.14);ctx.stroke();
  outline(ctx,id.shape,cx,cy,r*.73);ctx.strokeStyle=contrast?"#000":"#fff7d1";ctx.lineWidth=Math.max(.8,r*.075);ctx.stroke();
+ ctx.restore();
+ // A second, independent visual code on the exposed front lip. Keep this
+ // behind actor artwork and within the base footprint, including contrast mode.
+ if(secondary)return;
+ const markY=y+size*.515,markW=Math.max(1.4,size*.047),markH=Math.max(1.4,size*.045);
+ ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=contrast?"#000":"#182017";ctx.strokeStyle=contrast?"#fff":"#fff7d1";ctx.lineWidth=Math.max(.65,size*.015);
+ const dot=(dx)=>{ctx.beginPath();ctx.arc(cx+dx*size,markY,markW*.65,0,Math.PI*2);ctx.fill();ctx.stroke()};
+ const bar=(dx,w=1)=>{ctx.fillRect(cx+dx*size-markW*w/2,markY-markH/2,markW*w,markH);ctx.strokeRect(cx+dx*size-markW*w/2,markY-markH/2,markW*w,markH)};
+ switch(owner){
+ case 0:dot(0);break;
+ case 1:bar(0,2);break;
+ case 2:dot(-.052);dot(.052);break;
+ case 3:bar(-.062);bar(.062);break;
+ case 4:bar(0);dot(-.09);dot(.09);break;
+ case 5:dot(-.09);dot(0);dot(.09);break;
+ case 6:bar(-.09);bar(0);bar(.09);break;
+ case 7:dot(-.085);bar(0,1.5);break;
+ }
  ctx.restore();
 }
