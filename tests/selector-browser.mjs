@@ -18,6 +18,22 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
+ if(width===1440){
+ const original=await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"));
+ const click=async id=>page.locator('#choices button[data-id="'+id+'"]').click();
+ await click("how");await click("practice");await check(page,"#title","Tutorial 1/5");
+ await click("next");await click("cast");
+ const target=page.locator('#choices button[data-id]').filter({hasText:/available/}).first();
+ if(await target.count())await target.click();
+ await page.locator('#choices button[data-id]:not([data-id="back"]):not([data-id="pause"])').first().click();
+ await click("yes");await check(page,"#title","Tutorial 3/5");
+ await click("move");
+ await page.locator('#choices button[data-id]:not([data-id="back"]):not([data-id="pause"])').first().click();
+ if(!(await page.locator('#choices button[data-id="yes"]').count()))await page.locator('#choices button[data-id]:not([data-id="back"]):not([data-id="pause"])').first().click();
+ await click("yes");await check(page,"#title","Tutorial 4/5");
+ await click("attack");await page.locator('#choices button[data-id]:not([data-id="back"]):not([data-id="pause"])').first().click();await click("yes");await check(page,"#title","Tutorial 5/5");await click("done");
+ assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),original,"Tutorial must preserve saved battle");
+ }
  assert.equal(await page.locator("#caption").isVisible(),false,"No decorative location label on the battlefield");
  const spellStyles=await page.evaluate(async()=>{const {spellStyle,paintSpell}=await import("/spell-effects.mjs");return ["Magic Bolt","Lightning","Dark Power","Justice","Magic Fire","Disbelieve","Raise Dead"].map(n=>{const c=document.createElement("canvas");c.width=c.height=100;paintSpell(c.getContext("2d"),n,[15,15],[75,75],.4,30);return {kind:spellStyle(n).kind,signature:c.toDataURL()}})});assert.equal(new Set(spellStyles.map(s=>s.kind)).size,7);assert.equal(new Set(spellStyles.map(s=>s.signature)).size,7);
  const deathPoses=await page.evaluate(async()=>{const {deathPose}=await import("/scene.mjs");return [deathPose(0),deathPose(1),deathPose(.5,true),deathPose(2)]});
