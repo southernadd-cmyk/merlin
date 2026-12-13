@@ -1,4 +1,7 @@
 export const W=15,H=10;
+export const WIZARD_HP=3;
+export const wizardHP=u=>u?.dead?0:Math.max(1,Math.min(WIZARD_HP,u?.hp??WIZARD_HP));
+export const healthText=u=>wizardHP(u)+" of "+WIZARD_HP+" health";
 export const grid=Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)}));
 export const same=(a,b)=>a.x===b.x&&a.y===b.y;
 export const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))+.5*Math.min(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
@@ -32,7 +35,7 @@ export function createGame(count=4,level=4,seed=Date.now()>>>0){
  const ability=roll()>5-Math.floor(difficulty/2)?Math.floor(roll()/4):0;
  const hand=Array.from({length:count},()=>pool[Math.floor(random(s)*pool.length)]);
  s.players.push({id:i,name:names[i],human:i===0,hand,alive:true,ability});
- const [x,y]=starts[i];s.units.push({id:s.nextId++,owner:i,name:names[i],wizard:true,x,y,attack,defence,move:1,maneuver,resist,ranged:0,range:0,remaining:1});
+ const [x,y]=starts[i];s.units.push({id:s.nextId++,owner:i,name:names[i],wizard:true,hp:WIZARD_HP,x,y,attack,defence,move:1,maneuver,resist,ranged:0,range:0,remaining:1});
  }
  say(s,"Round 1. Choose Merlin's spell.");return s;
 }
@@ -86,7 +89,7 @@ export function advanceTerrain(s){
   const dirs=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]],d=dirs[Math.floor(random(s)*8)],t={x:u.x+d[0],y:u.y+d[1]};
   if(t.x<0||t.x>=W||t.y<0||t.y>=H||terrainAt(s,t))continue;
   const v=at(s,t);if(v&&(v.owner===u.owner||v.hazard||v.stationary))continue;if(v&&riderOf(s,v)){if(u.name==="Magic Fire"&&v.defence+die(s)<5+die(s)){kill(s,v);v.corpse=false}continue}
-  if(v&&v.wizard){kill(s,v);say(s,v.name+" is consumed by "+u.name+".")}
+  if(v&&v.wizard){if(!kill(s,v))continue;say(s,v.name+" is consumed by "+u.name+".")}
   else if(v&&u.name==="Magic Fire"){if(v.defence+die(s)>=5+die(s))continue;kill(s,v);v.corpse=false;say(s,v.name+" burns in Magic Fire.")}
   const piece=makeTerrain(s,u.owner,u.name,t);if(v&&!v.dead&&u.name==="Gooey Blob"){v.trappedBy=piece.id;say(s,v.name+" is trapped by Gooey Blob.")}
   say(s,u.name+" spreads to "+cell(t)+".");if(terminal(s))return;
@@ -131,7 +134,7 @@ export function dismount(s,mid,t){const m=getUnit(s,mid),w=m&&riderOf(s,m);if(s.
  delete w.mountedOn;w.x=t.x;w.y=t.y;w.remaining=0;m.remaining=0;m.shot=true;say(s,w.name+" dismounts from "+m.name+".");return true;
 }
 
-function kill(s,u){const w=riderOf(s,u);if(w){delete w.mountedOn;w.x=u.x;w.y=u.y;w.remaining=0;say(s,w.name+" survives the loss of "+u.name+".")}u.dead=true;releaseBlob(s,u);u.corpse=!u.wizard&&!u.illusion&&!u.undead&&!u.stationary;if(u.wizard){s.players[u.owner].alive=false;vanishCreations(s,u.owner);say(s,u.name+" falls. Their creations vanish.")}}
+export function kill(s,u){if(u.dead)return true;if(u.wizard){u.hp=Math.max(s.round===1?1:0,wizardHP(u)-1);if(u.hp>0){say(s,u.name+" survives the hit. "+healthText(u)+(s.round===1?". First-round protection is active.":"."));return false}}const w=riderOf(s,u);if(w){delete w.mountedOn;w.x=u.x;w.y=u.y;w.remaining=0;say(s,w.name+" survives the loss of "+u.name+".")}u.dead=true;releaseBlob(s,u);u.corpse=!u.wizard&&!u.illusion&&!u.undead&&!u.stationary;if(u.wizard){s.players[u.owner].alive=false;vanishCreations(s,u.owner);say(s,u.name+" falls. Their creations vanish.")}return true}
 export function terminal(s){if(s.phase==="over")return true;const living=s.players.filter(p=>p.alive);if(!s.players[0].alive||living.length===1){s.phase="over";s.winner=living.length===1?living[0].name:null;say(s,s.players[0].alive?"Merlin wins the battle!":"Merlin has fallen.");return true}return false}
 export function cast(s,owner,name,t,illusion=false){
  const p=spells[name],w=wizard(s,owner),hand=s.players[owner]?.hand;
@@ -219,10 +222,10 @@ export const adjacentEnemies=(s,u)=>alive(s).filter(v=>v.owner!==u.owner&&!v.haz
 export function legalMoves(s,u){if(!u||u.remaining<=0||u.hazard)return[];return grid.filter(t=>{const d=distance(u,t),v=at(s,t),z=terrainAt(s,t);const limit=u.engaged?1.5:u.flying?u.remaining+.5:(u.remaining>=1?1.5:0);return d>0&&d<=limit&&(!z||(u.wizard&&z.name!=="Wall"&&(z.name==="Magic Wood"||z.owner===u.owner)&&!v))&&(!v||v.owner!==u.owner&&!protectedUnit(s,v)&&v.name!=="Magic Fire")&&(!u.stationary||!!v)&&(!v?.undead||u.undead||u.magicWeapon)&&(!u.engaged||!!v)})}
 export function finishUnit(s,id){const u=getUnit(s,id);if(!u||s.phase!=="move")return false;u.remaining=0;return true}
 export function move(s,id,t){const u=getUnit(s,id);if(s.phase!=="move"||!u||!legalMoves(s,u).some(a=>same(a,t)))return false;
- const v=at(s,t);if(!v&&!u.equipment?.shadow&&u.engaged===undefined&&adjacentEnemies(s,u).length){u.engaged=die(s)-1>=u.maneuver;if(u.engaged){say(s,u.name+" is engaged and cannot move away. Attack an adjacent enemy or finish movement.");return true}}if(v){u.remaining=0;breakShadow(u);if(v.undead&&!u.undead&&!u.magicWeapon){say(s,u.name+" cannot strike the undead.");return true}if(u.attack+die(s)>v.defence+die(s)){say(s,u.name+" defeats "+v.name+".");kill(s,v);if(!u.stationary&&!at(s,t)){u.x=t.x;u.y=t.y}}else say(s,u.name+" fails to defeat "+v.name+".")}else{u.remaining=u.flying?0:Math.max(0,u.remaining-distance(u,t));u.engaged=undefined;u.x=t.x;u.y=t.y;say(s,u.name+" moves to "+cell(t)+".")}syncRider(s,u);terminal(s);return true}
+ const v=at(s,t);if(!v&&!u.equipment?.shadow&&u.engaged===undefined&&adjacentEnemies(s,u).length){u.engaged=die(s)-1>=u.maneuver;if(u.engaged){say(s,u.name+" is engaged and cannot move away. Attack an adjacent enemy or finish movement.");return true}}if(v){u.remaining=0;breakShadow(u);if(v.undead&&!u.undead&&!u.magicWeapon){say(s,u.name+" cannot strike the undead.");return true}if(u.attack+die(s)>v.defence+die(s)){if(v.wizard){say(s,u.name+" hits "+v.name+".");kill(s,v)}else{say(s,u.name+" defeats "+v.name+".");kill(s,v)}if(!u.stationary&&!at(s,t)){u.x=t.x;u.y=t.y}}else say(s,u.name+" fails to defeat "+v.name+".")}else{u.remaining=u.flying?0:Math.max(0,u.remaining-distance(u,t));u.engaged=undefined;u.x=t.x;u.y=t.y;say(s,u.name+" moves to "+cell(t)+".")}syncRider(s,u);terminal(s);return true}
 export const shots=(s,u)=>u&&u.ranged&&!u.shot&&u.remaining<=0?alive(s).filter(v=>v.owner!==u.owner&&!protectedUnit(s,v)&&v.name!=="Magic Fire"&&(!v.undead||u.undead||u.magicBow)&&distance(u,v)<=u.range+.5&&los(s,u,v)):[];
 export function shoot(s,id,t){const u=getUnit(s,id),v=at(s,t);if(s.phase!=="move"||!u||!v||!shots(s,u).some(a=>a.id===v.id))return false;u.shot=true;u.remaining=0;breakShadow(u);if(v.undead&&!u.undead&&!u.magicBow){say(s,u.name+" cannot strike the undead.");return true}if(u.ranged+die(s)>v.defence+die(s)){say(s,u.name+" shoots "+v.name+".");kill(s,v)}else say(s,u.name+"'s shot misses.");terminal(s);return true}
 export function endRound(s){if(!startRivals(s,"move"))return;while(s.rivalTurn)advanceRivals(s)}
 export const cell=p=>String.fromCharCode(65+p.x)+(p.y+1);
 export const alignment=s=>s.alignment===0?"Neutral":s.alignment>0?"Law "+s.alignment:"Chaos "+(-s.alignment);
-export function describe(s,p){const u=at(s,p),c=corpseAt(s,p),z=terrainAt(s,p);return cell(p)+": "+(u?s.players[u.owner].name+"'s "+(u.wizard?"wizard":u.name)+(u.owner===0&&u.illusion?", illusion":"")+(u.undead?", undead":"")+(riderOf(s,u)?", ridden by "+riderOf(s,u).name:"")+(z?", sheltered in "+z.name:"")+(u.name==="Gooey Blob"&&s.units.some(v=>!v.dead&&v.trappedBy===u.id)?", holding a creature":""):z?z.name:c?"fallen "+c.name+", corpse":"empty");}
+export function describe(s,p){const u=at(s,p),c=corpseAt(s,p),z=terrainAt(s,p);return cell(p)+": "+(u?s.players[u.owner].name+"'s "+(u.wizard?"wizard, "+healthText(u):u.name)+(u.owner===0&&u.illusion?", illusion":"")+(u.undead?", undead":"")+(riderOf(s,u)?", ridden by "+riderOf(s,u).name+", "+healthText(riderOf(s,u)):"")+(z?", sheltered in "+z.name:"")+(u.name==="Gooey Blob"&&s.units.some(v=>!v.dead&&v.trappedBy===u.id)?", holding a creature":""):z?z.name:c?"fallen "+c.name+", corpse":"empty");}
