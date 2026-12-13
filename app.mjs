@@ -44,11 +44,11 @@ function title(){audio.stop();audio.reset();draw("The ancient clearing","You are
 function libraryHome(){draw("Spell Library","Browse all spells. Casting chances are base values; alignment and wizard ability may improve them.",[...categories.map((c,i)=>choice("category-"+i,c.name,()=>libraryCategory(i))),choice("back","Main Menu",title)])}
 function libraryCategory(i,page=0){
  const c=categories[i],entries=categorySpells(c);
- const pages=Math.ceil(entries.length/3);draw(c.name+" "+(page+1)+"/"+pages,"Choose a spell to read its details.",[...entries.slice(page*3,page*3+3).map(p=>choice("library-"+p.name,p.name,()=>libraryDetail(i,p.name,0,page))),...(pages>1?[choice("page","Next page",()=>libraryCategory(i,(page+1)%pages))]:[]),choice("back","Back",libraryHome)])
+ const pages=Math.ceil(entries.length/3);draw(c.name+" "+(page+1)+" of "+pages+" pages","Choose a spell to read its details.",[...entries.slice(page*3,page*3+3).map(p=>choice("library-"+p.name,p.name,()=>libraryDetail(i,p.name,0,page))),...(pages>1?[choice("page","Next page",()=>libraryCategory(i,(page+1)%pages))]:[]),choice("back","Back",libraryHome)])
 }
 function libraryDetail(i,name,part=0,listPage=0){
  const pages=libraryPages(name);
- draw(name+" · "+(part+1)+"/"+pages.length,pages[part],[choice("next","Next details",()=>libraryDetail(i,name,(part+1)%pages.length,listPage)),choice("repeat","Repeat information",()=>bridge.announce(name+". "+pages[part])),choice("back","Back to spells",()=>libraryCategory(i,listPage))]);
+ draw(name+" · "+(part+1)+" of "+pages.length+" pages",pages[part],[choice("next","Next details",()=>libraryDetail(i,name,(part+1)%pages.length,listPage)),choice("repeat","Repeat information",()=>bridge.announce(name+". "+pages[part])),choice("back","Back to spells",()=>libraryCategory(i,listPage))]);
  paintLibraryArt($("wizard-portrait"),name);
 }
 function setup(){draw("Prepare for battle","One human wizard. Every rival is computer controlled.",[choice("rivals","Rivals: "+(options.count-1),()=>{options.count=options.count===8?2:options.count+1;save();setup()}),choice("level","Computer level: "+options.level,()=>{options.level=options.level===8?1:options.level+1;save();setup()}),choice("start","Begin as Merlin",()=>game&&game.phase!=="over"?confirm("Replace saved battle?","The existing battle will be lost.",setup,newGame):newGame()),choice("back","Back",title)])}
@@ -76,8 +76,8 @@ function practiceCombat(){
  draw("Tutorial 4/5 — Combat","A rival has approached your rat. Attack by choosing the occupied square. Combat compares attack and defence with random rolls; an attack can fail. Defeating a wizard removes their creations.",[choice("attack","Attack rival",()=>boardSelect("Tutorial — Attack","Select the rival wizard.",R.legalMoves(game,rat).filter(p=>R.at(game,p)?.owner===1),(p,back)=>confirm("Attack rival?",R.describe(game,p),back,()=>{const origin={x:rat.x,y:rat.y,id:rat.id};R.move(game,rat.id,p);practiceFinish({eventPoint:p,effect:"combat",effectOrigin:origin,attackKind:"melee"})}),practiceCombat)),choice("back","Leave tutorial",endPractice)])
 }
 function practiceFinish(effectOptions={}){draw("Tutorial 5/5 — Next round",last()+" In a full battle, rivals cast and move automatically. Either switch pauses their playback. Read battlefield describes squares; Settings controls speech, scanning and rival pace. Last wizard alive wins.",[choice("done","Finish tutorial",endPractice),choice("help","Read full rules",()=>help(practiceFinish)),choice("repeat","Repeat result",()=>bridge.announce(last()))],effectOptions)}
-function ownershipKey(back,page=0){const entries=Array.from({length:game?.players.length||8},(_,i)=>(game?.players[i]?.name||(i===0?"Merlin":"Wizard "+(i+1)))+": "+ownershipName(i));const pages=Math.ceil(entries.length/4);draw("Ownership key "+(page+1)+"/"+pages,entries.slice(page*4,page*4+4).join(". ")+". Every creation shares its wizard’s base.",[...(pages>1?[choice("next","Next page",()=>ownershipKey(back,(page+1)%pages))]:[]),choice("back","Back",back)])}
-function help(back,i=0){draw("How to Play "+(i+1)+"/"+tutorial.length,tutorial[i],[...(i+1<tutorial.length?[choice("next","Next",()=>help(back,i+1))]:[]),...(i?[choice("prev","Previous",()=>help(back,i-1))]:[]),choice("back","Back",back)])}
+function ownershipKey(back,page=0){const entries=Array.from({length:game?.players.length||8},(_,i)=>(game?.players[i]?.name||(i===0?"Merlin":"Wizard "+(i+1)))+": "+ownershipName(i));const pages=Math.ceil(entries.length/4);draw("Ownership key "+(page+1)+" of "+pages+" pages",entries.slice(page*4,page*4+4).join(". ")+". Every creation shares its wizard’s base.",[...(pages>1?[choice("next","Next page",()=>ownershipKey(back,(page+1)%pages))]:[]),choice("back","Back",back)])}
+function help(back,i=0){draw("How to Play "+(i+1)+" of "+tutorial.length+" pages",tutorial[i],[...(i+1<tutorial.length?[choice("next","Next",()=>help(back,i+1))]:[]),...(i?[choice("prev","Previous",()=>help(back,i-1))]:[]),choice("back","Back",back)])}
 function exit(back){confirm("Exit Game?","Your battle is saved. You will leave this game.",back,()=>{save();if(window.parent!==window){window.parent.postMessage({action:"focusBackButton"},"*")}else location.assign("https://narbehouse.github.io/bennyshub/")})}
 function settings(back,page=0,redraw=false){
  const v=voice.getSettings(),s=scan.getSettings(),selectedVoice=voice.getCurrentVoice();
@@ -92,10 +92,10 @@ function settings(back,page=0,redraw=false){
  [choice("auto","Auto Scan: "+(s.autoScan?"On — One Switch":"Off — Two Switches"),()=>{scan.toggleAutoScan();refresh()}),choice("speed","Scan Speed: "+scan.getScanInterval()/1000+" seconds",()=>{scan.cycleScanSpeed();refresh()})],
  [choice("sensitivity","Input Sensitivity: "+scan.getInputSensitivity()+" ms",()=>{scan.cycleInputSensitivity();refresh()}),choice("sound","Sound: "+soundMode(options),()=>{audio.cycle();refresh()})],
  [choice("reset","Reset Progress",()=>confirm("Reset Progress?","This deletes the saved battle.",()=>settings(back,page),()=>{game=null;save();title()}))]];
- draw("Settings "+(page+1)+"/"+pages.length,"Change access preferences.",[...pages[page],choice("page","Next settings page",()=>settings(back,(page+1)%pages.length)),choice("back","Back",back)],{redraw,announce:!redraw});
+ draw("Settings "+(page+1)+" of "+pages.length+" pages","Change access preferences.",[...pages[page],choice("page","Next settings page",()=>settings(back,(page+1)%pages.length)),choice("back","Back",back)],{redraw,announce:!redraw});
 }
 function pause(back=play){audio.stop();if(practice)return draw("Tutorial paused","Practice waits. Your saved battle is unchanged.",[choice("continue","Continue",back),choice("help","I Need Help",()=>voice.speak("I need help, please!",{force:true})),choice("menu","Leave tutorial",endPractice)]);draw("Paused","Your battle waits.",[choice("continue","Continue",back),choice("restart","Restart",()=>confirm("Restart battle?","This will replace the saved battle.",()=>pause(back),newGame)),choice("settings","Settings",()=>settings(()=>pause(back))),choice("help","I Need Help",()=>{NarbeCommunicationSpeech.help(()=>voice.speak("I need help, please! I need help, please!",{force:true}),"I need help, please! I need help, please!")}),choice("menu","Main Menu",()=>confirm("Main Menu?","Your battle is saved.",()=>pause(back),title)),choice("exit","Exit Game",()=>exit(()=>pause(back)))])}
-function list(titleText,message,entries,back,page=0,extras=[]){const size=3,pages=Math.max(1,Math.ceil(entries.length/size));page=Math.min(page,pages-1);draw(titleText+" "+(page+1)+"/"+pages,message,[...entries.slice(page*size,(page+1)*size),...(pages>1?[choice("page","Next page",()=>list(titleText,message,entries,back,(page+1)%pages,extras))]:[]),...extras,choice("back","Back",back)])}
+function list(titleText,message,entries,back,page=0,extras=[]){const size=3,pages=Math.max(1,Math.ceil(entries.length/size));page=Math.min(page,pages-1);draw(titleText+" "+(page+1)+" of "+pages+" pages",message,[...entries.slice(page*size,(page+1)*size),...(pages>1?[choice("page","Next page",()=>list(titleText,message,entries,back,(page+1)%pages,extras))]:[]),...extras,choice("back","Back",back)])}
 function boardSelect(heading,message,points,onSelect,back,{row=null,restoreId=null,extras=[],spell=null,forceGrid=false}={}){
  const groups=groupSquares(points),mode=selectorMode(points,{spell,forceGrid}),config={extras,spell,forceGrid},selected=groups.find(g=>g.y===row);
  if(mode==="grid"&&row!==null&&!selected)return boardSelect(heading,message,points,onSelect,back,config);
@@ -141,7 +141,7 @@ function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=fa
  if(!q.current){R.advanceRivals(game);save();if(!game.rivalTurn)return play();intro=true}
  const e=q.current;if(!e)return play();
  const pages=e.lines.length,part=e.lines[q.page]||"",message=(q.page===0&&e.caption?e.caption+" ":"")+part;
- const heading=e.title+(pages>1?" · "+(q.page+1)+"/"+pages:"");
+ const heading=e.title+(pages>1?" · "+(q.page+1)+" of "+pages+" pages":"");
  const spoken=message;
  if(manual){
   draw(heading,notice?notice+" "+message:message,[
