@@ -20,6 +20,8 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.goto(url);
  await page.evaluate(async()=>{for(const font of ['Uncial Antiqua','Castoro Titling']){const faces=await document.fonts.load('24px "'+font+'"');if(!faces.length||faces.some(f=>f.status!=="loaded"))throw Error("Missing local font "+font)};await document.fonts.ready});
  assert.equal(await page.locator(".brand h1").textContent(),"MERLIN");
+ assert.equal(await page.locator("#summary").evaluate(e=>getComputedStyle(e).textAlign),"right");assert.equal(await page.locator("#phase-label").evaluate(e=>getComputedStyle(e).textAlign),"right");
+ if(width>=1200&&height>=680){assert.equal(await page.locator(".brand h1").evaluate(e=>new DOMMatrix(getComputedStyle(e).transform).m42),33);assert.equal(await page.locator("header").evaluate(e=>getComputedStyle(e).overflow),"visible")}
  const ribbon=await page.evaluate(()=>({header:getComputedStyle(document.querySelector("header")).backgroundImage,brand:getComputedStyle(document.querySelector(".brand"),"::before").display,phase:getComputedStyle(document.querySelector("#phase-label")).backgroundImage}));assert.ok(ribbon.header.includes("linear-gradient")&&ribbon.brand==="none"&&ribbon.phase==="none",JSON.stringify(ribbon));
  assert.ok((await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).backgroundImage)).includes("masthead-gold.svg"));
  await page.evaluate(async()=>{const im=new Image();im.src="masthead-gold.svg";await im.decode();if(!im.naturalWidth)throw Error("Missing masthead texture")});
