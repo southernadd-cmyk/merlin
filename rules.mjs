@@ -157,7 +157,7 @@ export function dismount(s,mid,t){const m=getUnit(s,mid),w=m&&riderOf(s,m);if(s.
 }
 
 export function kill(s,u){if(u.dead)return true;if(u.wizard){const safe=s.safeMode===true&&u.owner===0;u.hp=Math.max(safe||firstRoundProtection(s)?1:0,wizardHP(u,s)-1);if(u.hp>0){say(s,u.name+" survives the hit. "+healthText(u,s)+(safe?". Safe Mode protects Merlin.":firstRoundProtection(s)?". First-round protection is active.":"."));return false}}const w=riderOf(s,u);if(w){delete w.mountedOn;w.x=u.x;w.y=u.y;w.remaining=0;say(s,w.name+" survives the loss of "+u.name+".")}u.dead=true;releaseBlob(s,u);u.corpse=!u.wizard&&!u.illusion&&!u.undead&&!u.stationary;if(u.wizard){s.players[u.owner].alive=false;vanishCreations(s,u.owner);say(s,u.name+" falls. Their creations vanish.")}return true}
-export function terminal(s){if(s.phase==="over")return true;const living=s.players.filter(p=>p.alive);if(!s.players[0].alive||living.length===1){s.phase="over";s.winner=living.length===1?living[0].name:null;say(s,s.players[0].alive?"Merlin wins the battle!":"Merlin has fallen.");return true}return false}
+export function terminal(s){if(s.phase==="over")return true;const living=s.players.filter(p=>p.alive);if(s.demo?living.length<=1:!s.players[0].alive||living.length===1){s.phase="over";s.winner=living.length===1?living[0].name:null;say(s,s.demo?(s.winner?s.winner+" wins the battle!":"The battle ends in a draw."):s.players[0].alive?"Merlin wins the battle!":"Merlin has fallen.");return true}return false}
 export function cast(s,owner,name,t,illusion=false){
  const p=spells[name],w=wizard(s,owner),hand=s.players[owner]?.hand;
  if(s.placement||s.attackChain||!w||!p||!hand||s.phase!=="cast"||name!=="Disbelieve"&&!hand.includes(name)||!castTargets(s,owner,name).some(a=>same(a,t)))return false;
@@ -229,6 +229,19 @@ export function chooseAICast(s,owner){
  }}
  opts.sort((a,b)=>b.score-a.score);if(opts.length>1&&mistake>0&&random(s)<mistake){const alternatives=opts.filter(o=>o.name!==opts[0].name);if(alternatives.length)return alternatives[Math.floor(random(s)*alternatives.length)]}return opts[0]||null
 }
+const demoOpenings=[["Horse","Magic Sword"],["Gooey Blob","Magic Bolt"],["Elf","Magic Shield"],["Magic Fire","Lightning"],["Orc","Wall"],["Pegasus","Magic Wings"],["Skeleton","Law-1"],["Dire Wolf","Chaos-1"]];
+export function createDemoBattle(seed=20261213){
+ const s=createGame(8,4,seed);s.demo=true;
+ for(const p of s.players){p.human=false;p.aiLevel=4;const opening=demoOpenings[p.id];p.hand=[...opening,...p.hand.filter(n=>!opening.includes(n))].slice(0,STARTING_SPELLS)}
+ const first=wizard(s,0),peer=wizard(s,1);for(const k of ["attack","defence","maneuver","resist"])first[k]=peer[k];s.players[0].ability=s.players[1].ability;
+ s.log=["Eight wizards enter the clearing."];return s
+}
+function chooseDemoCast(s,owner){
+ const name=demoOpenings[owner]?.[s.round-1];if(!name||!s.players[owner].hand.includes(name))return null;
+ const targets=castTargets(s,owner,name);if(!targets.length)return null;
+ const t=targets.slice().sort((a,b)=>distance(a,{x:7,y:4})-distance(b,{x:7,y:4}))[0];
+ return {name,t,illusion:false}
+}
 export function chooseAIMove(s,u){
  const {skill,noise,mistake}=aiProfile(s.players[u.owner]?.aiLevel??s.level),enemies=hostile(s,u.owner);if(!enemies.length)return null;
  const leader=u.wizard||riderOf(s,u),currentRisk=danger(s,u,u),currentNear=near(enemies,u);
@@ -255,17 +268,17 @@ export function chooseAIMove(s,u){
 export function chooseAIShot(s,u){return bestTarget(s,shots(s,u),v=>hitProbability(u.ranged,v.defence)*lethalValue(s,v),u.owner)}
 
 function prepareMovement(s){
- if(s.phase==="over")return;for(const u of alive(s)){u.remaining=u.name==="Shadow Wood"?1:u.move;u.shot=false;u.engaged=undefined}s.phase="move";say(s,"Movement phase. Choose Merlin or a summoned creature.")
+ if(s.phase==="over")return;for(const u of alive(s)){u.remaining=u.name==="Shadow Wood"?1:u.move;u.shot=false;u.engaged=undefined}s.phase="move";say(s,s.demo?"Movement phase.":"Movement phase. Choose Merlin or a summoned creature.")
 }
 function nextRound(s){
  if(s.phase==="over")return;
  if(s.round>=turnLimit(s)){s.phase="over";s.winner=null;s.draw=true;say(s,s.safeMode?"Safe Mode complete. Merlin survives "+s.round+" rounds. The battle ends in a draw.":"The battle ends in a draw after "+s.round+" rounds.");return}
- s.round++;s.phase="cast";say(s,"Round "+s.round+". Choose Merlin's spell.")
+ s.round++;s.phase="cast";say(s,"Round "+s.round+(s.demo?". Casting phase.":". Choose Merlin's spell."))
 }
 export function startRivals(s,kind){
  if(s.rivalTurn||s.phase!==kind||s.placement||s.attackChain)return false;
  if(kind!=="cast"&&kind!=="move")return false;
- s.rivalTurn={kind,owner:1,stage:"intro",units:null,index:0,lines:[],current:null,page:0};return true
+ s.rivalTurn={kind,owner:s.demo?0:1,stage:"intro",units:null,index:0,lines:[],current:null,page:0};return true
 }
 function rivalEvent(s,title,point,action,caption="",effect="",spellEffect="",origin=null,attackKind=""){
  const q=s.rivalTurn;q.lines=[];q.capture=true;const source=origin?{x:origin.x,y:origin.y,...(attackKind&&origin.id!=null?{id:origin.id}:{})}:null,target=point?{x:point.x,y:point.y}:null;
@@ -285,7 +298,7 @@ export function advanceRivals(s){
   if(q.kind==="cast"){
    if(s.attackChain){const spell=s.attackChain.name,targets=alignmentTargets(s,owner);if(!targets.length){delete s.attackChain;continue}const t=bestTarget(s,targets,t=>alignmentScore(s,owner,t),owner);return rivalEvent(s,title,t,()=>attackMore(s,t),name+" uses "+spell+" at "+cell(t)+".","magic",spell,w)}
    if(s.placement){const spell=s.placement.name,targets=terrainTargets(s,owner,spell);if(!targets.length){finishPlacement(s);continue}const t=bestTarget(s,targets,t=>terrainScore(s,owner,spell,t),owner);return rivalEvent(s,title,t,()=>placeMore(s,t),name+" places "+spell+" at "+cell(t)+".","magic",spell,w)}
-   if(q.stage==="spell"){q.stage="done";const o=chooseAICast(s,owner);if(!o)return rivalEvent(s,title,w,()=>say(s,name+" passes casting."));return rivalEvent(s,title,o.t,()=>cast(s,owner,o.name,o.t,o.illusion),name+" casts "+o.name+" at "+cell(o.t)+".","magic",o.name,w)}
+   if(q.stage==="spell"){q.stage="done";const o=(s.demo&&s.round<=2?chooseDemoCast(s,owner):null)||chooseAICast(s,owner);if(!o)return rivalEvent(s,title,w,()=>say(s,name+" passes casting."));return rivalEvent(s,title,o.t,()=>cast(s,owner,o.name,o.t,o.illusion),name+" casts "+o.name+" at "+cell(o.t)+".","magic",o.name,w)}
    q.owner++;q.stage="intro";continue
   }
   if(!q.units)q.units=alive(s).filter(u=>u.owner===owner&&!u.hazard).map(u=>u.id);
