@@ -219,3 +219,14 @@ Pegasus: https://github.com/AntumDeluge/game-resources/blob/master/sprite/animal
 Red Dragon: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/flying_dragon/PNG/144x128/flying_dragon-red.png (blob c4f5d5484743891d08b7e757b0f4a1cbf8b1f0c5)
 Golden Dragon: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/flying_dragon/PNG/144x128/flying_dragon-gold.png (blob 7e2c87b482ba1759aa0d65039f121b19f3d45dd8)
 Modifications: select front-facing wings-spread frame, key flat backdrop if present, trim, fit within a 32x32 cell, and adapt the Green Dragon palette. Source PNGs embedded in winged-creatures.mjs. Game code separate.
+
+## MB05e — Vampire, Spectre and Wraith
+
+Vampire: Jordan Irwin (AntumDeluge), adapted from Charles Sanchez (CharlesGabriel), Halloween gift for OGA (CC BY 3.0, https://opengameart.org/node/4125), and Svetlana Kushnariova (Cabbit), 24x32 bases (CC0, https://opengameart.org/node/24944) and 24x32 characters, 16x16 tiles (OGA BY 3.0, https://opengameart.org/node/72969). Rework https://opengameart.org/node/83035 ; source credits https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/vampire/sources.md . Preserve CC BY 3.0 and applicable OGA BY 3.0 notices for the composite: https://creativecommons.org/licenses/by/3.0/ and https://opengameart.org/content/oga-by-30-faq .
+Spectre: Kimmo Rundelin (kiheru), original Stendhal Ghost, https://opengameart.org/node/81284 ; original commit a61bdba. CC BY-SA 3.0 selected.
+Wraith: Kimmo Rundelin (kiheru), Stendhal Death (black variant), https://opengameart.org/node/81236 ; original commit fa6df98; mirror README https://github.com/AntumDeluge/game-resources/blob/master/collection/stendhal/sprite/death/README.txt . CC BY-SA 3.0 selected: https://creativecommons.org/licenses/by-sa/3.0/ .
+Exact source paths and blob IDs:
+Vampire: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/vampire/PNG/24x32/vampire-m-001.png (blob 70c59f61d04ec7d40d1f3e070405bece71428ef0)
+Spectre: https://github.com/arianne/stendhal/blob/a61bdba/data/sprites/monsters/undead/ghost.png (blob 56eaf4dcc3809253b542f9342e65f8781dccc6e9)
+Wraith: https://github.com/AntumDeluge/game-resources/blob/master/collection/stendhal/sprite/death/black_death.png (blob b4ac83a76de199e1fd5ddaf524e7e943f93d8261)
+Modifications: extract front-facing standing frames, key flat backdrop if present, trim, fit within a 32x32 cell, adapt the Spectre color gradient and Wraith cloth visibility. Original source PNGs embedded in spirit-creatures.mjs. Compatible fantasy artwork, not claimed to be original LPC. Game code separate.
