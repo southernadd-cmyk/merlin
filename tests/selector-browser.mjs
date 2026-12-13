@@ -20,6 +20,8 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.goto(url);
  await page.evaluate(async()=>{for(const font of ['Uncial Antiqua','Castoro Titling']){const faces=await document.fonts.load('24px "'+font+'"');if(!faces.length||faces.some(f=>f.status!=="loaded"))throw Error("Missing local font "+font)};await document.fonts.ready});
  assert.equal(await page.locator(".brand h1").textContent(),"MERLIN");
+ assert.ok((await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).backgroundImage)).includes("masthead-gold.svg"));
+ await page.evaluate(async()=>{const im=new Image();im.src="masthead-gold.svg";await im.decode();if(!im.naturalWidth)throw Error("Missing masthead texture")});
  const masthead=await page.evaluate(()=>{const b=document.querySelector(".brand").getBoundingClientRect(),h=document.querySelector(".brand h1").getBoundingClientRect();return {plate:b.height,logo:h.height,left:h.left,right:h.right,width:innerWidth}});
  assert.ok(masthead.logo>masthead.plate&&masthead.left>=0&&masthead.right<=masthead.width,JSON.stringify(masthead));
  assert.equal(await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).textAlign),"left");
