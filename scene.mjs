@@ -1,3 +1,4 @@
+import {travelPose,arrivalPose,fallPose,timing} from "./animation-poses.mjs";
 import {wizardCanvas,approvedMount} from "./approved-equipment.mjs";
 import {loadApproved,paintApproved,directionFor} from "./approved-sprites.mjs";
 import {spells} from "./spell-data.mjs";
@@ -32,7 +33,7 @@ const lpcCreatures=makeLpcCreatures(()=>paintFrame());
 const lpc=makeDecorations(()=>paintFrame());
 const colors=["#e5cc77","#bd5355","#8bc6ee","#c7a0e2","#83cb79","#df9456","#d9d9df","#ec8db7"];
 const canvas=document.querySelector("#fallback"),host=document.querySelector("#three"),overlay=document.querySelector("#board-overlay");
-let targets=[],tap=null,project2d=null,lastCue="",spellCue=null,attackCue=null,lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
+let targets=[],tap=null,project2d=null,lastCue="",spellCue=null,attackCue=null,lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;const arrivals=new Map();let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 export function creatureScale(u){if(u.wizard)return .98;switch(u.name){case "Green Dragon":case "Red Dragon":case "Golden Dragon":return 1.55;case "Giant":case "Ogre":case "Hydra":return 1.25;default:return .98}}
 const facing=new Map();
 export const approvedArtReady=Promise.all([loadApproved(),loadSpellArt()]).then(results=>{paintFrame();return results.every(Boolean)});
@@ -62,9 +63,9 @@ export function paintLibraryArt(canvas,name){
  if(["summon","hazard","structure"].includes(p.kind))ctx.drawImage(sprite({name,owner:0,id:-1}),0,0,32,32);
  else paintSpell(ctx,name,[3,4],[17,17],.45,24);
 }
-export function deathPose(progress,spirit=false){const t=Math.max(0,Math.min(1,progress));return {opacity:1-t,angle:spirit?0:t*Math.PI/2,height:spirit?1+t*.3:1-t*.55}}
-function deathArt(d){const c=document.createElement('canvas');c.width=c.height=48;const p=c.getContext('2d');p.imageSmoothingEnabled=false;const pose=deathPose((performance.now()-d.start)/560,['Ghost','Spectre','Wraith'].includes(d.unit.name));p.globalAlpha=pose.opacity;p.translate(24,39);p.rotate(pose.angle);p.scale(1,pose.height);p.drawImage(d.image,-16,-32,32,32);return c}
-function displayPosition(u){if(attackCue?.kind==="melee"&&attackCue.origin.id===u.id){const p=Math.min(1,(performance.now()-attackCue.start)/700),a=attackCue.origin,b=attackCue.target;const f=p<.35?p/.35:p<.55?1:Math.max(0,(1-p)/.45);const moved=u.x===b.x&&u.y===b.y;const k=moved?Math.min(1,p/.48):f*.65;return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}}const m=motion.get(u.id);if(!m)return u;const f=Math.min(1,(performance.now()-m.start)/240),e=1-(1-f)*(1-f);return {x:m.x+(u.x-m.x)*e,y:m.y+(u.y-m.y)*e}}
+export const deathPose=fallPose;
+function deathArt(d){const c=document.createElement('canvas');c.width=c.height=144;const p=c.getContext('2d');p.imageSmoothingEnabled=false;const pose=deathPose((performance.now()-d.start)/timing.death,['Ghost','Spectre','Wraith'].includes(d.unit.name));p.globalAlpha=pose.opacity;p.translate(72,117);p.rotate(pose.angle);p.scale(1,pose.height);p.drawImage(d.image,-48,-96,96,96);return c}
+function displayPosition(u){if(attackCue?.kind==="melee"&&attackCue.origin.id===u.id){const p=Math.min(1,(performance.now()-attackCue.start)/700),a=attackCue.origin,b=attackCue.target;const f=p<.35?p/.35:p<.55?1:Math.max(0,(1-p)/.45);const moved=u.x===b.x&&u.y===b.y;const k=moved?Math.min(1,p/.48):f*.65;return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}}const m=motion.get(u.id);if(!m)return u;const e=travelPose((performance.now()-m.start)/timing.move,!!u.flying).progress;return {x:m.x+(u.x-m.x)*e,y:m.y+(u.y-m.y)*e}}
 // The base is part of the actor artwork, never painted over the sprite.
 // The cell centre in this texture is (48,64); the original sprite's
 // bottom stays at +.49 cells, independent of the creature's size.
@@ -73,12 +74,20 @@ export function groundedArt(art,unit,contrast=false,secondary=false,alpha=1){
  paintOwnership(p,unit.owner,48,64,48,{contrast,secondary,alpha});
  if(connectedKinds.has(unit.name)){const mask=state?connectionMask(unit,[...terrain(state),...alive(state)]):0;
  // Full-cell tiles meet at the grid boundaries; do not overlay the old central sprite.
- if(paintTerrainArt(p,unit.name,mask,24,40,48))return c;
+ if(paintTerrainArt(p,unit.name,mask,24,40,48)){
+ const a=arrivals.get(unit.name+":"+unit.x+","+unit.y+":"+unit.owner);
+ if(a&&unit.name!=="Wall"){const t=arrivalPose((performance.now()-a)/timing.spread,true);p.globalCompositeOperation="destination-in";p.fillStyle="rgba(0,0,0,"+t.opacity+")";p.fillRect(0,0,96,112);p.globalCompositeOperation="source-over"}
+ return c;
+ }
  paintConnections(p,unit.name,mask,24,40,48);
  }
  const approved=art.dataset.approved==="true";
  const size=48*creatureScale(unit)*(approved?(art.dataset.mounted==="true"?1.5:1):art.width/32);
- p.drawImage(art,48-size/2,approved?64+48*.37-size*(art.dataset.mounted==="true"?138/144:90/96):64-size+48*.37,size,size);
+ const m=motion.get(unit.id),pose=m?travelPose((performance.now()-m.start)/timing.move,!!unit.flying):{lift:0,scale:1};
+ const a=arrivals.get(unit.name+":"+unit.x+","+unit.y+":"+unit.owner);
+ const appear=a?arrivalPose((performance.now()-a)/timing.spread):{opacity:1,scale:1};
+ p.save();p.globalAlpha=appear.opacity;p.translate(48,64+48*.37-pose.lift);p.scale(pose.scale*appear.scale,appear.scale/pose.scale);p.translate(-48,-(64+48*.37));
+ p.drawImage(art,48-size/2,approved?64+48*.37-size*(art.dataset.mounted==="true"?138/144:90/96):64-size+48*.37,size,size);p.restore();
  return c;
 }
 function draw2d(){
@@ -90,7 +99,7 @@ function draw2d(){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=x0+x*scale,b=y0+y*scale;ctx.fillStyle=contrast?((x+y)%2?"#193123":"#2b4835"):["#68734b","#72794d","#667149","#7a7f53","#6d744b"][(x*37+y*17)%5];ctx.fillRect(a,b,scale,scale);if((x*13+y*7)%6===0){ctx.fillStyle="#b1ac7450";ctx.fillRect(a+scale*.17,b+scale*.72,Math.max(1,scale*.10),Math.max(1,scale*.04))}}
  for(const corpse of state?exposedCorpses(state):[]){const [x,y]=pos(corpse.x,corpse.y);ctx.fillStyle="#d0c5aa";ctx.fillRect(x-scale*.22,y-scale*.08,scale*.44,scale*.16);ctx.fillStyle="#54483d";ctx.fillRect(x-scale*.05,y-scale*.2,scale*.1,scale*.4)}
  const units=state?alive(state):[],occupied=new Set(units.map(u=>u.x+","+u.y));for(const u of state?[...terrain(state),...units]:[]){const d=displayPosition(u),[x,y]=pos(d.x,d.y),art=groundedArt(sprite(u),u,contrast,terrain(state).includes(u)&&occupied.has(u.x+","+u.y));ctx.drawImage(art,x-scale,y-scale*64/48,scale*2,scale*112/48)}
- for(const d of deaths.values()){const [x,y]=pos(d.unit.x,d.unit.y),size=scale*creatureScale(d.unit)*1.5;paintOwnership(ctx,d.unit.owner,x,y,scale,{contrast,alpha:Math.max(0,1-(performance.now()-d.start)/560)});ctx.drawImage(deathArt(d),x-size/2,y-size*.8125+scale*.49,size,size)}
+ for(const d of deaths.values()){const [x,y]=pos(d.unit.x,d.unit.y),size=scale*creatureScale(d.unit)*1.5;paintOwnership(ctx,d.unit.owner,x,y,scale,{contrast,alpha:Math.max(0,1-(performance.now()-d.start)/timing.death)});ctx.drawImage(deathArt(d),x-size/2,y-size*.8125+scale*.49,size,size)}
 }
 // Original engraved wood-and-brass surround, shared by both renderers.
 // Only the gutters are painted; the board and input projection stay untouched.
@@ -151,7 +160,7 @@ function meshBox(w,h,d,color,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),
 function fit(){if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);Object.assign(camera,cameraBounds(boardLayout(w,h)));camera.updateProjectionMatrix()}
 function disposeActors(){for(const o of actors.children){o.material?.map?.dispose();o.material?.dispose();o.geometry?.dispose()}actors.clear()}
 function draw3d(){if(!renderer)return;const contrast=document.querySelector("#game").classList.contains("contrast");renderer.setClearColor(contrast?0x000000:0xd2b77f,1);disposeActors();const units=state?alive(state):[],occupied=new Set(units.map(u=>u.x+","+u.y));if(state)for(const u of [...terrain(state),...units]){const art=groundedArt(sprite(u),u,contrast,terrain(state).includes(u)&&occupied.has(u.x+","+u.y)),tex=new T.CanvasTexture(art);tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false}));const d=displayPosition(u);sp.position.set(d.x-(W-1)/2,.7,d.y-(H-1)/2-1/6);sp.scale.set(2,112/48,1);sp.renderOrder=terrain(state).includes(u)?1:2;actors.add(sp);}
- for(const d of deaths.values()){const base=document.createElement("canvas");base.width=96;base.height=112;paintOwnership(base.getContext("2d"),d.unit.owner,48,64,48,{contrast,alpha:Math.max(0,1-(performance.now()-d.start)/560)});const bt=new T.CanvasTexture(base);const bs=new T.Sprite(new T.SpriteMaterial({map:bt,transparent:true,depthWrite:false}));bs.position.set(d.unit.x-(W-1)/2,.69,d.unit.y-(H-1)/2-1/6);bs.scale.set(2,112/48,1);bs.renderOrder=1;actors.add(bs);const tex=new T.CanvasTexture(deathArt(d));tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));const size=creatureScale(d.unit)*1.5;sp.position.set(d.unit.x-(W-1)/2,.72,d.unit.y-(H-1)/2);sp.scale.set(size,size,1);sp.renderOrder=3;actors.add(sp)}
+ for(const d of deaths.values()){const base=document.createElement("canvas");base.width=96;base.height=112;paintOwnership(base.getContext("2d"),d.unit.owner,48,64,48,{contrast,alpha:Math.max(0,1-(performance.now()-d.start)/timing.death)});const bt=new T.CanvasTexture(base);const bs=new T.Sprite(new T.SpriteMaterial({map:bt,transparent:true,depthWrite:false}));bs.position.set(d.unit.x-(W-1)/2,.69,d.unit.y-(H-1)/2-1/6);bs.scale.set(2,112/48,1);bs.renderOrder=1;actors.add(bs);const tex=new T.CanvasTexture(deathArt(d));tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));const size=creatureScale(d.unit)*1.5;sp.position.set(d.unit.x-(W-1)/2,.72,d.unit.y-(H-1)/2);sp.scale.set(size,size,1);sp.renderOrder=3;actors.add(sp)}
  if(state)for(const corpse of exposedCorpses(state)){const m=new T.Mesh(new T.BoxGeometry(.56,.10,.22),new T.MeshBasicMaterial({color:0xc6bda2}));m.position.set(corpse.x-(W-1)/2,.13,corpse.y-(H-1)/2);actors.add(m)}
  for(const p of targets){const m=new T.Mesh(new T.PlaneGeometry(.83,.83),new T.MeshBasicMaterial({color:0xdfce70,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(p.x-(W-1)/2,.11,p.y-(H-1)/2);actors.add(m)}
  if(focus){const isRow=Number.isInteger(focus.row),w=isRow?W-.08:.94,y=isRow?focus.row:focus.y,x=isRow?(W-1)/2:focus.x;const m=new T.Mesh(new T.BoxGeometry(w,.12,.94),new T.MeshBasicMaterial({color:0xffed65,wireframe:true}));m.position.set(x-(W-1)/2,.18,y-(H-1)/2);actors.add(m);
@@ -165,13 +174,17 @@ function updateCue(){
  if(key!==lastCue){lastCue=key;attackCue=null;spellCue=null;const name=g.dataset.spellEffect;const attackKind=g.dataset.attackKind;if(kind==="combat"&&attackKind&&!matchMedia("(prefers-reduced-motion: reduce)").matches){let origin;try{origin=JSON.parse(g.dataset.effectOrigin)}catch{}if(origin&&Number.isInteger(origin.x)&&Number.isInteger(origin.y)){attackCue={kind:attackKind,origin,target:{x:focus.x,y:focus.y},start:performance.now()};if(!frame)frame=requestAnimationFrame(animateFrame)}}if(name&&!matchMedia("(prefers-reduced-motion: reduce)").matches){let origin=focus;try{origin=JSON.parse(g.dataset.effectOrigin)||focus}catch{}spellCue={name,origin:{x:origin.x,y:origin.y},target:{x:focus.x,y:focus.y},start:performance.now()};if(!frame)frame=requestAnimationFrame(animateFrame)}el.getAnimations().forEach(a=>a.cancel());if(!matchMedia("(prefers-reduced-motion: reduce)").matches)el.animate([{transform:"scale(.65)",opacity:.6},{transform:"scale(1.18)",opacity:.9},{transform:"scale(1)",opacity:.85}],{duration:480,easing:"ease-out"})}
 }
 function paintFrame(){updateCue();draw2d();draw3d();drawOverlay();if(spellCue){const ctx=overlay.getContext("2d"),layout=boardLayout(overlay.clientWidth,overlay.clientHeight);paintSpell(ctx,spellCue.name,layout.pos(spellCue.origin.x,spellCue.origin.y),layout.pos(spellCue.target.x,spellCue.target.y),(performance.now()-spellCue.start)/620,layout.scale)}if(attackCue){const ctx=overlay.getContext("2d"),l=boardLayout(overlay.clientWidth,overlay.clientHeight);paintAttack(ctx,attackCue.kind,l.pos(attackCue.origin.x,attackCue.origin.y),l.pos(attackCue.target.x,attackCue.target.y),(performance.now()-attackCue.start)/700,l.scale)}}
-function animateFrame(){frame=0;if(attackCue&&performance.now()-attackCue.start>=700)attackCue=null;if(spellCue&&performance.now()-spellCue.start>=620)spellCue=null;for(const [id,m] of motion){if(performance.now()-m.start>=240)motion.delete(id)}for(const [id,d] of deaths)if(performance.now()-d.start>=560)deaths.delete(id);paintFrame();if((motion.size||deaths.size||spellCue||attackCue)&&!frame)frame=requestAnimationFrame(animateFrame)}
+function animateFrame(){frame=0;for(const [key,start] of arrivals)if(performance.now()-start>=timing.spread)arrivals.delete(key);if(attackCue&&performance.now()-attackCue.start>=700)attackCue=null;if(spellCue&&performance.now()-spellCue.start>=620)spellCue=null;for(const [id,m] of motion){if(performance.now()-m.start>=timing.move)motion.delete(id)}for(const [id,d] of deaths)if(performance.now()-d.start>=timing.death)deaths.delete(id);paintFrame();if((motion.size||deaths.size||arrivals.size||spellCue||attackCue)&&!frame)frame=requestAnimationFrame(animateFrame)}
+let previousArtKeys=new Set();
 export function render(s,p,cells=[]){
+ const keys=new Set(s?[...alive(s),...terrain(s)].map(u=>u.name+":"+u.x+","+u.y+":"+u.owner):[]);
+ if(state!==s||matchMedia("(prefers-reduced-motion: reduce)").matches)arrivals.clear();else if(document.querySelector("#game")?.dataset.effect==="magic"){for(const k of keys)if(!previousArtKeys.has(k))arrivals.set(k,performance.now())}
+ previousArtKeys=keys;
  const units=s?alive(s):[],next=new Map(units.map(u=>[u.id,{...u,equipment:{...u.equipment}}])),kind=document.querySelector("#game")?.dataset.effect;
  if(state===s&&["move","combat"].includes(kind)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){for(const [id,pt] of next){const old=lastPositions.get(id);if(old&&(old.x!==pt.x||old.y!==pt.y))motion.set(id,{...old,start:performance.now()})}}
  else if(state!==s||!kind)motion.clear();
  if(state!==s||matchMedia('(prefers-reduced-motion: reduce)').matches)deaths.clear();else if(state===s){for(const [id,old] of lastPositions)if(!next.has(id)&&s.units.some(u=>u.id===id&&u.dead))deaths.set(id,{unit:old,image:sprite(old),start:performance.now()});for(const id of next.keys())deaths.delete(id)}
- if(state!==s)facing.clear();lastPositions=next;state=s;focus=p||null;targets=cells;paintFrame();if((motion.size||deaths.size)&&!frame)frame=requestAnimationFrame(animateFrame)
+ if(state!==s)facing.clear();lastPositions=next;state=s;focus=p||null;targets=cells;paintFrame();if((motion.size||deaths.size||arrivals.size)&&!frame)frame=requestAnimationFrame(animateFrame)
 }
 export function setBoardTap(fn){tap=fn}
 document.querySelector("#arena").addEventListener("click",e=>{if(!tap||!targets.length)return;const b=canvas.getBoundingClientRect(),p=squareFromPoint(boardLayout(b.width,b.height),e.clientX-b.left,e.clientY-b.top);if(p)tap(p)});
