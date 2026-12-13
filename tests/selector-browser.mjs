@@ -43,6 +43,15 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await click("attack");await chooseSquare();await click("yes");await check(page,"#title","Tutorial 5/5");await click("done");
  assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),original,"Tutorial must preserve saved battle");
  }
+ if(width===1440){
+ const all=await page.evaluate(async()=>{const {categories,categorySpells,libraryPages}=await import("/spell-library.mjs");const {spells}=await import("/spell-data.mjs");return {listed:categories.flatMap(categorySpells).map(p=>p.name),expected:Object.values(spells).filter(p=>p.implemented).map(p=>p.name),complete:Object.values(spells).filter(p=>p.implemented).every(p=>libraryPages(p.name).every(s=>s.length>0))}});
+ assert.deepEqual(all.listed.sort(),all.expected.sort());assert.ok(all.complete);
+ await page.locator('[data-id="library"]').click();await check(page,"#title","Spell Library");
+ await page.locator('[data-id="category-0"]').click();await page.locator('[data-id="library-Bat"]').click();await check(page,"#message","80%");
+ assert.equal(await page.locator("#wizard-portrait").isVisible(),true);
+ await page.locator('[data-id="next"]').click();await check(page,"#message","Combat 1");
+ await page.locator('[data-id="back"]').click();await page.locator('[data-id="back"]').click();await page.locator('[data-id="back"]').click();
+ }
  assert.equal(await page.locator("#caption").isVisible(),false,"No decorative location label on the battlefield");
  const spellStyles=await page.evaluate(async()=>{const {spellStyle,paintSpell}=await import("/spell-effects.mjs");return ["Magic Bolt","Lightning","Dark Power","Justice","Magic Fire","Disbelieve","Raise Dead"].map(n=>{const c=document.createElement("canvas");c.width=c.height=100;paintSpell(c.getContext("2d"),n,[15,15],[75,75],.4,30);return {kind:spellStyle(n).kind,signature:c.toDataURL()}})});assert.equal(new Set(spellStyles.map(s=>s.kind)).size,7);assert.equal(new Set(spellStyles.map(s=>s.signature)).size,7);
  const deathPoses=await page.evaluate(async()=>{const {deathPose}=await import("/scene.mjs");return [deathPose(0),deathPose(1),deathPose(.5,true),deathPose(2)]});
@@ -82,7 +91,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  const portrait=await page.evaluate(async()=>{const xml=new DOMParser().parseFromString(await (await fetch("/merlin-panel.svg")).text(),"image/svg+xml");const href=xml.querySelector("image").getAttribute("xlink:href");const im=new Image();im.src=href;await im.decode();return [im.naturalWidth,im.naturalHeight]});
  assert.deepEqual(portrait,[128,273]);
  const menu=await page.evaluate(()=>{const q=document.querySelector("#command").getBoundingClientRect(),a=document.querySelector("#arena").getBoundingClientRect(),h=document.querySelector("header").getBoundingClientRect(),buttons=[...document.querySelectorAll("#choices button")];return {count:buttons.length,icons:document.querySelectorAll(".menu-icon[aria-hidden='true']").length,clipped:buttons.some(b=>{const r=b.getBoundingClientRect();return r.bottom>q.bottom+1||r.right>q.right+1||r.top<q.top-1}),art:getComputedStyle(document.querySelector("#illustration")).display,area:a.width*a.height,header:h.bottom,overflow:document.documentElement.scrollHeight>innerHeight+1||document.documentElement.scrollWidth>innerWidth+1}});
- assert.equal(menu.count,5);assert.equal(menu.icons,5);assert.equal(menu.clipped,false,JSON.stringify(menu));assert.equal(menu.overflow,false,JSON.stringify(menu));
+ assert.equal(menu.count,6);assert.equal(menu.icons,6);assert.equal(menu.clipped,false,JSON.stringify(menu));assert.equal(menu.overflow,false,JSON.stringify(menu));
  const illustrated=(width>=1200&&height>=680)||(width>=1000&&height>=460&&width/height>=1.5);
  assert.equal(menu.art!=="none",illustrated,JSON.stringify({width,height,menu}));
  if(illustrated){const layout=await page.evaluate(async()=>{const img=document.querySelector("#illustration img");await img.decode();const a=document.querySelector("#illustration").getBoundingClientRect(),b=document.querySelector("#arena").getBoundingClientRect(),c=document.querySelector("#command").getBoundingClientRect(),f=document.querySelector("#landscape-frieze").getBoundingClientRect();return {artWidth:a.width,artHeight:a.height,ordered:a.right<=b.left&&b.right<=c.left,footer:f.height,decoded:img.naturalWidth>0,boardWidth:b.width,commandWidth:c.width}});assert.ok(layout.artWidth>=128&&layout.artHeight>=180&&layout.ordered&&layout.footer>=18&&layout.decoded&&layout.boardWidth>layout.commandWidth,JSON.stringify(layout));}
