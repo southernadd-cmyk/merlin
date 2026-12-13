@@ -193,3 +193,18 @@ Bear: https://github.com/tchx84/FreedomValley/blob/main/assets/images/LPC%20bear
 Lion: https://github.com/tchx84/FreedomValley/blob/main/assets/images/LPC%20bears%20deer%20lions%20and%20more/individual%20creature%20spritesheets/lion.png (blob d0472b07e76e995f691124d19c4941cfbed94bc5)
 Giant Rat: https://github.com/tchx84/FreedomValley/blob/main/assets/images/LPC%20bears%20deer%20lions%20and%20more/individual%20creature%20spritesheets/giant%20rat%20(Sevarihk).png (blob c448a74ac764ee219f5cdf10c8e1bf41cfcbb2d3)
 Modifications: select one side-facing frame per animal, remove magenta key pixels, trim transparent margins, and fit to a 32x32 cell using nearest-neighbour sampling. Source sheets embedded in lpc-animals.mjs; adapted sprites retain selected attribution licenses. Game code separate.
+
+## MB05c — Goblin, Orc, Centaur, Unicorn
+
+Source collection: https://github.com/AntumDeluge/game-resources (Jordan Irwin / AntumDeluge).
+Goblin: Stephen Challener (Redshrike), adapted by Jordan Irwin (AntumDeluge). CC BY 3.0 selected. Original art https://opengameart.org/node/5215 and https://opengameart.org/node/6262. Source credits: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/goblin/sources.md
+Orc: Tuomo Untinen (Reemax), adapted by Jordan Irwin (AntumDeluge); source collection also credits Angry Amish for CC0 skull. CC BY 3.0 selected. Original https://opengameart.org/node/24876 ; adapted https://opengameart.org/node/77703 .
+Centaur: Jordan Irwin (AntumDeluge), based on LPC Horses by bluecarrot16 (CC BY 3.0), https://opengameart.org/node/69398 , and 24x32 bases by Svetlana Kushnariova (Cabbit, CC0), https://opengameart.org/node/24944 . Adapted source https://opengameart.org/node/79289 ; CC BY-SA 3.0 selected as listed in source collection README.
+Unicorn: Jordan Irwin (AntumDeluge), based on LPC Horses by bluecarrot16; source collection also credits lemmling's CC0 wings for horse variants. Adapted source https://opengameart.org/node/77472 ; CC BY-SA 3.0 selected as listed in source collection README.
+License texts: https://creativecommons.org/licenses/by/3.0/ and https://creativecommons.org/licenses/by-sa/3.0/ .
+Exact source paths and blob identifiers:
+Goblin: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/goblin/PNG/24x32/goblin-short.png (blob c43bf8e735e6800469a1c2060a32ebedc2b5b640)
+Orc: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/orc/PNG/48x64/orc-green-SWEN.png (blob b9845b34e594b512d355f21be8366129ec5adf18)
+Centaur: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creature/centaur/PNG/64x85/centaur-m-brown-hornless.png (blob de603e95d9e16b00053f2817de638a2024d875a6)
+Unicorn: https://github.com/AntumDeluge/game-resources/blob/master/sprite/animal/horse/PNG/64x85/unicorn.png (blob a17975a7cb8d54abd586f74bbefe713455527d11)
+Modifications: extract complete standing/side-facing frames, remove flat keyed backdrop if present, trim and fit to a 32x32 cell with nearest-neighbour scaling. Embedded original PNG sheets retained in fantasy-creatures.mjs; adapted sprites retain selected licenses. Game code separate. Goblin and Orc are compatible fantasy pixel art, not claimed to be original LPC assets.
