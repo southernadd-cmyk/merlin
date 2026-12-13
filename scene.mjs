@@ -33,10 +33,10 @@ function drawOverlay(){
  const w=overlay.clientWidth,h=overlay.clientHeight;if(!w||!h)return;if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}
  const ctx=overlay.getContext("2d"),layout=boardLayout(w,h),{x0,y0,scale,pos}=layout;ctx.clearRect(0,0,w,h);
  const contrast=document.querySelector("#game").classList.contains("contrast");
- if(!contrast){for(const item of decorationSlots(layout))lpc.draw(ctx,item.index,item.x,item.y,item.size);const boar=boarSlot(layout);if(boar)mounts.draw(ctx,3,boar.x,boar.y,boar.size,boar.size)}
+ if(!contrast&&getComputedStyle(document.querySelector("#illustration")).display==="none"){for(const item of decorationSlots(layout))lpc.draw(ctx,item.index,item.x,item.y,item.size);const boar=boarSlot(layout);if(boar)mounts.draw(ctx,3,boar.x,boar.y,boar.size,boar.size)}
  // Fine, restrained field-print texture: never paint over an occupied cell.
  if(!contrast){const occupied=new Set(state?[...alive(state),...terrain(state),...exposedCorpses(state)].map(p=>p.x+","+p.y):[]);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(occupied.has(x+","+y))continue;for(let i=0;i<9;i++){const px=((x*41+y*29+i*31)%89+5)/100,py=((x*17+y*43+i*19)%89+5)/100;ctx.fillStyle=i%3===0?"#c0b77b28":"#3d492626";ctx.fillRect(x0+(x+px)*scale,y0+(y+py)*scale,Math.max(1,scale*.055),Math.max(1,scale*.035))}}}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(occupied.has(x+","+y))continue;for(let i=0;i<28;i++){const px=((x*41+y*29+i*31)%89+5)/100,py=((x*17+y*43+i*19)%89+5)/100;ctx.fillStyle=i%3===0?"#c7b96e3d":"#34402232";ctx.fillRect(x0+(x+px)*scale,y0+(y+py)*scale,Math.max(1,scale*.065),Math.max(1,scale*.038))}}}
  ctx.strokeStyle=contrast?"#fff":"#24291b";ctx.lineWidth=1.2;
  for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x0+x*scale,y0);ctx.lineTo(x0+x*scale,y0+H*scale);ctx.stroke()}
  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(x0,y0+y*scale);ctx.lineTo(x0+W*scale,y0+y*scale);ctx.stroke()}
@@ -48,7 +48,7 @@ function drawOverlay(){
  if(Number.isFinite(x)&&Number.isFinite(y)){ctx.fillStyle="#ffe98c24";ctx.fillRect(x,y,ww,scale);ctx.strokeStyle="#fff4a5";ctx.lineWidth=Math.max(2,Math.min(4,scale*.12));ctx.strokeRect(x+2,y+2,Math.max(0,ww-4),Math.max(0,scale-4))}}
  for(const u of state?alive(state):[]){const d=displayPosition(u),[x,y]=pos(d.x,d.y),size=Math.max(9,Math.min(21,scale*.37));ctx.fillStyle="#211a13";ctx.fillRect(x+scale*.45-size,y+scale*.45-size,size,size);ctx.strokeStyle=contrast?"#fff":"#e9c66f";ctx.lineWidth=1;ctx.strokeRect(x+scale*.45-size,y+scale*.45-size,size,size);ctx.font="bold "+Math.max(8,Math.floor(size*.78))+"px Arial";ctx.fillStyle="#fff";ctx.fillText(String(u.owner+1),x+scale*.45-size/2,y+scale*.45-size/2)}
 }
-function meshBox(w,h,d,color,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:1}));m.position.set(x,y,z);scene.add(m);return m}
+function meshBox(w,h,d,color,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
 function fit(){if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);Object.assign(camera,cameraBounds(boardLayout(w,h)));camera.updateProjectionMatrix()}
 function disposeActors(){for(const o of actors.children){o.material?.map?.dispose();o.material?.dispose();o.geometry?.dispose()}actors.clear()}
 function draw3d(){if(!renderer)return;renderer.setClearColor(document.querySelector("#game").classList.contains("contrast")?0x000000:0xe7cc98,1);disposeActors();if(state)for(const u of [...terrain(state),...alive(state)]){const tex=new T.CanvasTexture(sprite(u));tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:true}));const d=displayPosition(u);sp.position.set(d.x-(W-1)/2,.7,d.y-(H-1)/2);sp.scale.set(.88,.88,1);actors.add(sp);}
@@ -76,7 +76,7 @@ export function setBoardTap(fn){tap=fn}
 document.querySelector("#arena").addEventListener("click",e=>{if(!tap||!targets.length)return;const b=canvas.getBoundingClientRect(),p=squareFromPoint(boardLayout(b.width,b.height),e.clientX-b.left,e.clientY-b.top);if(p)tap(p)});
 new ResizeObserver(()=>{paintFrame()}).observe(document.querySelector("#arena"));
 (async()=>{try{T=await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");renderer=new T.WebGLRenderer({alpha:true,antialias:false});renderer.setPixelRatio(1);renderer.setClearColor(0xe7cc98,1);host.append(renderer.domElement);scene=new T.Scene();camera=new T.OrthographicCamera(-15,15,10,-10,.1,100);camera.position.set(0,25,0);camera.up.set(0,0,-1);camera.lookAt(0,0,0);scene.add(new T.HemisphereLight(0xffe9cb,0x596047,1.3));const sun=new T.DirectionalLight(0xffe8c4,1.05);sun.position.set(-6,12,5);scene.add(sun);
- meshBox(W,.5,H,0x4c5336,0,-.42,0);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=(x*37+y*17)%5;meshBox(.97,.18,.97,[0x5d6941,0x687147,0x59643e,0x70774a,0x626a40][v],x-(W-1)/2,-.02,y-(H-1)/2)}
+ meshBox(W,.5,H,0x4c5336,0,-.42,0);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=(x*37+y*17)%5;meshBox(.97,.18,.97,[0x68734b,0x72794d,0x667149,0x7a7f53,0x6d744b][v],x-(W-1)/2,-.02,y-(H-1)/2)}
  // Keep decorative objects on the peripheral overlay, never in coordinate gutters.
  actors=new T.Group();scene.add(actors);draw3d();canvas.style.visibility="hidden";drawOverlay();updateCue();
  }catch(e){renderer=null;host.replaceChildren();canvas.style.visibility="visible";draw2d();drawOverlay();console.warn("Three.js unavailable; using the playable fallback.",e)}})();
