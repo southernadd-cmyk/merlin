@@ -1,5 +1,6 @@
 export const W=15,H=10;
 export const startingWizardHP=level=>level<=2?3:level<=4?2:1;
+export const firstRoundProtection=s=>s.round===1&&s.level<7;
 export const wizardMaxHP=(u,s)=>u?.maxHP??startingWizardHP(s?.level??4);
 export const wizardHP=(u,s)=>u?.dead?0:Math.max(1,Math.min(wizardMaxHP(u,s),u?.hp??wizardMaxHP(u,s)));
 export const healthText=(u,s)=>wizardHP(u,s)+" of "+wizardMaxHP(u,s)+" health";
@@ -135,7 +136,7 @@ export function dismount(s,mid,t){const m=getUnit(s,mid),w=m&&riderOf(s,m);if(s.
  delete w.mountedOn;w.x=t.x;w.y=t.y;w.remaining=0;m.remaining=0;m.shot=true;say(s,w.name+" dismounts from "+m.name+".");return true;
 }
 
-export function kill(s,u){if(u.dead)return true;if(u.wizard){u.hp=Math.max(s.round===1?1:0,wizardHP(u,s)-1);if(u.hp>0){say(s,u.name+" survives the hit. "+healthText(u,s)+(s.round===1?". First-round protection is active.":"."));return false}}const w=riderOf(s,u);if(w){delete w.mountedOn;w.x=u.x;w.y=u.y;w.remaining=0;say(s,w.name+" survives the loss of "+u.name+".")}u.dead=true;releaseBlob(s,u);u.corpse=!u.wizard&&!u.illusion&&!u.undead&&!u.stationary;if(u.wizard){s.players[u.owner].alive=false;vanishCreations(s,u.owner);say(s,u.name+" falls. Their creations vanish.")}return true}
+export function kill(s,u){if(u.dead)return true;if(u.wizard){u.hp=Math.max(firstRoundProtection(s)?1:0,wizardHP(u,s)-1);if(u.hp>0){say(s,u.name+" survives the hit. "+healthText(u,s)+(firstRoundProtection(s)?". First-round protection is active.":"."));return false}}const w=riderOf(s,u);if(w){delete w.mountedOn;w.x=u.x;w.y=u.y;w.remaining=0;say(s,w.name+" survives the loss of "+u.name+".")}u.dead=true;releaseBlob(s,u);u.corpse=!u.wizard&&!u.illusion&&!u.undead&&!u.stationary;if(u.wizard){s.players[u.owner].alive=false;vanishCreations(s,u.owner);say(s,u.name+" falls. Their creations vanish.")}return true}
 export function terminal(s){if(s.phase==="over")return true;const living=s.players.filter(p=>p.alive);if(!s.players[0].alive||living.length===1){s.phase="over";s.winner=living.length===1?living[0].name:null;say(s,s.players[0].alive?"Merlin wins the battle!":"Merlin has fallen.");return true}return false}
 export function cast(s,owner,name,t,illusion=false){
  const p=spells[name],w=wizard(s,owner),hand=s.players[owner]?.hand;
