@@ -1,0 +1,177 @@
+{
+  "cell": 96,
+  "anchor": [
+    48,
+    90
+  ],
+  "directions": [
+    "front",
+    "right",
+    "back",
+    "left"
+  ],
+  "sprites": {
+    "Merlin": {
+      "atlas": "wizards.png",
+      "column": 0
+    },
+    "Morgan le Fay": {
+      "atlas": "wizards.png",
+      "column": 1
+    },
+    "Maugis": {
+      "atlas": "wizards.png",
+      "column": 2
+    },
+    "Medea": {
+      "atlas": "wizards.png",
+      "column": 3
+    },
+    "Nimue": {
+      "atlas": "wizards.png",
+      "column": 4
+    },
+    "Atlantes": {
+      "atlas": "wizards.png",
+      "column": 5
+    },
+    "Circe": {
+      "atlas": "wizards.png",
+      "column": 6
+    },
+    "Klingsor": {
+      "atlas": "wizards.png",
+      "column": 7
+    },
+    "Goblin": {
+      "atlas": "humanoids.png",
+      "column": 0
+    },
+    "Orc": {
+      "atlas": "humanoids.png",
+      "column": 1
+    },
+    "Elf": {
+      "atlas": "humanoids.png",
+      "column": 2
+    },
+    "Faun": {
+      "atlas": "humanoids.png",
+      "column": 3
+    },
+    "Ogre": {
+      "atlas": "humanoids.png",
+      "column": 4
+    },
+    "Giant": {
+      "atlas": "humanoids.png",
+      "column": 5
+    },
+    "King Cobra": {
+      "atlas": "animals.png",
+      "column": 0
+    },
+    "Dire Wolf": {
+      "atlas": "animals.png",
+      "column": 1
+    },
+    "Crocodile": {
+      "atlas": "animals.png",
+      "column": 2
+    },
+    "Bear": {
+      "atlas": "animals.png",
+      "column": 3
+    },
+    "Gorilla": {
+      "atlas": "animals.png",
+      "column": 4
+    },
+    "Lion": {
+      "atlas": "animals.png",
+      "column": 5
+    },
+    "Giant Rat": {
+      "atlas": "animals.png",
+      "column": 6
+    },
+    "Horse": {
+      "atlas": "mounts.png",
+      "column": 0
+    },
+    "Unicorn": {
+      "atlas": "mounts.png",
+      "column": 1
+    },
+    "Centaur": {
+      "atlas": "mounts.png",
+      "column": 2
+    },
+    "Pegasus": {
+      "atlas": "mounts.png",
+      "column": 3
+    },
+    "Gryphon": {
+      "atlas": "flying.png",
+      "column": 0
+    },
+    "Manticore": {
+      "atlas": "flying.png",
+      "column": 1
+    },
+    "Eagle": {
+      "atlas": "flying.png",
+      "column": 2
+    },
+    "Bat": {
+      "atlas": "flying.png",
+      "column": 3
+    },
+    "Harpy": {
+      "atlas": "flying.png",
+      "column": 4
+    },
+    "Hydra": {
+      "atlas": "dragons.png",
+      "column": 0
+    },
+    "Green Dragon": {
+      "atlas": "dragons.png",
+      "column": 1
+    },
+    "Red Dragon": {
+      "atlas": "dragons.png",
+      "column": 2
+    },
+    "Golden Dragon": {
+      "atlas": "dragons.png",
+      "column": 3
+    },
+    "Vampire": {
+      "atlas": "undead.png",
+      "column": 0
+    },
+    "Ghost": {
+      "atlas": "undead.png",
+      "column": 1
+    },
+    "Spectre": {
+      "atlas": "undead.png",
+      "column": 2
+    },
+    "Wraith": {
+      "atlas": "undead.png",
+      "column": 3
+    },
+    "Skeleton": {
+      "atlas": "undead.png",
+      "column": 4
+    },
+    "Zombie": {
+      "atlas": "undead.png",
+      "column": 5
+    }
+  },
+  "version": 2,
+  "extraction": "Connected-component extraction from original alpha masks; shared per-character scale; 96px cells, ground anchor 48,90."
+}
