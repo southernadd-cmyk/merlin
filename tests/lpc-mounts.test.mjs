@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {horseFrame,boarSlot} from "../lpc-mounts.mjs";import {boardLayout} from "../board-view.mjs";
+test("horse animates only during movement and returns to standing",()=>{assert.deepEqual([null,-1,0,119,120,239,240,500].map(horseFrame),[0,0,1,1,2,2,0,0])});
+test("boar is peripheral, never a playable piece or clipped",()=>{for(const [w,h] of [[1200,700],[390,844],[806,360],[1600,500]]){const l=boardLayout(w,h),b=boarSlot(l);if(b){assert.ok(b.x>=l.x0+15*l.scale);assert.ok(b.x+b.size<=w);assert.ok(b.y>=l.y0&&b.y+b.size<=l.y0+10*l.scale)}}});
