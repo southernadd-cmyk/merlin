@@ -37,7 +37,7 @@ function title(){draw("The ancient clearing","You are Merlin. Defeat every rival
 function libraryHome(){draw("Spell Library","Browse all spells. Casting chances are base values; alignment and wizard ability may improve them.",[...categories.map((c,i)=>choice("category-"+i,c.name,()=>libraryCategory(i))),choice("back","Main Menu",title)])}
 function libraryCategory(i,page=0){
  const c=categories[i],entries=categorySpells(c);
- list(c.name,"Choose a spell to read its details.",entries.map(p=>choice("library-"+p.name,p.name,()=>libraryDetail(i,p.name,0,page))),libraryHome,page)
+ const pages=Math.ceil(entries.length/3);draw(c.name+" "+(page+1)+"/"+pages,"Choose a spell to read its details.",[...entries.slice(page*3,page*3+3).map(p=>choice("library-"+p.name,p.name,()=>libraryDetail(i,p.name,0,page))),...(pages>1?[choice("page","Next page",()=>libraryCategory(i,(page+1)%pages))]:[]),choice("back","Back",libraryHome)])
 }
 function libraryDetail(i,name,part=0,listPage=0){
  const pages=libraryPages(name);
