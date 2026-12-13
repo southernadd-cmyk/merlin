@@ -195,10 +195,10 @@ function terrainScore(s,owner,name,t){const w=wizard(s,owner),enemies=hostile(s,
  return 5-e*.65-d*.08;
 }
 function alignmentScore(s,owner,t){const u=at(s,t);if(!u)return 0;const v=riderOf(s,u)||u;const value=v.wizard?alive(s).filter(a=>a.owner===v.owner&&!a.wizard).reduce((sum,a)=>sum+unitValue(a)*.65,0)+terrain(s).filter(a=>a.owner===v.owner).length:unitValue(v);return resistanceChance(v)/100*value}
-function bestTarget(s,targets,score){const {noise}=aiProfile(s.level);return targets.map(t=>({t,score:score(t)+random(s)*noise})).sort((a,b)=>b.score-a.score)[0]?.t}
+function bestTarget(s,targets,score,owner){const {noise}=aiProfile(s.players[owner]?.aiLevel??s.level);return targets.map(t=>({t,score:score(t)+random(s)*noise})).sort((a,b)=>b.score-a.score)[0]?.t}
 export function chooseAICast(s,owner){
  const w=wizard(s,owner);if(!w||s.phase==="over")return;
- const {skill,noise}=aiProfile(s.level),enemies=hostile(s,owner),army=alive(s).filter(v=>v.owner===owner&&!v.wizard&&!v.hazard),risk=danger(s,w,w);
+ const {skill,noise}=aiProfile(s.players[owner]?.aiLevel??s.level),enemies=hostile(s,owner),army=alive(s).filter(v=>v.owner===owner&&!v.wizard&&!v.hazard),risk=danger(s,w,w);
  const opts=[];for(const name of new Set(["Disbelieve",...s.players[owner].hand])){const p=spells[name];for(const t of castTargets(s,owner,name)){
  const u=at(s,t),prob=chance(s,name,owner)/100;let value=0,illusion=false;
  if(p.kind==="summon"){
@@ -228,7 +228,7 @@ export function chooseAICast(s,owner){
  opts.sort((a,b)=>b.score-a.score);return opts[0]||null
 }
 export function chooseAIMove(s,u){
- const {skill,noise}=aiProfile(s.level),enemies=hostile(s,u.owner);if(!enemies.length)return null;
+ const {skill,noise}=aiProfile(s.players[u.owner]?.aiLevel??s.level),enemies=hostile(s,u.owner);if(!enemies.length)return null;
  const leader=u.wizard||riderOf(s,u),currentRisk=danger(s,u,u),currentNear=near(enemies,u);
  const score=t=>{const v=at(s,t);if(v)return hitProbability(u.attack,v.defence)*lethalValue(s,v)-(leader?skill*currentRisk*3:0);
  const z=terrainAt(s,t),risk=danger(s,u,t);
@@ -238,7 +238,7 @@ export function chooseAIMove(s,u){
  const candidates=legalMoves(s,u).map(t=>({t,score:score(t)+random(s)*noise*.35})).sort((a,b)=>b.score-a.score);
  const best=candidates[0];return best&&best.score>(leader?.25:0)?best.t:null
 }
-export function chooseAIShot(s,u){return bestTarget(s,shots(s,u),v=>hitProbability(u.ranged,v.defence)*lethalValue(s,v))}
+export function chooseAIShot(s,u){return bestTarget(s,shots(s,u),v=>hitProbability(u.ranged,v.defence)*lethalValue(s,v),u.owner)}
 
 function prepareMovement(s){
  if(s.phase==="over")return;for(const u of alive(s)){u.remaining=u.name==="Shadow Wood"?1:u.move;u.shot=false;u.engaged=undefined}s.phase="move";say(s,"Movement phase. Choose Merlin or a summoned creature.")
@@ -269,8 +269,8 @@ export function advanceRivals(s){
   const title=name+(q.kind==="cast"?" — casting":" — movement");
   if(q.stage==="intro"){q.stage=q.kind==="cast"?"spell":"units";q.units=null;q.index=0;return rivalEvent(s,title,w,()=>say(s,name+(q.kind==="cast"?" prepares a spell.":" commands their army.")))}
   if(q.kind==="cast"){
-   if(s.attackChain){const spell=s.attackChain.name,targets=alignmentTargets(s,owner);if(!targets.length){delete s.attackChain;continue}const t=bestTarget(s,targets,t=>alignmentScore(s,owner,t));return rivalEvent(s,title,t,()=>attackMore(s,t),name+" uses "+spell+" at "+cell(t)+".","magic",spell,w)}
-   if(s.placement){const spell=s.placement.name,targets=terrainTargets(s,owner,spell);if(!targets.length){finishPlacement(s);continue}const t=bestTarget(s,targets,t=>terrainScore(s,owner,spell,t));return rivalEvent(s,title,t,()=>placeMore(s,t),name+" places "+spell+" at "+cell(t)+".","magic",spell,w)}
+   if(s.attackChain){const spell=s.attackChain.name,targets=alignmentTargets(s,owner);if(!targets.length){delete s.attackChain;continue}const t=bestTarget(s,targets,t=>alignmentScore(s,owner,t),owner);return rivalEvent(s,title,t,()=>attackMore(s,t),name+" uses "+spell+" at "+cell(t)+".","magic",spell,w)}
+   if(s.placement){const spell=s.placement.name,targets=terrainTargets(s,owner,spell);if(!targets.length){finishPlacement(s);continue}const t=bestTarget(s,targets,t=>terrainScore(s,owner,spell,t),owner);return rivalEvent(s,title,t,()=>placeMore(s,t),name+" places "+spell+" at "+cell(t)+".","magic",spell,w)}
    if(q.stage==="spell"){q.stage="done";const o=chooseAICast(s,owner);if(!o)return rivalEvent(s,title,w,()=>say(s,name+" passes casting."));return rivalEvent(s,title,o.t,()=>cast(s,owner,o.name,o.t,o.illusion),name+" casts "+o.name+" at "+cell(o.t)+".","magic",o.name,w)}
    q.owner++;q.stage="intro";continue
   }
