@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {travelPose,arrivalPose,fallPose,timing} from "../animation-poses.mjs";
+test("movement starts and ends grounded; flying lifts during travel",()=>{assert.deepEqual(travelPose(0),{progress:0,lift:0,scale:1});assert.ok(Math.abs(travelPose(1).lift)<1e-8);assert.ok(travelPose(.5,true).lift>travelPose(.5).lift);assert.equal(travelPose(1).progress,1)});
+test("arrival and hazard growth are bounded",()=>{assert.equal(arrivalPose(0,true).opacity,0);assert.equal(arrivalPose(1,true).scale,1);assert.equal(arrivalPose(2).opacity,1)});
+test("death preserves final collapse and spirit distinction",()=>{assert.equal(fallPose(0).opacity,1);assert.equal(fallPose(1).angle,Math.PI/2);assert.equal(fallPose(1).opacity,0);assert.equal(fallPose(.5,true).angle,0);assert.ok(timing.death>timing.move)});
