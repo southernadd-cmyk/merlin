@@ -96,7 +96,7 @@ export function render(s,p,cells=[]){
  const units=s?alive(s):[],next=new Map(units.map(u=>[u.id,{...u,equipment:{...u.equipment}}])),kind=document.querySelector("#game")?.dataset.effect;
  if(state===s&&["move","combat"].includes(kind)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){for(const [id,pt] of next){const old=lastPositions.get(id);if(old&&(old.x!==pt.x||old.y!==pt.y))motion.set(id,{...old,start:performance.now()})}}
  else if(state!==s||!kind)motion.clear();
- if(state!==s||matchMedia('(prefers-reduced-motion: reduce)').matches)deaths.clear();else if(state===s){for(const [id,old] of lastPositions)if(!next.has(id)&&!s.units?.some?.(u=>u.id===id&&u.alive!==false&&!u.dead))deaths.set(id,{unit:old,image:sprite(old),start:performance.now()});for(const id of next.keys())deaths.delete(id)}
+ if(state!==s||matchMedia('(prefers-reduced-motion: reduce)').matches)deaths.clear();else if(state===s){for(const [id,old] of lastPositions)if(!next.has(id)&&s.units.some(u=>u.id===id&&u.dead))deaths.set(id,{unit:old,image:sprite(old),start:performance.now()});for(const id of next.keys())deaths.delete(id)}
  lastPositions=next;state=s;focus=p||null;targets=cells;paintFrame();if((motion.size||deaths.size)&&!frame)frame=requestAnimationFrame(animateFrame)
 }
 export function setBoardTap(fn){tap=fn}
