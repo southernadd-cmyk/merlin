@@ -1,5 +1,6 @@
 import {mkdir,copyFile,cp,readdir,rm} from "node:fs/promises";
 import {spriteMap} from "../approved-sprites.mjs";
+import {spellArtFiles} from "../approved-spells.mjs";
 const destination="_site";
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
@@ -7,5 +8,7 @@ for(const entry of await readdir("." ,{withFileTypes:true}))if(entry.isFile()&&(
 await cp("shared",destination+"/shared",{recursive:true});
 await cp("fonts",destination+"/fonts",{recursive:true});
 await copyFile("manifest.json",destination+"/manifest.json");
+await copyFile("spell-art-manifest.json",destination+"/spell-art-manifest.json");
+for(const file of spellArtFiles)await copyFile(file,destination+"/"+file);
 for(const file of new Set(Object.values(spriteMap).map(x=>x.atlas)))await copyFile(file,destination+"/"+file);
 await import("node:fs/promises").then(fs=>fs.writeFile(destination+"/.nojekyll",""));
