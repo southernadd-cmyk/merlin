@@ -44,3 +44,6 @@ button.scan.braked{outline-style:dotted}
 @media(max-height:560px){#command-kicker,#wizard-portrait{display:none}#phase-label{font-size:10px}#game #command{gap:3px}#message{line-height:1.15}}
 @media(max-width:460px){#phase-label{display:none}#game #command-kicker{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important}}
+
+/* Fixed overhead board: a shared label layer above both graphics backends. */
+#arena #board-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto;z-index:2}#magic-cue{z-index:3}#arena .arena-caption{z-index:4;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,1.3vw,16px);padding:4px 8px;bottom:5px;line-height:1.25}#arena #three canvas{width:100%;height:100%}
