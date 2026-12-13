@@ -103,15 +103,17 @@ function drawOverlay(){
  for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x0+x*scale,y0);ctx.lineTo(x0+x*scale,y0+H*scale);ctx.stroke()}
  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(x0,y0+y*scale);ctx.lineTo(x0+W*scale,y0+y*scale);ctx.stroke()}
  const {fontSize,columnY,rowX}=coordinateTrack(layout);
- ctx.save();ctx.font="900 "+fontSize+"px Arial Black, Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.save();ctx.font=(contrast?"700 ":"600 ")+fontSize+"px "+(contrast?"Arial, sans-serif":"Georgia, serif");ctx.textAlign="center";ctx.textBaseline="middle";
  const engrave=(label,x,y)=>{
   if(contrast){ctx.fillStyle="#fff";ctx.fillText(label,x,y);return}
-  // Incised lettering: highlight the lower lip, shade the upper edge,
-  // then fill the recessed face with muted warm brass for legibility.
-  ctx.lineJoin="round";ctx.lineWidth=Math.max(1.4,fontSize*.12);ctx.strokeStyle="#21160f";ctx.strokeText(label,x,y-.7);
-  ctx.fillStyle="#b28a54";ctx.fillText(label,x+.45,y+1.2);
-  ctx.fillStyle="#281a10";ctx.fillText(label,x,y-.65);
-  ctx.fillStyle="#d7b77d";ctx.fillText(label,x,y);
+  // Cut into the timber: dark recessed core, narrow illuminated lower
+  // edge and dark upper edge. No bright face, outer outline or drop shadow.
+  const depth=Math.max(.65,fontSize*.055);
+  ctx.fillStyle="#b99a70";ctx.fillText(label,x,y+depth);
+  ctx.fillStyle="#180f09";ctx.fillText(label,x,y-depth*.45);
+  const recess=ctx.createLinearGradient(0,y-fontSize*.48,0,y+fontSize*.48);
+  recess.addColorStop(0,"#170e08");recess.addColorStop(.55,"#261a10");recess.addColorStop(1,"#382719");
+  ctx.fillStyle=recess;ctx.fillText(label,x,y);
  };
  for(let x=0;x<W;x++)engrave(String.fromCharCode(65+x),pos(x,0)[0],columnY);
  for(let y=0;y<H;y++)engrave(String(y+1),rowX,pos(0,y)[1]);
