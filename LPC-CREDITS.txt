@@ -242,3 +242,6 @@ Same LPC Character Bases v3.1 source archive, authors and CC BY-SA 3.0 license a
 
 ## MB05h — Crocodile
 Crocodile by bleutailfly, originally created for Stendhal. Source and attribution: https://opengameart.org/content/crocodile-1 . License: OGA-BY 3.0 (https://opengameart.org/content/oga-by-30-faq). Original addition to Stendhal: https://github.com/arianne/stendhal/commit/241f1119ee8f66140cf026b0ee719a12aeecf348 . Source sheet: https://github.com/arianne/stendhal/blob/master/data/sprites/monsters/reptile/crocodile.png (blob e020a7963928ea4a897b39e68bc06d9e61e9b240). Modifications: select a side-facing 128x96 frame, trim transparent margins and fit within 32x32 using nearest-neighbour resampling. Original sheet embedded in lpc-animals.mjs. Adapted artwork retains OGA-BY 3.0 notices; game code remains separate.
+
+## MB05i — Gorilla
+Original Gorilla sprite sheet supplied and identified as his own work by Adam Clement. The three-quarter idle pose was extracted from the supplied sheet, white background removed and fitted into a transparent 32x32 PNG for the shared animal renderer. Embedded sprite in lpc-animals.mjs. No third-party Summer Engine artwork used. No new public artwork license asserted; original project artwork.
