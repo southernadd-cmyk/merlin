@@ -1,0 +1,128 @@
+{
+  "cell": 96,
+  "spells": {
+    "Magic Wood": {
+      "column": 0,
+      "row": 0
+    },
+    "Shadow Wood": {
+      "column": 1,
+      "row": 0
+    },
+    "Magic Castle": {
+      "column": 2,
+      "row": 0
+    },
+    "Dark Citadel": {
+      "column": 3,
+      "row": 0
+    },
+    "Wall": {
+      "column": 4,
+      "row": 0
+    },
+    "Gooey Blob": {
+      "column": 5,
+      "row": 0
+    },
+    "Magic Fire": {
+      "column": 6,
+      "row": 0
+    },
+    "Magic Shield": {
+      "column": 0,
+      "row": 1
+    },
+    "Magic Armour": {
+      "column": 1,
+      "row": 1
+    },
+    "Magic Sword": {
+      "column": 2,
+      "row": 1
+    },
+    "Magic Knife": {
+      "column": 3,
+      "row": 1
+    },
+    "Magic Bow": {
+      "column": 4,
+      "row": 1
+    },
+    "Magic Wings": {
+      "column": 5,
+      "row": 1
+    },
+    "Shadow Form": {
+      "column": 6,
+      "row": 1
+    },
+    "Magic Bolt": {
+      "column": 0,
+      "row": 2
+    },
+    "Lightning": {
+      "column": 1,
+      "row": 2
+    },
+    "Vengeance": {
+      "column": 2,
+      "row": 2
+    },
+    "Decree": {
+      "column": 3,
+      "row": 2
+    },
+    "Dark Power": {
+      "column": 4,
+      "row": 2
+    },
+    "Justice": {
+      "column": 5,
+      "row": 2
+    },
+    "Law-1": {
+      "column": 0,
+      "row": 3
+    },
+    "Law-2": {
+      "column": 1,
+      "row": 3
+    },
+    "Chaos-1": {
+      "column": 2,
+      "row": 3
+    },
+    "Chaos-2": {
+      "column": 3,
+      "row": 3
+    },
+    "Disbelieve": {
+      "column": 4,
+      "row": 3
+    },
+    "Subversion": {
+      "column": 5,
+      "row": 3
+    },
+    "Raise Dead": {
+      "column": 6,
+      "row": 3
+    },
+    "Turmoil": {
+      "column": 7,
+      "row": 3
+    }
+  },
+  "terrain": {
+    "Wall": "wall-autotiles.png",
+    "Magic Fire": "fire-autotiles.png",
+    "Gooey Blob": "blob-autotiles.png"
+  },
+  "maskBits": {
+    "north": 1,
+    "east": 2,
+    "south": 4,
+    "west": 8
+  }
+}
