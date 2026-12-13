@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/tournament.mjs 20
+      - run: node scripts/tournament.mjs 60
       - uses: actions/upload-artifact@v4
         with:
           name: ai-tournament
