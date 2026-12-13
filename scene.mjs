@@ -68,9 +68,25 @@ function draw2d(){
  const units=state?alive(state):[],occupied=new Set(units.map(u=>u.x+","+u.y));for(const u of state?[...terrain(state),...units]:[]){const d=displayPosition(u),[x,y]=pos(d.x,d.y),art=groundedArt(sprite(u),u,contrast,terrain(state).includes(u)&&occupied.has(u.x+","+u.y));ctx.drawImage(art,x-scale,y-scale*64/48,scale*2,scale*112/48)}
  for(const d of deaths.values()){const [x,y]=pos(d.unit.x,d.unit.y),size=scale*creatureScale(d.unit)*1.5;paintOwnership(ctx,d.unit.owner,x,y,scale,{contrast,alpha:Math.max(0,1-(performance.now()-d.start)/560)});ctx.drawImage(deathArt(d),x-size/2,y-size*.8125+scale*.49,size,size)}
 }
+// Original engraved wood-and-brass surround, shared by both renderers.
+// Only the gutters are painted; the board and input projection stay untouched.
+export function paintBoardSurround(ctx,layout,contrast=false){
+ if(contrast)return;
+ const {width:w,height:h,x0,y0,scale}=layout,bw=15*scale,bh=10*scale;
+ ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.rect(x0,y0,bw,bh);ctx.clip("evenodd");
+ const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,"#34271c");g.addColorStop(.48,"#4c3927");g.addColorStop(1,"#2c2119");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ // Fine uneven engraved grain; deterministic and low contrast.
+ for(let i=0;i<240;i++){const y=(i*73+17)%Math.max(1,h),x=(i*137+19)%Math.max(1,w);ctx.strokeStyle=i%3?"#d1a66b16":"#120c0960";ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(Math.min(w,x+18+i%91),y+((i%5)-2)*.45);ctx.stroke()}
+ ctx.strokeStyle="#ad8953";ctx.lineWidth=1;ctx.strokeRect(3.5,3.5,Math.max(0,w-7),Math.max(0,h-7));ctx.strokeStyle="#100d09";ctx.lineWidth=2;ctx.strokeRect(x0-2,y0-2,bw+4,bh+4);
+ ctx.strokeStyle="#c7a56a";ctx.lineWidth=1;ctx.strokeRect(x0-4.5,y0-4.5,bw+9,bh+9);
+ // Small corner rivets stay outside the board and coordinate tracks.
+ for(const [x,y] of [[8,8],[w-8,8],[8,h-8],[w-8,h-8]]){ctx.fillStyle="#c7a56a";ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill()}
+ ctx.restore();
+}
+
 function drawOverlay(){
  const w=overlay.clientWidth,h=overlay.clientHeight;if(!w||!h)return;if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}
- const ctx=overlay.getContext("2d"),layout=boardLayout(w,h),{x0,y0,scale,pos}=layout;ctx.clearRect(0,0,w,h);
+ const ctx=overlay.getContext("2d"),layout=boardLayout(w,h),{x0,y0,scale,pos}=layout;ctx.clearRect(0,0,w,h);paintBoardSurround(ctx,layout,document.querySelector("#game").classList.contains("contrast"));
  const contrast=document.querySelector("#game").classList.contains("contrast");
  if(!contrast&&getComputedStyle(document.querySelector("#illustration")).display==="none"){for(const item of decorationSlots(layout))lpc.draw(ctx,item.index,item.x,item.y,item.size);const boar=boarSlot(layout);if(boar)mounts.draw(ctx,3,boar.x,boar.y,boar.size,boar.size)}
  // Seeded print stipple and grass tufts. Art is deliberately flat, never
@@ -86,7 +102,7 @@ function drawOverlay(){
  ctx.strokeStyle=contrast?"#fff":"#24291b";ctx.lineWidth=1.2;
  for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x0+x*scale,y0);ctx.lineTo(x0+x*scale,y0+H*scale);ctx.stroke()}
  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(x0,y0+y*scale);ctx.lineTo(x0+W*scale,y0+y*scale);ctx.stroke()}
- ctx.font="bold "+Math.max(10,Math.min(22,Math.floor(scale*.46)))+"px Georgia, serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=contrast?"#fff":"#261b11";
+ ctx.font="900 "+Math.max(10,Math.min(23,Math.floor(scale*.46)))+"px Arial Black, Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=contrast?"#fff":"#f4dfaa";
  for(let x=0;x<W;x++)ctx.fillText(String.fromCharCode(65+x),pos(x,0)[0],y0-12);
  for(let y=0;y<H;y++)ctx.fillText(String(y+1),x0-12,pos(0,y)[1]);
  for(const p of targets){const x=x0+p.x*scale,y=y0+p.y*scale;ctx.strokeStyle="#e4cf7d";ctx.lineWidth=1.5;ctx.strokeRect(x+2,y+2,Math.max(0,scale-4),Math.max(0,scale-4));}

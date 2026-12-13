@@ -21,7 +21,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.evaluate(async()=>{for(const font of ['Uncial Antiqua','Castoro Titling']){const faces=await document.fonts.load('24px "'+font+'"');if(!faces.length||faces.some(f=>f.status!=="loaded"))throw Error("Missing local font "+font)};await document.fonts.ready});
  assert.equal(await page.locator(".brand h1").textContent(),"MERLIN");
  assert.equal(await page.locator("#summary").evaluate(e=>getComputedStyle(e).textAlign),"right");assert.equal(await page.locator("#phase-label").evaluate(e=>getComputedStyle(e).textAlign),"right");
- if(width>=1200&&height>=680){assert.equal(await page.locator(".brand h1").evaluate(e=>new DOMMatrix(getComputedStyle(e).transform).m42),33);assert.equal(await page.locator("header").evaluate(e=>getComputedStyle(e).overflow),"visible")}
+ if(width>=1200&&height>=680){const overhang=await page.evaluate(()=>document.querySelector(".brand h1").getBoundingClientRect().bottom-document.querySelector("header").getBoundingClientRect().bottom);assert.ok(overhang>=10&&overhang<=25,"Wordmark must visibly extend past header: "+overhang);assert.equal(await page.locator("header").evaluate(e=>getComputedStyle(e).overflow),"visible")}
  const ribbon=await page.evaluate(()=>({header:getComputedStyle(document.querySelector("header")).backgroundImage,brand:getComputedStyle(document.querySelector(".brand"),"::before").display,phase:getComputedStyle(document.querySelector("#phase-label")).backgroundImage}));assert.ok(ribbon.header.includes("linear-gradient")&&ribbon.brand==="none"&&ribbon.phase==="none",JSON.stringify(ribbon));
  assert.ok((await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).backgroundImage)).includes("masthead-gold.svg"));
  await page.evaluate(async()=>{const im=new Image();im.src="masthead-gold.svg";await im.decode();if(!im.naturalWidth)throw Error("Missing masthead texture")});
@@ -179,6 +179,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.getByRole("button",{name:"Back to square",exact:true}).click();
  await check(page,"#board-current","Column 3");
  assert.ok(await page.locator("#board-overlay").isVisible());
+ const surround=await page.evaluate(async()=>{const {paintBoardSurround}=await import("/scene.mjs"),{boardLayout}=await import("/board-view.mjs");const c=document.createElement("canvas");c.width=640;c.height=480;const ctx=c.getContext("2d"),l=boardLayout(640,480);paintBoardSurround(ctx,l);const [x,y]=l.pos(7,4);return {inside:ctx.getImageData(Math.floor(x),Math.floor(y),1,1).data[3],outside:ctx.getImageData(12,12,1,1).data[3]}});assert.equal(surround.inside,0,"Surround must not cover battlefield");assert.equal(surround.outside,255);
  await page.screenshot({path:"artifacts/selector-"+width+"x"+height+".png"});
  const dimensions=await page.evaluate(()=>{const a=document.querySelector("#arena").getBoundingClientRect(),c=document.querySelector("#command").getBoundingClientRect(),b=document.querySelector("#board-controls").getBoundingClientRect();return {aw:a.width,ah:a.height,cw:c.width,ch:c.height,controlsBottom:b.bottom,commandBottom:c.bottom,scrollW:document.documentElement.scrollWidth,scrollH:document.documentElement.scrollHeight}});
  assert.ok(dimensions.aw*dimensions.ah>dimensions.cw*dimensions.ch,JSON.stringify(dimensions));
