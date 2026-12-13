@@ -1,6 +1,7 @@
 import {wizardCanvas,approvedMount} from "./approved-equipment.mjs";
 import {loadApproved,paintApproved,directionFor} from "./approved-sprites.mjs";
 import {spells} from "./spell-data.mjs";
+import {loadSpellArt,paintSpellArt,paintTerrainArt} from "./approved-spells.mjs";
 import {paintSpell} from "./spell-effects.mjs";
 import {paintAttack} from "./attack-effects.mjs";
 import {composeMounted} from "./mounted-art.mjs";
@@ -34,7 +35,7 @@ const canvas=document.querySelector("#fallback"),host=document.querySelector("#t
 let targets=[],tap=null,project2d=null,lastCue="",spellCue=null,attackCue=null,lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 export function creatureScale(u){if(u.wizard)return .98;switch(u.name){case "Green Dragon":case "Red Dragon":case "Golden Dragon":return 1.55;case "Giant":case "Ogre":case "Hydra":return 1.25;default:return .98}}
 const facing=new Map();
-export const approvedArtReady=loadApproved(()=>paintFrame());
+export const approvedArtReady=Promise.all([loadApproved(),loadSpellArt()]).then(results=>{paintFrame();return results.every(Boolean)});
 export function sprite(u,explicitRider=null){
  const rider=explicitRider||(state&&riderOf(state,u)),m=motion.get(u.id);
  let dir=facing.get(u.id)||0;
@@ -43,7 +44,7 @@ export function sprite(u,explicitRider=null){
  if(u.id>=0)facing.set(u.id,dir);
  if(rider){const mounted=approvedMount(u,rider,dir);if(mounted)return mounted}
  else if(u.wizard){const wizard=wizardCanvas(u,dir);if(wizard)return wizard}
- else{const c=document.createElement("canvas");c.width=c.height=96;if(paintApproved(c.getContext("2d"),u.name,dir)){c.dataset.approved="true";return c}}
+ else{const c=document.createElement("canvas");c.width=c.height=96;if(paintApproved(c.getContext("2d"),u.name,dir)||paintSpellArt(c.getContext("2d"),u.name,0,0,96)){c.dataset.approved="true";return c}}
  return legacySprite(u,explicitRider);
 }
 function legacySprite(u,explicitRider=null){const c=document.createElement("canvas");c.width=32;c.height=32;const p=c.getContext("2d");p.imageSmoothingEnabled=false;const r=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
@@ -57,6 +58,7 @@ function legacySprite(u,explicitRider=null){const c=document.createElement("canv
 export function paintLibraryArt(canvas,name){
  const p=spells[name];if(!p)return;
  canvas.hidden=false;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,32,32);
+ if(paintSpellArt(ctx,name,0,0,32))return;
  if(["summon","hazard","structure"].includes(p.kind))ctx.drawImage(sprite({name,owner:0,id:-1}),0,0,32,32);
  else paintSpell(ctx,name,[3,4],[17,17],.45,24);
 }
@@ -69,7 +71,11 @@ function displayPosition(u){if(attackCue?.kind==="melee"&&attackCue.origin.id===
 export function groundedArt(art,unit,contrast=false,secondary=false,alpha=1){
  const c=document.createElement("canvas");c.width=96;c.height=112;const p=c.getContext("2d");p.imageSmoothingEnabled=false;
  paintOwnership(p,unit.owner,48,64,48,{contrast,secondary,alpha});
- if(state&&connectedKinds.has(unit.name))paintConnections(p,unit.name,connectionMask(unit,[...terrain(state),...alive(state)]),24,40,48);
+ if(connectedKinds.has(unit.name)){const mask=state?connectionMask(unit,[...terrain(state),...alive(state)]):0;
+ // Full-cell tiles meet at the grid boundaries; do not overlay the old central sprite.
+ if(paintTerrainArt(p,unit.name,mask,24,40,48))return c;
+ paintConnections(p,unit.name,mask,24,40,48);
+ }
  const approved=art.dataset.approved==="true";
  const size=48*creatureScale(unit)*(approved?(art.dataset.mounted==="true"?1.5:1):art.width/32);
  p.drawImage(art,48-size/2,approved?64+48*.37-size*(art.dataset.mounted==="true"?138/144:90/96):64-size+48*.37,size,size);
