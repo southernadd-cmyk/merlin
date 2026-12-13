@@ -1,3 +1,4 @@
+import {wizardCanvas,approvedMount} from "./approved-equipment.mjs";
 import {loadApproved,paintApproved,directionFor} from "./approved-sprites.mjs";
 import {spells} from "./spell-data.mjs";
 import {paintSpell} from "./spell-effects.mjs";
@@ -36,15 +37,13 @@ const facing=new Map();
 export const approvedArtReady=loadApproved(()=>paintFrame());
 export function sprite(u,explicitRider=null){
  const rider=explicitRider||(state&&riderOf(state,u)),m=motion.get(u.id);
- // Preserve legacy mounted and equipped wizard art until matching overlays exist.
- if(!rider&&!(u.wizard&&Object.values(u.equipment||{}).some(Boolean))){
- const c=document.createElement("canvas");c.width=c.height=96;
- const p=c.getContext("2d");let dir=facing.get(u.id)||0;
+ let dir=facing.get(u.id)||0;
  if(m)dir=directionFor(u.x-m.x,u.y-m.y);
  if(attackCue?.origin.id===u.id)dir=directionFor(attackCue.target.x-attackCue.origin.x,attackCue.target.y-attackCue.origin.y);
  if(u.id>=0)facing.set(u.id,dir);
- if(paintApproved(p,u.name,dir)){c.dataset.approved="true";return c}
- }
+ if(rider){const mounted=approvedMount(u,rider,dir);if(mounted)return mounted}
+ else if(u.wizard){const wizard=wizardCanvas(u,dir);if(wizard)return wizard}
+ else{const c=document.createElement("canvas");c.width=c.height=96;if(paintApproved(c.getContext("2d"),u.name,dir)){c.dataset.approved="true";return c}}
  return legacySprite(u,explicitRider);
 }
 function legacySprite(u,explicitRider=null){const c=document.createElement("canvas");c.width=32;c.height=32;const p=c.getContext("2d");p.imageSmoothingEnabled=false;const r=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
@@ -72,8 +71,8 @@ export function groundedArt(art,unit,contrast=false,secondary=false,alpha=1){
  paintOwnership(p,unit.owner,48,64,48,{contrast,secondary,alpha});
  if(state&&connectedKinds.has(unit.name))paintConnections(p,unit.name,connectionMask(unit,[...terrain(state),...alive(state)]),24,40,48);
  const approved=art.dataset.approved==="true";
- const size=48*creatureScale(unit)*(approved?1:art.width/32);
- p.drawImage(art,48-size/2,approved?64+48*.37-size*90/96:64-size+48*.37,size,size);
+ const size=48*creatureScale(unit)*(approved?(art.dataset.mounted==="true"?1.5:1):art.width/32);
+ p.drawImage(art,48-size/2,approved?64+48*.37-size*(art.dataset.mounted==="true"?138/144:90/96):64-size+48*.37,size,size);
  return c;
 }
 function draw2d(){
