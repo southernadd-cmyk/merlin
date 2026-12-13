@@ -5,6 +5,7 @@ await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 for(const entry of await readdir("." ,{withFileTypes:true}))if(entry.isFile()&&(/\.(html|css|svg|mjs|png|woff2?|ttf)$/i.test(entry.name)||entry.name==="LPC-CREDITS.txt"))await copyFile(entry.name,destination+"/"+entry.name);
 await cp("shared",destination+"/shared",{recursive:true});
+await cp("fonts",destination+"/fonts",{recursive:true});
 await copyFile("manifest.json",destination+"/manifest.json");
 for(const file of new Set(Object.values(spriteMap).map(x=>x.atlas)))await copyFile(file,destination+"/"+file);
 await import("node:fs/promises").then(fs=>fs.writeFile(destination+"/.nojekyll",""));
