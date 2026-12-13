@@ -48,6 +48,46 @@
     "Giant": {
       "walk": "anim-giant-walk.png",
       "melee": "anim-giant-melee.png"
+    },
+    "King Cobra": {
+      "walk": "anim-king-cobra-walk.png",
+      "melee": "anim-king-cobra-melee.png"
+    },
+    "Dire Wolf": {
+      "walk": "anim-dire-wolf-walk.png",
+      "melee": "anim-dire-wolf-melee.png"
+    },
+    "Crocodile": {
+      "walk": "anim-crocodile-walk.png",
+      "melee": "anim-crocodile-melee.png"
+    },
+    "Bear": {
+      "walk": "anim-bear-walk.png",
+      "melee": "anim-bear-melee.png"
+    },
+    "Gorilla": {
+      "walk": "anim-gorilla-walk.png",
+      "melee": "anim-gorilla-melee.png"
+    },
+    "Lion": {
+      "walk": "anim-lion-walk.png",
+      "melee": "anim-lion-melee.png"
+    },
+    "Giant Rat": {
+      "walk": "anim-giant-rat-walk.png",
+      "melee": "anim-giant-rat-melee.png"
+    },
+    "Horse": {
+      "walk": "anim-horse-walk.png",
+      "melee": "anim-horse-melee.png"
+    },
+    "Unicorn": {
+      "walk": "anim-unicorn-walk.png",
+      "melee": "anim-unicorn-melee.png"
+    },
+    "Centaur": {
+      "walk": "anim-centaur-walk.png",
+      "melee": "anim-centaur-melee.png"
     }
   }
 }
