@@ -20,7 +20,7 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  boardMode=board;$("game").classList.toggle("board-picker",!!board);$("board-controls").hidden=!board;$("caption").textContent=board?"Choose a highlighted row or square":"The ancient clearing";const key=redraw?current.key:"screen-"+(++menuSerial);current={key,title,message,choices,eventPoint};$("game").dataset.effect=effect;$("game").dataset.eventKey=key;
  const rival=game?.rivalTurn,active=rival?game.players[rival.owner]:game?.players[0],isEvent=!!eventPoint||!!effect;
  const portrait=$("wizard-portrait");portrait.hidden=!game||(!board&&!isEvent&&title!=="Choose a spell"&&title!=="Move and fight");if(!portrait.hidden&&active){const ctx=portrait.getContext("2d");ctx.clearRect(0,0,32,32);paintWizard(ctx,R.wizard(game,active.id)||{owner:active.id})}
- $("command-kicker").textContent=isEvent?(rival?"Rival turn":"Merlin’s action"):board?"Battlefield selection":game?.phase==="cast"?"The grimoire":game?.phase==="move"?"Command your army":"The enchanted realm";
+ $("command-kicker").textContent=title==="The ancient clearing"?"The grimoire":isEvent?(rival?"Rival turn":"Merlin’s action"):board?"Battlefield selection":game?.phase==="cast"?"The grimoire":game?.phase==="move"?"Command your army":"The enchanted realm";
  $("phase-label").textContent=game?(rival?(rival.kind==="cast"?"Rival casting":"Rival movement"):game.phase==="cast"?"Casting phase":game.phase==="move"?"Movement phase":"Battle ended"):"The ancient clearing";
  $("title").textContent=title;$("message").textContent=message;
  $("summary").textContent=game? "Round "+game.round+"/"+R.turnLimit(game)+" · "+R.alignment(game)+" · "+game.players.filter(p=>p.alive).length+" wizards":"One player · Merlin";
