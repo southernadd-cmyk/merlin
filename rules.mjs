@@ -179,10 +179,10 @@ export function startRivals(s,kind){
  if(kind!=="cast"&&kind!=="move")return false;
  s.rivalTurn={kind,owner:1,stage:"intro",units:null,index:0,lines:[],current:null,page:0};return true
 }
-function rivalEvent(s,title,point,action,caption="",effect=""){
+function rivalEvent(s,title,point,action,caption="",effect="",spellEffect="",origin=null){
  const q=s.rivalTurn;q.lines=[];q.capture=true;
  try{action()}finally{q.capture=false}
- q.current={title,caption,effect,lines:q.lines.length?q.lines.slice():["No change to the battlefield."],point:point?{x:point.x,y:point.y}:null};q.page=0;
+ q.current={title,caption,effect,spellEffect,origin:origin?{x:origin.x,y:origin.y}:null,lines:q.lines.length?q.lines.slice():["No change to the battlefield."],point:point?{x:point.x,y:point.y}:null};q.page=0;
  return q.current
 }
 export function advanceRivals(s){
@@ -195,9 +195,9 @@ export function advanceRivals(s){
   const title=name+(q.kind==="cast"?" — casting":" — movement");
   if(q.stage==="intro"){q.stage=q.kind==="cast"?"spell":"units";q.units=null;q.index=0;return rivalEvent(s,title,w,()=>say(s,name+(q.kind==="cast"?" prepares a spell.":" commands their army.")))}
   if(q.kind==="cast"){
-   if(s.attackChain){const spell=s.attackChain.name,targets=alignmentTargets(s,owner);if(!targets.length){delete s.attackChain;continue}const t=targets[Math.floor(random(s)*targets.length)];return rivalEvent(s,title,t,()=>attackMore(s,t),name+" uses "+spell+" at "+cell(t)+".","magic")}
-   if(s.placement){const spell=s.placement.name,targets=terrainTargets(s,owner,spell);if(!targets.length){finishPlacement(s);continue}const t=targets[Math.floor(random(s)*targets.length)];return rivalEvent(s,title,t,()=>placeMore(s,t),name+" places "+spell+" at "+cell(t)+".","magic")}
-   if(q.stage==="spell"){q.stage="done";const o=chooseAICast(s,owner);if(!o)return rivalEvent(s,title,w,()=>say(s,name+" passes casting."));return rivalEvent(s,title,o.t,()=>cast(s,owner,o.name,o.t,o.illusion),name+" casts "+o.name+" at "+cell(o.t)+".","magic")}
+   if(s.attackChain){const spell=s.attackChain.name,targets=alignmentTargets(s,owner);if(!targets.length){delete s.attackChain;continue}const t=targets[Math.floor(random(s)*targets.length)];return rivalEvent(s,title,t,()=>attackMore(s,t),name+" uses "+spell+" at "+cell(t)+".","magic",spell,w)}
+   if(s.placement){const spell=s.placement.name,targets=terrainTargets(s,owner,spell);if(!targets.length){finishPlacement(s);continue}const t=targets[Math.floor(random(s)*targets.length)];return rivalEvent(s,title,t,()=>placeMore(s,t),name+" places "+spell+" at "+cell(t)+".","magic",spell,w)}
+   if(q.stage==="spell"){q.stage="done";const o=chooseAICast(s,owner);if(!o)return rivalEvent(s,title,w,()=>say(s,name+" passes casting."));return rivalEvent(s,title,o.t,()=>cast(s,owner,o.name,o.t,o.illusion),name+" casts "+o.name+" at "+cell(o.t)+".","magic",o.name,w)}
    q.owner++;q.stage="intro";continue
   }
   if(!q.units)q.units=alive(s).filter(u=>u.owner===owner&&!u.hazard).map(u=>u.id);
