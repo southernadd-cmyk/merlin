@@ -21,12 +21,12 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.evaluate(async()=>{for(const font of ['Uncial Antiqua','Castoro Titling']){const faces=await document.fonts.load('24px "'+font+'"');if(!faces.length||faces.some(f=>f.status!=="loaded"))throw Error("Missing local font "+font)};await document.fonts.ready});
  assert.equal(await page.locator(".brand h1").textContent(),"MERLIN");
  assert.equal(await page.locator("#summary").evaluate(e=>getComputedStyle(e).textAlign),"right");assert.equal(await page.locator("#phase-label").evaluate(e=>getComputedStyle(e).textAlign),"right");
- if(width>=1200&&height>=680){const overhang=await page.evaluate(()=>document.querySelector(".brand h1").getBoundingClientRect().bottom-document.querySelector("header").getBoundingClientRect().bottom);assert.ok(overhang>=10&&overhang<=25,"Wordmark must visibly extend past header: "+overhang);assert.equal(await page.locator("header").evaluate(e=>getComputedStyle(e).overflow),"visible")}
+ if(width>=1200&&height>=680){const bounds=await page.evaluate(()=>{const h=document.querySelector("header").getBoundingClientRect(),l=document.querySelector(".brand h1").getBoundingClientRect();return {top:l.top-h.top,bottom:h.bottom-l.bottom,delta:Math.abs((l.top+l.bottom-h.top-h.bottom)/2)}});assert.ok(bounds.top>=0&&bounds.bottom>=0&&bounds.delta<=8,JSON.stringify(bounds));}
  const ribbon=await page.evaluate(()=>({header:getComputedStyle(document.querySelector("header")).backgroundImage,brand:getComputedStyle(document.querySelector(".brand"),"::before").display,phase:getComputedStyle(document.querySelector("#phase-label")).backgroundImage}));assert.ok(ribbon.header.includes("linear-gradient")&&ribbon.brand==="none"&&ribbon.phase==="none",JSON.stringify(ribbon));
  assert.ok((await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).backgroundImage)).includes("masthead-gold.svg"));
  await page.evaluate(async()=>{const im=new Image();im.src="masthead-gold.svg";await im.decode();if(!im.naturalWidth)throw Error("Missing masthead texture")});
  const masthead=await page.evaluate(()=>{const b=document.querySelector(".brand").getBoundingClientRect(),h=document.querySelector(".brand h1").getBoundingClientRect();return {plate:b.height,logo:h.height,left:h.left,right:h.right,width:innerWidth}});
- assert.ok(masthead.logo>masthead.plate&&masthead.left>=0&&masthead.right<=masthead.width,JSON.stringify(masthead));
+ assert.ok(masthead.logo<=masthead.plate+1&&masthead.left>=0&&masthead.right<=masthead.width,JSON.stringify(masthead));
  assert.equal(await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).textAlign),"left");
  assert.ok(await page.locator(".brand h1").evaluate(e=>e.getBoundingClientRect().left-e.parentElement.getBoundingClientRect().left<=16),"Logo must start at left edge of plaque");
  assert.equal(await page.locator(".portrait-plaque").count(),0);
