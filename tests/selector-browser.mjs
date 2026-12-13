@@ -97,7 +97,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  // Verify the supplied illustration is a decodable independent asset and
  // the menu remains real accessible buttons, not a composited screenshot.
  const portrait=await page.evaluate(async()=>{const xml=new DOMParser().parseFromString(await (await fetch("/merlin-panel.svg")).text(),"image/svg+xml");const href=xml.querySelector("image").getAttribute("xlink:href");const im=new Image();im.src=href;await im.decode();return [im.naturalWidth,im.naturalHeight]});
- assert.deepEqual(portrait,[128,273]);
+ assert.deepEqual(portrait,[309,659]);
  const menu=await page.evaluate(()=>{const q=document.querySelector("#command").getBoundingClientRect(),a=document.querySelector("#arena").getBoundingClientRect(),h=document.querySelector("header").getBoundingClientRect(),buttons=[...document.querySelectorAll("#choices button")];return {count:buttons.length,icons:document.querySelectorAll(".menu-icon[aria-hidden='true']").length,clipped:buttons.some(b=>{const r=b.getBoundingClientRect();return r.bottom>q.bottom+1||r.right>q.right+1||r.top<q.top-1}),art:getComputedStyle(document.querySelector("#illustration")).display,area:a.width*a.height,header:h.bottom,overflow:document.documentElement.scrollHeight>innerHeight+1||document.documentElement.scrollWidth>innerWidth+1}});
  assert.equal(menu.count,6);assert.equal(menu.icons,6);assert.equal(menu.clipped,false,JSON.stringify(menu));assert.equal(menu.overflow,false,JSON.stringify(menu));
  const illustrated=(width>=1200&&height>=680)||(width>=1000&&height>=460&&width/height>=1.5);
