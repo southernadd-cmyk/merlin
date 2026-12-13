@@ -6,6 +6,7 @@ const cues={select:[ [760,760,.045] ],magic:[[260,1450,.19],[1250,520,.12]],summ
 const fantasy={select:"tick",magic:"chime",summon:"bank",fail:"nudge",melee:"bust",ranged:"pop",move:"hover",death:"lose",win:"win",lose:"lose"};
 export function cueFor({effect="",spellEffect="",attackKind="",message="",title=""}){
  if(title==="Victory")return "win";if(title==="Defeat"||title==="Draw")return "lose";
+ if(/prepares a spell\./i.test(message))return "magic";
  if(!effect&&!spellEffect&&!attackKind)return null;
  if(/\bfails?\b|\bmisses\b|\bresists\b|cannot strike|cannot move/i.test(message))return "fail";
  if(/\bdefeats\b|\bdestroys\b|\bshoots\b|\bperishes\b|\bdies\b/i.test(message))return "death";
@@ -22,14 +23,17 @@ export function classicWav(name){
  return "data:audio/wav;base64,"+btoa(String.fromCharCode(...bytes));
 }
 export function createGameAudio(safe,options){
- let last=null;const ready=new Set();
- function apply(){safe.stopAll();safe.setEnabled(soundMode(options)!=="Off")}
+ let last=null;const ready=new Set();let pending=null;
+ function stop(){if(pending){const p=pending;pending=null;p.finish()}safe.stopAll()}
+ function waitForEnd(element){if(!element||typeof element.addEventListener!=="function")return Promise.resolve();return new Promise(resolve=>{let timer;const finish=()=>{clearTimeout(timer);element.removeEventListener("ended",finish);element.removeEventListener("error",finish);element.removeEventListener("pause",finish);if(pending?.finish===finish)pending=null;resolve()};pending={finish};element.addEventListener("ended",finish);element.addEventListener("error",finish);element.addEventListener("pause",finish);timer=setTimeout(()=>{try{element.pause()}catch{}finish()},1000)})}
+
+ function apply(){stop();safe.setEnabled(soundMode(options)!=="Off")}
  function play(cue,key=null){
   const mode=soundMode(options);if(!cue||mode==="Off"||(key!==null&&key===last))return;
   if(key!==null)last=key;
-  if(mode==="Classic"){const id="merlin-classic-"+cue;if(!ready.has(id)){const uri=classicWav(cue);if(!uri)return;safe.preload(id,uri);ready.add(id)}safe.play(id,cue==="select"?.22:.32)}
-  else if(fantasy[cue])safe.play(fantasy[cue],cue==="select"?.22:.32);
+  if(mode==="Classic"){const id="merlin-classic-"+cue;if(!ready.has(id)){const uri=classicWav(cue);if(!uri)return;safe.preload(id,uri);ready.add(id)}return safe.play(id,cue==="select"?.22:.65)}
+  else if(fantasy[cue])return safe.play(fantasy[cue],cue==="select"?.22:.55);
  }
- function cycle(){options.soundMode=modes[(modes.indexOf(soundMode(options))+1)%modes.length];options.sound=options.soundMode!=="Off";apply();play("select");return options.soundMode}
- apply();return {play,cycle,stop:()=>safe.stopAll(),reset:()=>{last=null}};
+ function cycle(){options.soundMode=modes[(modes.indexOf(soundMode(options))+1)%modes.length];options.sound=options.soundMode!=="Off";apply();return options.soundMode}
+ apply();return {play,cycle,stop,sequence:(cue,key)=>{stop();return waitForEnd(play(cue,key))},reset:()=>{last=null}};
 }
