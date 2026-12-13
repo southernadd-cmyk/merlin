@@ -45,6 +45,7 @@ export function dealSpellbook(s){
  for(let i=hand.length-1;i>0;i--){const j=Math.floor(random(s)*(i+1));[hand[i],hand[j]]=[hand[j],hand[i]]}
  return hand;
 }
+export const beginnerBonus=level=>level===1?3:level===2?2:0;
 export function createGame(count=4,level=4,seed=Date.now()>>>0,safeMode=false){
  const s={version:1,seed:seed>>>0,level,round:1,phase:"cast",alignment:0,players:[],units:[],terrain:[],nextId:1,log:[]};
  if(safeMode===true)s.safeMode=true;
@@ -55,7 +56,8 @@ export function createGame(count=4,level=4,seed=Date.now()>>>0,safeMode=false){
  const ability=roll()>5-Math.floor(difficulty/2)?Math.floor(roll()/4):0;
  const hand=dealSpellbook(s);
  s.players.push({id:i,name:names[i],human:i===0,hand,alive:true,ability});
- const [x,y]=starts[i];s.units.push({id:s.nextId++,owner:i,name:names[i],wizard:true,hp:startingWizardHP(level),maxHP:startingWizardHP(level),x,y,attack,defence,move:1,maneuver,resist,ranged:0,range:0,remaining:1});
+ const bonus=i===0?beginnerBonus(level):0;
+ const [x,y]=starts[i];s.units.push({id:s.nextId++,owner:i,name:names[i],wizard:true,hp:startingWizardHP(level),maxHP:startingWizardHP(level),x,y,attack:attack+bonus,defence:defence+bonus,move:1,maneuver:maneuver+Math.min(2,bonus),resist,ranged:0,range:0,remaining:1});
  }
  say(s,"Round 1. Choose Merlin's spell.");return s;
 }
@@ -176,7 +178,7 @@ export function cast(s,owner,name,t,illusion=false){
  terminal(s);return true
 }
 // Difficulty controls evaluation accuracy, not access to hidden enemy illusion flags.
-export const aiProfile=level=>({skill:(Math.max(1,Math.min(8,level))-1)/7,noise:[4,3.2,2.5,1.8,1.2,.7,.3,.08][Math.max(1,Math.min(8,level))-1],mistake:[.40,.30,.20,.12,.07,.03,.01,0][Math.max(1,Math.min(8,level))-1]});
+export const aiProfile=level=>({skill:(Math.max(1,Math.min(8,level))-1)/7,noise:[4,3.2,2.5,1.8,1.2,.7,.3,.08][Math.max(1,Math.min(8,level))-1],mistake:[.55,.40,.20,.12,.07,.03,.01,0][Math.max(1,Math.min(8,level))-1]});
 export function hitProbability(attack,defence){let wins=0;for(let a=1;a<=10;a++)for(let d=1;d<=10;d++)if(attack+a>defence+d)wins++;return wins/100}
 const hostile=(s,owner)=>alive(s).filter(v=>v.owner!==owner&&!v.hazard);
 const near=(units,p)=>Math.min(20,...units.map(v=>distance(v,p)));
