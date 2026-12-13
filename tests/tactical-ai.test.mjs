@@ -7,3 +7,5 @@ test("expert wizard retreats from a dangerous adjacent foe",()=>{const s=R.creat
 test("expert ranged selection prefers a vulnerable wizard after protection ends",()=>{const s=R.createGame(2,8,42);s.round=2;s.phase="move";const w=R.wizard(s,1),e=R.wizard(s,0);Object.assign(w,{x:6,y:4,ranged:10,range:6,remaining:0});Object.assign(e,{x:8,y:4,defence:0});s.units.push({...R.spells["Giant Rat"],id:s.nextId++,owner:0,x:6,y:6});assert.equal(R.chooseAIShot(s,w).id,e.id)});
 
 test("expert with strong army advances when no immediate threat",()=>{const s=R.createGame(2,8,42);s.phase="move";const w=R.wizard(s,1),e=R.wizard(s,0);Object.assign(w,{x:10,y:4,remaining:1,attack:7});Object.assign(e,{x:2,y:4,attack:1});const t=R.chooseAIMove(s,w);assert.ok(t);assert.ok(R.distance(t,e)<R.distance(w,e))});
+
+test("difficulty gradually reduces bounded tactical mistakes",()=>{for(let n=2;n<=8;n++)assert.ok(R.aiProfile(n).mistake<R.aiProfile(n-1).mistake);assert.equal(R.aiProfile(8).mistake,0)});
