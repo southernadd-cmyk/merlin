@@ -245,3 +245,6 @@ Crocodile by bleutailfly, originally created for Stendhal. Source and attributio
 
 ## MB05i — Gorilla
 Original Gorilla sprite sheet supplied and identified as his own work by Adam Clement. The three-quarter idle pose was extracted from the supplied sheet, white background removed and fitted into a transparent 32x32 PNG for the shared animal renderer. Embedded sprite in lpc-animals.mjs. No third-party Summer Engine artwork used. No new public artwork license asserted; original project artwork.
+
+## MB05j — Hydra, Manticore, Gryphon and Harpy
+Four creature sheets supplied by Adam Clement for Merlin, 13 December 2026. Source license and authorship not independently verified; treated as user-supplied project artwork for integration, not represented as LPC or CC0. Modifications: isolate first front-facing Hydra and Harpy frames and first side-facing Manticore and Gryphon frames; remove near-white backgrounds, trim, fit to 32x32 using nearest-neighbour resampling and quantize to 32 colors. Embedded PNGs in lpc-animals.mjs. Original animation sheets not bundled in this change; no animation or game rule changes. Confirm redistribution rights before external release if these sheets incorporate third-party artwork.
