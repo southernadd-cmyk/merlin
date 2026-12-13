@@ -138,3 +138,27 @@ http://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees
 
 Used for Magic Wood and Shadow Wood.
 Modifications: individual frames cropped from supplied files, trimmed, fitted into transparent 32x32 cells by nearest-neighbour resampling, palette-quantized and combined into a local embedded PNG atlas. Adapted atlas distributed under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Game code remains separate.
+
+## MB04e — mounts and clothing
+
+"[LPC] Horses" by bluecarrot16.
+https://opengameart.org/content/lpc-horses
+CC BY 3.0 selected: https://creativecommons.org/licenses/by/3.0/
+Brown horse standing and gallop frames cropped from the supplied WebP sheet, alpha cleaned and nearest-neighbour resized.
+
+"LPC Wild Boar" by Benjamin K. Smith (BenCreating), Daniel Eddeland (daneeklu), and Lanea Zimmerman (Sharm). Commissioned by Castelonia.
+https://opengameart.org/content/lpc-wild-boar
+CC BY-SA 3.0 selected: https://creativecommons.org/licenses/by-sa/3.0/
+Boar based on LPC Style Farm Animals by Daniel Eddeland (daneeklu), https://opengameart.org/content/lpc-style-farm-animals
+Barrel based on Liberated Pixel Cup (LPC) Base Assets (sprites & map tiles) by Lanea Zimmerman (Sharm), https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+Only the unarmoured standing boar is used, as noninteractive scenery.
+
+"LPC Gentleman" by bluecarrot16.
+https://opengameart.org/content/lpc-gentleman
+CC BY-SA 3.0 selected. Based on:
+"[LPC] 2 Characters" by pennomi, laetissima, makrohn (CC BY-SA 3.0 / GPL 3.0), https://opengameart.org/content/lpc-2-characters
+"[LPC] Base Character Expressions" by pennomi (CC BY-SA 3.0 / GPL 3.0), https://opengameart.org/content/lpc-base-character-expressions
+"[LPC] Base Assets" by Stephen Challener (AKA Redshrike) (CC BY-SA 3.0 / GPL 3.0), https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+Only a cropped Inverness cape is used as a wizard clothing overlay.
+
+All five frames are fitted into 32x32 transparent cells and palette-quantized in a single atlas distributed CC BY-SA 3.0; the game code remains separate. Original source URLs and author credits above.
