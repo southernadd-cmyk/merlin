@@ -21,17 +21,26 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  if(width===1440){
  const original=await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"));
  const click=async id=>page.locator('#choices button[data-id="'+id+'"]').click();
+ const chooseSquare=async()=>{
+   for(let depth=0;depth<2;depth++){
+     await page.locator("#board-current").waitFor({state:"visible"});
+     let selected=false;
+     for(let n=0;n<20;n++){
+       const label=await page.locator("#board-current").textContent();
+       if(/^(Row \d+|Column \d+)/i.test(label||"")){await page.locator("#board-current").click();selected=true;break}
+       await page.locator("#board-next").click();
+     }
+     assert.ok(selected,"Tutorial must expose a legal board selection");
+     if(await page.locator('#choices button[data-id="yes"]').count())return;
+   }
+   throw Error("Tutorial board selection did not reach confirmation");
+ };
  await click("how");await click("practice");await check(page,"#title","Tutorial 1/5");
- await click("next");await click("cast");
- const target=page.locator('#choices button[data-id]').filter({hasText:/available/}).first();
- if(await target.count())await target.click();
- await page.locator('#choices button[data-id]:not([data-id="back"]):not([data-id="pause"])').first().click();
+ await click("next");await click("cast");await chooseSquare();
  await click("yes");await check(page,"#title","Tutorial 3/5");
- await click("move");
- await page.locator('#choices button[data-id]:not([data-id="back"]):not([data-id="pause"])').first().click();
- if(!(await page.locator('#choices button[data-id="yes"]').count()))await page.locator('#choices button[data-id]:not([data-id="back"]):not([data-id="pause"])').first().click();
+ await click("move");await chooseSquare();
  await click("yes");await check(page,"#title","Tutorial 4/5");
- await click("attack");await page.locator('#choices button[data-id]:not([data-id="back"]):not([data-id="pause"])').first().click();await click("yes");await check(page,"#title","Tutorial 5/5");await click("done");
+ await click("attack");await chooseSquare();await click("yes");await check(page,"#title","Tutorial 5/5");await click("done");
  assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),original,"Tutorial must preserve saved battle");
  }
  assert.equal(await page.locator("#caption").isVisible(),false,"No decorative location label on the battlefield");
