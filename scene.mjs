@@ -27,16 +27,23 @@ function draw2d(){
  const contrast=document.querySelector("#game").classList.contains("contrast");ctx.fillStyle=contrast?"#000":"#e7cc98";ctx.fillRect(0,0,w,h);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=x0+x*scale,b=y0+y*scale;ctx.fillStyle=contrast?((x+y)%2?"#193123":"#2b4835"):["#68734b","#72794d","#667149","#7a7f53","#6d744b"][(x*37+y*17)%5];ctx.fillRect(a,b,scale,scale);if((x*13+y*7)%6===0){ctx.fillStyle="#b1ac7450";ctx.fillRect(a+scale*.17,b+scale*.72,Math.max(1,scale*.10),Math.max(1,scale*.04))}}
  for(const corpse of state?exposedCorpses(state):[]){const [x,y]=pos(corpse.x,corpse.y);ctx.fillStyle="#d0c5aa";ctx.fillRect(x-scale*.22,y-scale*.08,scale*.44,scale*.16);ctx.fillStyle="#54483d";ctx.fillRect(x-scale*.05,y-scale*.2,scale*.1,scale*.4)}
- for(const u of state?[...terrain(state),...alive(state)]:[]){const d=displayPosition(u),[x,y]=pos(d.x,d.y),size=scale*.88;ctx.drawImage(sprite(u),x-size/2,y-size/2,size,size)}
+ for(const u of state?[...terrain(state),...alive(state)]:[]){const d=displayPosition(u),[x,y]=pos(d.x,d.y),size=scale*.98;ctx.drawImage(sprite(u),x-size/2,y-size/2,size,size)}
 }
 function drawOverlay(){
  const w=overlay.clientWidth,h=overlay.clientHeight;if(!w||!h)return;if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}
  const ctx=overlay.getContext("2d"),layout=boardLayout(w,h),{x0,y0,scale,pos}=layout;ctx.clearRect(0,0,w,h);
  const contrast=document.querySelector("#game").classList.contains("contrast");
  if(!contrast&&getComputedStyle(document.querySelector("#illustration")).display==="none"){for(const item of decorationSlots(layout))lpc.draw(ctx,item.index,item.x,item.y,item.size);const boar=boarSlot(layout);if(boar)mounts.draw(ctx,3,boar.x,boar.y,boar.size,boar.size)}
- // Fine, restrained field-print texture: never paint over an occupied cell.
+ // Seeded print stipple and grass tufts. Art is deliberately flat, never
+ // a terrain obstacle, and is suppressed under units and in high contrast.
  if(!contrast){const occupied=new Set(state?[...alive(state),...terrain(state),...exposedCorpses(state)].map(p=>p.x+","+p.y):[]);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(occupied.has(x+","+y))continue;for(let i=0;i<28;i++){const px=((x*41+y*29+i*31)%89+5)/100,py=((x*17+y*43+i*19)%89+5)/100;ctx.fillStyle=i%3===0?"#c7b96e3d":"#34402232";ctx.fillRect(x0+(x+px)*scale,y0+(y+py)*scale,Math.max(1,scale*.065),Math.max(1,scale*.038))}}}
+ const hash=(x,y,i)=>{let n=Math.imul(x+29,73856093)^Math.imul(y+43,19349663)^Math.imul(i+11,83492791);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(occupied.has(x+","+y))continue;
+ const a=x0+x*scale,b=y0+y*scale;
+ ctx.save();ctx.beginPath();ctx.rect(a+1,b+1,Math.max(0,scale-2),Math.max(0,scale-2));ctx.clip();
+ for(let i=0;i<62;i++){const px=hash(x,y,i*4),py=hash(x,y,i*4+1),size=.025+hash(x,y,i*4+2)*.105;ctx.fillStyle=["#c7b66a45","#b5aa6338","#3b42263a","#94904a45","#4f542c32"][i%5];ctx.fillRect(a+px*scale,b+py*scale,Math.max(1,scale*size),Math.max(1,scale*size*.65))}
+ if(hash(x,y,251)>.63){ctx.lineWidth=Math.max(.6,scale*.018);for(let k=0;k<6;k++){const px=a+scale*(.25+hash(x,y,270+k)*.45),py=b+scale*(.44+hash(x,y,290+k)*.36);ctx.strokeStyle=k%2?"#a3a05b99":"#3e4b2799";ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+scale*(hash(x,y,320+k)-.5)*.15,py-scale*(.05+hash(x,y,330+k)*.13));ctx.stroke()}}
+ ctx.restore()}}
  ctx.strokeStyle=contrast?"#fff":"#24291b";ctx.lineWidth=1.2;
  for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x0+x*scale,y0);ctx.lineTo(x0+x*scale,y0+H*scale);ctx.stroke()}
  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(x0,y0+y*scale);ctx.lineTo(x0+W*scale,y0+y*scale);ctx.stroke()}
@@ -46,12 +53,12 @@ function drawOverlay(){
  for(const p of targets){const x=x0+p.x*scale,y=y0+p.y*scale;ctx.strokeStyle="#e4cf7d";ctx.lineWidth=1.5;ctx.strokeRect(x+2,y+2,Math.max(0,scale-4),Math.max(0,scale-4));}
  if(focus){const row=Number.isInteger(focus.row),x=x0+(row?0:focus.x*scale),y=y0+(row?focus.row:focus.y)*scale,ww=row?W*scale:scale;
  if(Number.isFinite(x)&&Number.isFinite(y)){ctx.fillStyle="#ffe98c24";ctx.fillRect(x,y,ww,scale);ctx.strokeStyle="#fff4a5";ctx.lineWidth=Math.max(2,Math.min(4,scale*.12));ctx.strokeRect(x+2,y+2,Math.max(0,ww-4),Math.max(0,scale-4))}}
- for(const u of state?alive(state):[]){const d=displayPosition(u),[x,y]=pos(d.x,d.y),size=Math.max(9,Math.min(21,scale*.37));ctx.fillStyle="#211a13";ctx.fillRect(x+scale*.45-size,y+scale*.45-size,size,size);ctx.strokeStyle=contrast?"#fff":"#e9c66f";ctx.lineWidth=1;ctx.strokeRect(x+scale*.45-size,y+scale*.45-size,size,size);ctx.font="bold "+Math.max(8,Math.floor(size*.78))+"px Arial";ctx.fillStyle="#fff";ctx.fillText(String(u.owner+1),x+scale*.45-size/2,y+scale*.45-size/2)}
+ for(const u of state?alive(state):[]){const d=displayPosition(u),[x,y]=pos(d.x,d.y),size=Math.max(9,Math.min(23,scale*.39));ctx.fillStyle="#211a13";ctx.fillRect(x+scale*.45-size,y+scale*.45-size,size,size);ctx.strokeStyle=contrast?"#fff":"#e9c66f";ctx.lineWidth=1;ctx.strokeRect(x+scale*.45-size,y+scale*.45-size,size,size);ctx.font="bold "+Math.max(8,Math.floor(size*.78))+"px Arial";ctx.fillStyle="#fff";ctx.fillText(String(u.owner+1),x+scale*.45-size/2,y+scale*.45-size/2)}
 }
 function meshBox(w,h,d,color,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
 function fit(){if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);Object.assign(camera,cameraBounds(boardLayout(w,h)));camera.updateProjectionMatrix()}
 function disposeActors(){for(const o of actors.children){o.material?.map?.dispose();o.material?.dispose();o.geometry?.dispose()}actors.clear()}
-function draw3d(){if(!renderer)return;renderer.setClearColor(document.querySelector("#game").classList.contains("contrast")?0x000000:0xe7cc98,1);disposeActors();if(state)for(const u of [...terrain(state),...alive(state)]){const tex=new T.CanvasTexture(sprite(u));tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:true}));const d=displayPosition(u);sp.position.set(d.x-(W-1)/2,.7,d.y-(H-1)/2);sp.scale.set(.88,.88,1);actors.add(sp);}
+function draw3d(){if(!renderer)return;renderer.setClearColor(document.querySelector("#game").classList.contains("contrast")?0x000000:0xe7cc98,1);disposeActors();if(state)for(const u of [...terrain(state),...alive(state)]){const tex=new T.CanvasTexture(sprite(u));tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:true}));const d=displayPosition(u);sp.position.set(d.x-(W-1)/2,.7,d.y-(H-1)/2);sp.scale.set(.98,.98,1);actors.add(sp);}
  if(state)for(const corpse of exposedCorpses(state)){const m=new T.Mesh(new T.BoxGeometry(.56,.10,.22),new T.MeshBasicMaterial({color:0xc6bda2}));m.position.set(corpse.x-(W-1)/2,.13,corpse.y-(H-1)/2);actors.add(m)}
  for(const p of targets){const m=new T.Mesh(new T.PlaneGeometry(.83,.83),new T.MeshBasicMaterial({color:0xdfce70,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(p.x-(W-1)/2,.11,p.y-(H-1)/2);actors.add(m)}
  if(focus){const isRow=Number.isInteger(focus.row),w=isRow?W-.08:.94,y=isRow?focus.row:focus.y,x=isRow?(W-1)/2:focus.x;const m=new T.Mesh(new T.BoxGeometry(w,.12,.94),new T.MeshBasicMaterial({color:0xffed65,wireframe:true}));m.position.set(x-(W-1)/2,.18,y-(H-1)/2);actors.add(m);
