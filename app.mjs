@@ -9,7 +9,7 @@ function put(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catc
 const saved=load(SAVE);if(saved?.version===1&&Array.isArray(saved.players)&&Array.isArray(saved.units))game=saved;Object.assign(options,load(PREF)||{});
 let boardMode=null;let current=null,items=[],menuSerial=0,held=null,holdTimer=null,reverse=false,brake=false,focus=null,rivalPlayback=null,rivalHeld=false;
 const audio=createGameAudio(SafeAudio,options);
-const bridge=NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>voice.speak(t),onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){$("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){audio.play("select");item.run()}}});
+const bridge=NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>{audio.stop();return voice.speak(t)},onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){$("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){if(!voice.getSettings().ttsEnabled)audio.play("select");item.run()}}});
 const choice=(id,label,run,point=null)=>({id,label,run,point});
 const menuIcons={
  new:"M3 3l4 1 13 13-3 3L4 7 3 3z M13 17l4-4 M3 21l4-4 M21 3l-4 1-5 5 M21 3l-1 4-5 5 M3 21l4-1",
@@ -21,7 +21,7 @@ const menuIcons={
 function menuIcon(id){const path=menuIcons[id];if(!path)return null;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","menu-icon");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");p.setAttribute("d",path);svg.append(p);return svg}
 
 function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,board=null,eventPoint=null,effect="",spellEffect="",effectOrigin=null,attackKind="",mechanic=false}={}){
- stopRivalPlayback();
+ stopRivalPlayback();audio.stop();
  boardMode=board;$("game").classList.toggle("board-picker",!!board);$("board-controls").hidden=!board;$("caption").hidden=!board;$("caption").textContent=board?"Choose a highlighted row or square":"";const key=redraw?current.key:"screen-"+(++menuSerial);current={key,title,message,choices,eventPoint};$("game").classList.toggle("settings-screen",title.startsWith("Settings "));$("game").classList.toggle("library-menu",title==="The ancient clearing"||title==="Spell Library"||categories.some(c=>title.startsWith(c.name+" ")));$("game").dataset.effect=effect;$("game").dataset.spellEffect=spellEffect;$("game").dataset.effectOrigin=effectOrigin?JSON.stringify(effectOrigin):"";$("game").dataset.attackKind=attackKind;$("game").dataset.eventKey=key;
  const rival=game?.rivalTurn,active=rival?game.players[rival.owner]:game?.players[0],isEvent=!!eventPoint||!!effect;
  const portrait=$("wizard-portrait");portrait.hidden=!game||(!board&&!isEvent&&title!=="Choose a spell"&&title!=="Move and fight");if(!portrait.hidden&&active){const ctx=portrait.getContext("2d");ctx.clearRect(0,0,32,32);paintWizard(ctx,R.wizard(game,active.id)||{owner:active.id})}
@@ -30,9 +30,13 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  $("title").textContent=title;$("message").textContent=message;
  $("summary").textContent=game? "Round "+game.round+"/"+R.turnLimit(game)+" · "+R.alignment(game)+" · "+game.players.filter(p=>p.alive).length+" wizards":"One player · Merlin";
  $("game").classList.toggle("large",options.large);$("game").classList.toggle("contrast",options.contrast);
- $("choices").replaceChildren();items=choices.map(a=>{const b=document.createElement("button");b.type="button";if(boardMode)b.tabIndex=-1;b.textContent=a.displayLabel??a.label;if(a.displayLabel)b.setAttribute("aria-label",a.label);b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.addEventListener("click",()=>{if(!mechanic)bridge.align(a.id);audio.play("select");a.run()});$("choices").append(b);return {...a,element:b}});
- if(mechanic){bridge.sync(null);focus=eventPoint;$("game").dataset.choiceActive="false";$("game").dataset.choiceState="suspended";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else bridge.sync({key,items},{fresh:!redraw,restoreId});scene(game,focus,boardMode?.cells||[]);if(announce&&!mechanic)bridge.announce(title+". "+message);
- if(!redraw&&(!rival||rival.page===0)){const cue=cueFor({effect,spellEffect,attackKind,message:rival?.current?.lines?.join(" ")||message,title});const eventId=rival?JSON.stringify([game.round,rival.owner,rival.kind,rival.current?.title,rival.current?.point,rival.current?.lines]):title==="Victory"||title==="Defeat"||title==="Draw"?JSON.stringify([game?.round,title,game?.log?.at(-1)]):key;audio.play(cue,eventId)}
+ $("choices").replaceChildren();items=choices.map(a=>{const b=document.createElement("button");b.type="button";if(boardMode)b.tabIndex=-1;b.textContent=a.displayLabel??a.label;if(a.displayLabel)b.setAttribute("aria-label",a.label);b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.addEventListener("click",()=>{if(!mechanic)bridge.align(a.id);if(!voice.getSettings().ttsEnabled)audio.play("select");a.run()});$("choices").append(b);return {...a,element:b}});
+ if(mechanic){bridge.sync(null);focus=eventPoint;$("game").dataset.choiceActive="false";$("game").dataset.choiceState="suspended";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else bridge.sync({key,items},{fresh:!redraw,restoreId});scene(game,focus,boardMode?.cells||[]);if(!mechanic){
+ const cue=!redraw&&(!rival||rival.page===0)?cueFor({effect,spellEffect,attackKind,message:rival?.current?.lines?.join(" ")||message,title}):null;
+ const eventId=rival?JSON.stringify([game.round,rival.owner,rival.kind,rival.current?.title,rival.current?.point,rival.current?.lines]):title==="Victory"||title==="Defeat"||title==="Draw"?JSON.stringify([game?.round,title,game?.log?.at(-1)]):key;
+ if(cue){voice.cancel();audio.sequence(cue,eventId).then(()=>{if(current?.key===key&&announce&&bridge.active)bridge.announce(title+". "+message)})}
+ else if(announce)bridge.announce(title+". "+message);
+ }
 }
 function save(){if(!practice)put(SAVE,game);put(PREF,options)}
 function last(){return game?.log.at(-1)||""}
@@ -120,7 +124,7 @@ function targets(n,illusion){boardSelect("Choose target",n+(illusion?" — illus
 // the normal shared scanner. Each event is saved before narration begins.
 function stopRivalPlayback(){
  const p=rivalPlayback;if(!p)return;rivalPlayback=null;clearTimeout(p.timer);
- p.ticket?.cancel();voice.cancel();
+ audio.stop();p.ticket?.cancel();voice.cancel();
 }
 function pauseRivals(notice="",announce=true){
  stopRivalPlayback();rivalScreen({manual:true,notice,announce});
@@ -156,6 +160,10 @@ function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=fa
  const reading=Math.max(pace+500,Math.ceil(text.trim().split(/\\s+/).length/([2.5,3.5,5][options.rivalPace]||2.5)*1000));
  const delay=ms=>{if(!valid())return;p.timer=setTimeout(()=>{if(!valid())return;if(document.hidden){pauseRivals("",false);return}if(held){delay(100);return}advanceRival(q,false)},ms)};
  if(document.hidden){pauseRivals("",false);return}
+ const cue=q.page===0?cueFor({effect:e.effect,spellEffect:e.spellEffect,attackKind:e.attackKind,message:e.lines.join(" "),title:e.title}):null;
+ const eventId=JSON.stringify([game.round,q.owner,q.kind,e.title,e.point,e.lines]);
+ const speakEvent=(retry=false)=>{
+ if(!valid())return;
  p.ticket=voice.speak(text);
  Promise.resolve(p.ticket?.finished).then(result=>{
   if(!valid())return;
@@ -163,8 +171,11 @@ function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=fa
   if(result?.reason==="disabled"||!voice.getSettings().ttsEnabled){delay(reading);return}
   // A failed, cancelled or timed-out owned ticket cannot advance past an
   // unheard event. Leave the text visible with replay and manual controls.
+  if(!retry){p.timer=setTimeout(()=>speakEvent(true),250);return}
   pauseRivals("Speech could not finish. Repeat information or continue.");
  },()=>{if(valid())pauseRivals("Speech could not finish. Repeat information or continue.")});
+ };
+ if(cue){voice.cancel();audio.sequence(cue,eventId).then(()=>speakEvent())}else speakEvent();
 }
 function report(back){list("Battle report","Recent events, newest first.",game.log.slice(-20).reverse().map((m,i)=>choice("event-"+i,m,()=>draw("Battle event",m,[choice("repeat","Repeat information",()=>bridge.announce(m)),choice("back","Back",()=>report(back))]))),back)}
 function chain(){const q=game.attackChain;if(!q)return finishCast();boardSelect(q.name+" — additional attack",last()+" "+q.left+" attacks left.",R.alignmentTargets(game,0),(t,returnToSquare)=>confirm("Attack with "+q.name+"?",R.describe(game,t),returnToSquare,()=>{const w=R.wizard(game,0),origin=w?{x:w.x,y:w.y}:null;R.attackMore(game,t);save();draw("Spell result",last(),[choice("continue",game.attackChain?"Continue attacks":"Continue to rivals",()=>game.attackChain?chain():finishCast()),choice("repeat","Repeat information",()=>bridge.announce(last())),choice("pause","Pause",()=>pause(()=>game.attackChain?chain():finishCast()))],{eventPoint:t,effect:"magic",spellEffect:q.name,effectOrigin:origin})}),()=>pause(chain),{spell:q.name,extras:[choice("done","Finish attacks",()=>confirm("Finish attacks?","Unused attacks will be lost.",chain,finishCast))]})}
