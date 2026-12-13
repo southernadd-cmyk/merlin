@@ -24,7 +24,10 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  assert.ok(masthead.logo>masthead.plate&&masthead.left>=0&&masthead.right<=masthead.width,JSON.stringify(masthead));
  assert.equal(await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).textAlign),"left");
  assert.ok(await page.locator(".brand h1").evaluate(e=>e.getBoundingClientRect().left-e.parentElement.getBoundingClientRect().left<=16),"Logo must start at left edge of plaque");
- assert.ok((await page.locator('#choices button').first().evaluate(e=>getComputedStyle(e).backgroundImage)).includes("command-plaque.svg"));
+ assert.equal(await page.locator(".portrait-plaque").count(),0);
+ const plaqueVariants=await page.locator("#choices button").evaluateAll(es=>es.map(e=>getComputedStyle(e).getPropertyValue("--plaque-normal").trim()));
+ assert.equal(new Set(plaqueVariants).size,3,JSON.stringify(plaqueVariants));
+ assert.ok(plaqueVariants.every(v=>/command-plaque-[abc]\.svg/.test(v)));
  assert.ok((await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Uncial Antiqua"));assert.ok((await page.locator("#title").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Castoro Titling"));
  if(width===1440){
  const original=await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"));
