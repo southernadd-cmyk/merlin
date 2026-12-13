@@ -1,0 +1,22 @@
+name: AI tournament
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/tournament*.mjs'
+      - 'rules.mjs'
+      - '.github/workflows/tournament.yml'
+jobs:
+  tournament:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/tournament.mjs 20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-tournament
+          path: artifacts/ai-tournament.json
