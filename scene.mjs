@@ -1,3 +1,4 @@
+import {loadApproved,paintApproved,directionFor} from "./approved-sprites.mjs";
 import {spells} from "./spell-data.mjs";
 import {paintSpell} from "./spell-effects.mjs";
 import {paintAttack} from "./attack-effects.mjs";
@@ -31,7 +32,22 @@ const colors=["#e5cc77","#bd5355","#8bc6ee","#c7a0e2","#83cb79","#df9456","#d9d9
 const canvas=document.querySelector("#fallback"),host=document.querySelector("#three"),overlay=document.querySelector("#board-overlay");
 let targets=[],tap=null,project2d=null,lastCue="",spellCue=null,attackCue=null,lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 export function creatureScale(u){if(u.wizard)return .98;switch(u.name){case "Green Dragon":case "Red Dragon":case "Golden Dragon":return 1.55;case "Giant":case "Ogre":case "Hydra":return 1.25;default:return .98}}
-export function sprite(u,explicitRider=null){const c=document.createElement("canvas");c.width=32;c.height=32;const p=c.getContext("2d");p.imageSmoothingEnabled=false;const r=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
+const facing=new Map();
+export const approvedArtReady=loadApproved(()=>paintFrame());
+export function sprite(u,explicitRider=null){
+ const rider=explicitRider||(state&&riderOf(state,u)),m=motion.get(u.id);
+ // Preserve legacy mounted and equipped wizard art until matching overlays exist.
+ if(!rider&&!(u.wizard&&Object.values(u.equipment||{}).some(Boolean))){
+ const c=document.createElement("canvas");c.width=c.height=96;
+ const p=c.getContext("2d");let dir=facing.get(u.id)||0;
+ if(m)dir=directionFor(u.x-m.x,u.y-m.y);
+ if(attackCue?.origin.id===u.id)dir=directionFor(attackCue.target.x-attackCue.origin.x,attackCue.target.y-attackCue.origin.y);
+ if(u.id>=0)facing.set(u.id,dir);
+ if(paintApproved(p,u.name,dir)){c.dataset.approved="true";return c}
+ }
+ return legacySprite(u,explicitRider);
+}
+function legacySprite(u,explicitRider=null){const c=document.createElement("canvas");c.width=32;c.height=32;const p=c.getContext("2d");p.imageSmoothingEnabled=false;const r=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
  const coat=colors[u.owner];r(8,27,16,2,"#101a13");const m=motion.get(u.id);if(u.name==="Horse"&&mounts.draw(p,horseFrame(m?performance.now()-m.start:null),0,0,32,32,!!m&&u.x<m.x)){}else if(humanoids.draw(p,u.name)){}else if(spirits.draw(p,u.name)){}else if(animals.draw(p,u.name)){}else if(winged.draw(p,u.name)){}else if(fantasy.draw(p,u.name)){}else if(undead.draw(p,u.name)){}else if(lpcCreatures.draw(p,u.name)){}else if(u.name==="Magic Fire"&&lpc.draw(p,3,0,0,32)){}else if(u.name==="Magic Fire"){r(5,22,22,6,"#a84b21");r(7,14,6,12,"#f08732");r(12,7,6,20,"#f4b344");r(18,12,8,15,"#d56222");r(15,16,4,11,"#fff4b5")}
  else if(u.name==="Gooey Blob"){r(3,21,26,7,"#2f6041");r(6,15,20,11,"#5da750");r(11,10,10,12,"#8ebc5b");r(8,17,5,3,"#b6d784");r(20,21,3,3,"#315943")}
  else if(u.name==="Shadow Wood"||u.name==="Magic Wood"){r(13,13,6,15,"#69492e");r(6,9,21,13,u.name==="Shadow Wood"?"#40334d":"#526c3b");r(10,4,14,12,u.name==="Shadow Wood"?"#60516f":"#7d984f");r(7,13,5,5,"#91a958");if(u.name==="Shadow Wood"){r(11,15,2,2,"#f7c46b");r(20,15,2,2,"#f7c46b")}}
@@ -42,11 +58,11 @@ export function sprite(u,explicitRider=null){const c=document.createElement("can
 export function paintLibraryArt(canvas,name){
  const p=spells[name];if(!p)return;
  canvas.hidden=false;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,32,32);
- if(["summon","hazard","structure"].includes(p.kind))ctx.drawImage(sprite({name,owner:0,id:-1}),0,0);
+ if(["summon","hazard","structure"].includes(p.kind))ctx.drawImage(sprite({name,owner:0,id:-1}),0,0,32,32);
  else paintSpell(ctx,name,[3,4],[17,17],.45,24);
 }
 export function deathPose(progress,spirit=false){const t=Math.max(0,Math.min(1,progress));return {opacity:1-t,angle:spirit?0:t*Math.PI/2,height:spirit?1+t*.3:1-t*.55}}
-function deathArt(d){const c=document.createElement('canvas');c.width=c.height=48;const p=c.getContext('2d');p.imageSmoothingEnabled=false;const pose=deathPose((performance.now()-d.start)/560,['Ghost','Spectre','Wraith'].includes(d.unit.name));p.globalAlpha=pose.opacity;p.translate(24,39);p.rotate(pose.angle);p.scale(1,pose.height);p.drawImage(d.image,-16,-32);return c}
+function deathArt(d){const c=document.createElement('canvas');c.width=c.height=48;const p=c.getContext('2d');p.imageSmoothingEnabled=false;const pose=deathPose((performance.now()-d.start)/560,['Ghost','Spectre','Wraith'].includes(d.unit.name));p.globalAlpha=pose.opacity;p.translate(24,39);p.rotate(pose.angle);p.scale(1,pose.height);p.drawImage(d.image,-16,-32,32,32);return c}
 function displayPosition(u){if(attackCue?.kind==="melee"&&attackCue.origin.id===u.id){const p=Math.min(1,(performance.now()-attackCue.start)/700),a=attackCue.origin,b=attackCue.target;const f=p<.35?p/.35:p<.55?1:Math.max(0,(1-p)/.45);const moved=u.x===b.x&&u.y===b.y;const k=moved?Math.min(1,p/.48):f*.65;return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}}const m=motion.get(u.id);if(!m)return u;const f=Math.min(1,(performance.now()-m.start)/240),e=1-(1-f)*(1-f);return {x:m.x+(u.x-m.x)*e,y:m.y+(u.y-m.y)*e}}
 // The base is part of the actor artwork, never painted over the sprite.
 // The cell centre in this texture is (48,64); the original sprite's
@@ -55,8 +71,9 @@ export function groundedArt(art,unit,contrast=false,secondary=false,alpha=1){
  const c=document.createElement("canvas");c.width=96;c.height=112;const p=c.getContext("2d");p.imageSmoothingEnabled=false;
  paintOwnership(p,unit.owner,48,64,48,{contrast,secondary,alpha});
  if(state&&connectedKinds.has(unit.name))paintConnections(p,unit.name,connectionMask(unit,[...terrain(state),...alive(state)]),24,40,48);
- const size=48*creatureScale(unit)*art.width/32;
- p.drawImage(art,48-size/2,64-size+48*.37,size,size);
+ const approved=art.dataset.approved==="true";
+ const size=48*creatureScale(unit)*(approved?1:art.width/32);
+ p.drawImage(art,48-size/2,approved?64+48*.37-size*90/96:64-size+48*.37,size,size);
  return c;
 }
 function draw2d(){
@@ -149,7 +166,7 @@ export function render(s,p,cells=[]){
  if(state===s&&["move","combat"].includes(kind)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){for(const [id,pt] of next){const old=lastPositions.get(id);if(old&&(old.x!==pt.x||old.y!==pt.y))motion.set(id,{...old,start:performance.now()})}}
  else if(state!==s||!kind)motion.clear();
  if(state!==s||matchMedia('(prefers-reduced-motion: reduce)').matches)deaths.clear();else if(state===s){for(const [id,old] of lastPositions)if(!next.has(id)&&s.units.some(u=>u.id===id&&u.dead))deaths.set(id,{unit:old,image:sprite(old),start:performance.now()});for(const id of next.keys())deaths.delete(id)}
- lastPositions=next;state=s;focus=p||null;targets=cells;paintFrame();if((motion.size||deaths.size)&&!frame)frame=requestAnimationFrame(animateFrame)
+ if(state!==s)facing.clear();lastPositions=next;state=s;focus=p||null;targets=cells;paintFrame();if((motion.size||deaths.size)&&!frame)frame=requestAnimationFrame(animateFrame)
 }
 export function setBoardTap(fn){tap=fn}
 document.querySelector("#arena").addEventListener("click",e=>{if(!tap||!targets.length)return;const b=canvas.getBoundingClientRect(),p=squareFromPoint(boardLayout(b.width,b.height),e.clientX-b.left,e.clientY-b.top);if(p)tap(p)});
