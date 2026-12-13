@@ -9,7 +9,7 @@ const server=createServer(async(req,res)=>{try{const p=resolve(root,"."+new URL(
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const browser=await chromium.launch({args:["--no-sandbox","--enable-unsafe-swiftshader"]});
 const url="http://127.0.0.1:"+server.address().port+"/";
-const seed=R.createGame(2,4,4);seed.players[0].hand=["Giant Rat"];
+const seed=R.createGame(2,4,4);seed.players[0].hand=["Giant Rat","Wall"];
 async function press(page,key){await page.waitForTimeout(80);await page.keyboard.press(key);await page.waitForTimeout(80)}
 const check=async(page,selector,expected)=>{await page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[selector,expected]);};
 try{for(const [width,height] of [[1440,900],[390,844],[806,360]]){
@@ -19,6 +19,20 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360]]){
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
  await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
+ await page.getByRole("button",{name:"Spellbook",exact:true}).click();
+ await page.getByRole("button",{name:/Giant Rat/}).click();
+ await page.getByRole("button",{name:"Cast real creature",exact:true}).click();
+ await press(page,"Space");await check(page,"#board-current","Row 4, column 1");
+ await press(page,"Enter");await check(page,"#title","Cast Giant Rat?");
+ await page.getByRole("button",{name:"Cancel",exact:true}).click();
+ await check(page,"#board-current","Row 4, column 1");
+ await page.locator("#board-prev").click();await page.locator("#board-prev").click();await page.locator("#board-prev").click();await check(page,"#board-current","Back");await page.locator("#board-current").click();
+ await page.getByRole("button",{name:"Back",exact:true}).click();
+ await page.getByRole("button",{name:/Wall/}).click();
+ await page.getByRole("button",{name:"Choose target",exact:true}).click();
+ await press(page,"Space");await check(page,"#board-current","Row 1");
+ await page.locator("#board-prev").click();await page.locator("#board-prev").click();await page.locator("#board-prev").click();await check(page,"#board-current","Back");await page.locator("#board-current").click();
+ await page.getByRole("button",{name:"Back",exact:true}).click();await page.getByRole("button",{name:"Back",exact:true}).click();
  await page.getByRole("button",{name:"Read battlefield",exact:true}).click();
  await check(page,"#title","Inspect battlefield");
  assert.equal(await page.locator("#game").getAttribute("data-choice-index"),"-1");
