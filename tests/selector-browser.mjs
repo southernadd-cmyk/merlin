@@ -13,6 +13,15 @@ const seed=R.createGame(2,4,4);seed.players[0].hand=["Giant Rat","Wall"];
 async function press(page,key){await page.waitForTimeout(80);await page.keyboard.press(key);await page.waitForTimeout(80)}
 const check=async(page,selector,expected)=>{await page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[selector,expected]);};
 try{
+ {const page=await browser.newPage();await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}))},seed);
+ await page.goto(url);await page.waitForFunction(()=>document.querySelector("#game").dataset.demo==="true");
+ assert.match(await page.locator("#summary").textContent(),/Demo.*8 wizards/);
+ await page.waitForFunction(()=>Number(document.querySelector("#game").dataset.demoEvent)>0);
+ const before=await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"));assert.deepEqual(JSON.parse(before),seed);
+ await page.locator('[data-id="continue"]').click();assert.equal(await page.locator("#game").getAttribute("data-demo"),"false");
+ assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"))),seed);
+ await page.close()}
  // Hold atlas requests until the initial loading state is visible.
  {const page=await browser.newPage();let release;const gate=new Promise(r=>release=r);
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
