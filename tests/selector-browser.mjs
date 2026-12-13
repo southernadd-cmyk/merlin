@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 import { resolve, extname } from "node:path";
 import assert from "node:assert/strict";
 import * as R from "../rules.mjs";
-const root=resolve(".");
-const server=createServer(async(req,res)=>{try{const p=resolve(root,"."+new URL(req.url,"http://localhost").pathname.replace(/\/$/,"/index.html"));if(!p.startsWith(root+"/"))throw Error("bad path");res.setHeader("Content-Type",({".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml"})[extname(p)]||"application/octet-stream");res.end(await readFile(p))}catch{res.statusCode=404;res.end()}});
+const root=resolve(process.env.MERLIN_TEST_SITE||".");
+const server=createServer(async(req,res)=>{try{const p=resolve(root,"."+new URL(req.url,"http://localhost").pathname.replace(/\/$/,"/index.html"));if(!p.startsWith(root+"/"))throw Error("bad path");res.setHeader("Content-Type",({".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".woff2":"font/woff2"})[extname(p)]||"application/octet-stream");res.end(await readFile(p))}catch{res.statusCode=404;res.end()}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const browser=await chromium.launch({args:["--no-sandbox","--enable-unsafe-swiftshader"]});
 const url="http://127.0.0.1:"+server.address().port+"/";
@@ -18,6 +18,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
+ const approved=await page.evaluate(async()=>{const {approvedArtReady,sprite}=await import("./scene.mjs");const {spriteMap}=await import("./approved-sprites.mjs");const ok=await approvedArtReady;return {ok,missing:Object.keys(spriteMap).filter((name,i)=>sprite({name,id:-100,owner:0,wizard:i<8}).dataset.approved!=="true")}});assert.equal(approved.ok,true,"Approved PNG atlases must load from the served deployment");assert.deepEqual(approved.missing,[],"No approved roster member may silently fall back to old artwork");
  await page.evaluate(async()=>{for(const font of ['Germania One','Space Grotesk']){const faces=await document.fonts.load('24px "'+font+'"');if(!faces.length||faces.some(f=>f.status!=="loaded"))throw Error("Missing local font "+font)};await document.fonts.ready});
  assert.equal(await page.title(),"MERLIN - The Battle of Camlann");assert.equal(await page.locator(".brand h1").getAttribute("aria-label"),"MERLIN - The Battle of Camlann");assert.equal(await page.locator(".brand-subtitle").textContent(),"The Battle of Camlann");
  assert.equal(await page.locator("#summary").evaluate(e=>getComputedStyle(e).textAlign),"right");assert.equal(await page.locator("#phase-label").evaluate(e=>getComputedStyle(e).textAlign),"right");

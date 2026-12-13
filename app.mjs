@@ -1,4 +1,4 @@
-import * as R from "./rules.mjs";import {paintWizard} from "./pixel-art.mjs";import {render as scene,setBoardTap,paintLibraryArt} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
+import * as R from "./rules.mjs";import {paintWizard} from "./pixel-art.mjs";import {wizardCanvas} from "./approved-equipment.mjs";import {render as scene,setBoardTap,paintLibraryArt,approvedArtReady} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
 import {categories,categorySpells,libraryPages} from "./spell-library.mjs";
 import {createGameAudio,soundMode,cueFor} from "./game-audio.mjs";
 import {ownershipName} from "./ownership-bases.mjs";
@@ -24,7 +24,7 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  stopRivalPlayback();audio.stop();
  boardMode=board;$("game").classList.toggle("board-picker",!!board);$("board-controls").hidden=!board;$("caption").hidden=!board;$("caption").textContent=board?"Choose a highlighted row or square":"";const key=redraw?current.key:"screen-"+(++menuSerial);current={key,title,message,choices,eventPoint};$("game").classList.toggle("settings-screen",title.startsWith("Settings "));$("game").classList.toggle("library-menu",title==="The ancient clearing"||title==="Spell Library"||categories.some(c=>title.startsWith(c.name+" ")));$("game").dataset.effect=effect;$("game").dataset.spellEffect=spellEffect;$("game").dataset.effectOrigin=effectOrigin?JSON.stringify(effectOrigin):"";$("game").dataset.attackKind=attackKind;$("game").dataset.eventKey=key;
  const rival=game?.rivalTurn,active=rival?game.players[rival.owner]:game?.players[0],isEvent=!!eventPoint||!!effect;
- const portrait=$("wizard-portrait");portrait.hidden=!game||(!board&&!isEvent&&title!=="Choose a spell"&&title!=="Move and fight");if(!portrait.hidden&&active){const ctx=portrait.getContext("2d");ctx.clearRect(0,0,32,32);paintWizard(ctx,R.wizard(game,active.id)||{owner:active.id})}
+ const portrait=$("wizard-portrait");portrait.dataset.artSource="";portrait.hidden=!game||(!board&&!isEvent&&title!=="Choose a spell"&&title!=="Move and fight");if(!portrait.hidden&&active){const ctx=portrait.getContext("2d");ctx.clearRect(0,0,32,32);const wizard=R.wizard(game,active.id)||{owner:active.id};const art=wizardCanvas(wizard);if(art){ctx.imageSmoothingEnabled=false;ctx.drawImage(art,0,0,32,32);portrait.dataset.artSource="approved"}else{paintWizard(ctx,wizard);portrait.dataset.artSource="legacy"}}
  $("command-kicker").textContent=title==="The ancient clearing"?"The grimoire":isEvent?(rival?"Rival turn":"Merlin’s action"):board?"Battlefield selection":game?.phase==="cast"?"The grimoire":game?.phase==="move"?"Command your army":"The enchanted realm";
  $("phase-label").textContent=game?(rival?(rival.kind==="cast"?"Rival casting":"Rival movement"):game.phase==="cast"?"Casting phase":game.phase==="move"?"Movement phase":"Battle ended"):"The ancient clearing";
  if(game?.safeMode)$("phase-label").textContent+=" · Safe Mode";
@@ -196,3 +196,5 @@ window.addEventListener("blur",cancelInput);window.addEventListener("narbe-input
 
 if(game?.pendingCast&&!game.placement&&!game.attackChain&&!game.rivalTurn){delete game.pendingCast;if(game.phase==="cast")R.startRivals(game,"cast");save()}
 title();
+
+approvedArtReady.then(()=>{const portrait=$("wizard-portrait");if(!portrait.hidden&&portrait.dataset.artSource==="legacy"&&game){const active=game.players[game.active??0];const art=active&&wizardCanvas(R.wizard(game,active.id)||{owner:active.id});if(art){const ctx=portrait.getContext("2d");ctx.clearRect(0,0,32,32);ctx.imageSmoothingEnabled=false;ctx.drawImage(art,0,0,32,32);portrait.dataset.artSource="approved"}}});
