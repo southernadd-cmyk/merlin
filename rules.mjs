@@ -1,7 +1,8 @@
 export const W=15,H=10;
-export const WIZARD_HP=3;
-export const wizardHP=u=>u?.dead?0:Math.max(1,Math.min(WIZARD_HP,u?.hp??WIZARD_HP));
-export const healthText=u=>wizardHP(u)+" of "+WIZARD_HP+" health";
+export const startingWizardHP=level=>level<=2?3:level<=4?2:1;
+export const wizardMaxHP=(u,s)=>u?.maxHP??startingWizardHP(s?.level??4);
+export const wizardHP=(u,s)=>u?.dead?0:Math.max(1,Math.min(wizardMaxHP(u,s),u?.hp??wizardMaxHP(u,s)));
+export const healthText=(u,s)=>wizardHP(u,s)+" of "+wizardMaxHP(u,s)+" health";
 export const grid=Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)}));
 export const same=(a,b)=>a.x===b.x&&a.y===b.y;
 export const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))+.5*Math.min(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
@@ -35,7 +36,7 @@ export function createGame(count=4,level=4,seed=Date.now()>>>0){
  const ability=roll()>5-Math.floor(difficulty/2)?Math.floor(roll()/4):0;
  const hand=Array.from({length:count},()=>pool[Math.floor(random(s)*pool.length)]);
  s.players.push({id:i,name:names[i],human:i===0,hand,alive:true,ability});
- const [x,y]=starts[i];s.units.push({id:s.nextId++,owner:i,name:names[i],wizard:true,hp:WIZARD_HP,x,y,attack,defence,move:1,maneuver,resist,ranged:0,range:0,remaining:1});
+ const [x,y]=starts[i];s.units.push({id:s.nextId++,owner:i,name:names[i],wizard:true,hp:startingWizardHP(level),maxHP:startingWizardHP(level),x,y,attack,defence,move:1,maneuver,resist,ranged:0,range:0,remaining:1});
  }
  say(s,"Round 1. Choose Merlin's spell.");return s;
 }
@@ -134,7 +135,7 @@ export function dismount(s,mid,t){const m=getUnit(s,mid),w=m&&riderOf(s,m);if(s.
  delete w.mountedOn;w.x=t.x;w.y=t.y;w.remaining=0;m.remaining=0;m.shot=true;say(s,w.name+" dismounts from "+m.name+".");return true;
 }
 
-export function kill(s,u){if(u.dead)return true;if(u.wizard){u.hp=Math.max(s.round===1?1:0,wizardHP(u)-1);if(u.hp>0){say(s,u.name+" survives the hit. "+healthText(u)+(s.round===1?". First-round protection is active.":"."));return false}}const w=riderOf(s,u);if(w){delete w.mountedOn;w.x=u.x;w.y=u.y;w.remaining=0;say(s,w.name+" survives the loss of "+u.name+".")}u.dead=true;releaseBlob(s,u);u.corpse=!u.wizard&&!u.illusion&&!u.undead&&!u.stationary;if(u.wizard){s.players[u.owner].alive=false;vanishCreations(s,u.owner);say(s,u.name+" falls. Their creations vanish.")}return true}
+export function kill(s,u){if(u.dead)return true;if(u.wizard){u.hp=Math.max(s.round===1?1:0,wizardHP(u,s)-1);if(u.hp>0){say(s,u.name+" survives the hit. "+healthText(u,s)+(s.round===1?". First-round protection is active.":"."));return false}}const w=riderOf(s,u);if(w){delete w.mountedOn;w.x=u.x;w.y=u.y;w.remaining=0;say(s,w.name+" survives the loss of "+u.name+".")}u.dead=true;releaseBlob(s,u);u.corpse=!u.wizard&&!u.illusion&&!u.undead&&!u.stationary;if(u.wizard){s.players[u.owner].alive=false;vanishCreations(s,u.owner);say(s,u.name+" falls. Their creations vanish.")}return true}
 export function terminal(s){if(s.phase==="over")return true;const living=s.players.filter(p=>p.alive);if(!s.players[0].alive||living.length===1){s.phase="over";s.winner=living.length===1?living[0].name:null;say(s,s.players[0].alive?"Merlin wins the battle!":"Merlin has fallen.");return true}return false}
 export function cast(s,owner,name,t,illusion=false){
  const p=spells[name],w=wizard(s,owner),hand=s.players[owner]?.hand;
@@ -228,4 +229,4 @@ export function shoot(s,id,t){const u=getUnit(s,id),v=at(s,t);if(s.phase!=="move
 export function endRound(s){if(!startRivals(s,"move"))return;while(s.rivalTurn)advanceRivals(s)}
 export const cell=p=>String.fromCharCode(65+p.x)+(p.y+1);
 export const alignment=s=>s.alignment===0?"Neutral":s.alignment>0?"Law "+s.alignment:"Chaos "+(-s.alignment);
-export function describe(s,p){const u=at(s,p),c=corpseAt(s,p),z=terrainAt(s,p);return cell(p)+": "+(u?s.players[u.owner].name+"'s "+(u.wizard?"wizard, "+healthText(u):u.name)+(u.owner===0&&u.illusion?", illusion":"")+(u.undead?", undead":"")+(riderOf(s,u)?", ridden by "+riderOf(s,u).name+", "+healthText(riderOf(s,u)):"")+(z?", sheltered in "+z.name:"")+(u.name==="Gooey Blob"&&s.units.some(v=>!v.dead&&v.trappedBy===u.id)?", holding a creature":""):z?z.name:c?"fallen "+c.name+", corpse":"empty");}
+export function describe(s,p){const u=at(s,p),c=corpseAt(s,p),z=terrainAt(s,p);return cell(p)+": "+(u?s.players[u.owner].name+"'s "+(u.wizard?"wizard, "+healthText(u,s):u.name)+(u.owner===0&&u.illusion?", illusion":"")+(u.undead?", undead":"")+(riderOf(s,u)?", ridden by "+riderOf(s,u).name+", "+healthText(riderOf(s,u),s):"")+(z?", sheltered in "+z.name:"")+(u.name==="Gooey Blob"&&s.units.some(v=>!v.dead&&v.trappedBy===u.id)?", holding a creature":""):z?z.name:c?"fallen "+c.name+", corpse":"empty");}
