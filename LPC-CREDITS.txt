@@ -182,3 +182,14 @@ Skeleton: spritesheets/head/heads/skeleton/adult/walk.png — Git blob 99d86cb59
 Zombie: spritesheets/body/bodies/zombie/walk/zombie.png — Git blob c01c56a5d5fae1a9de5d368936ef3425cb14ac5f
 Zombie: spritesheets/head/heads/zombie/adult/walk.png — Git blob 1c3795156c7a6514226f41c9f7a8a0203f31c992
 Modifications: composite south-facing first walking frame, trim transparent margins and fit to 32×32 using nearest-neighbour sampling. Source PNG sheets embedded without modification in lpc-undead.mjs; resulting sprites distributed CC BY-SA 3.0. Game code remains separate.
+
+## MB05b — natural creatures
+
+Dire Wolf: [LPC] Wolf Animation by Stephen "Redshrike" Challener (graphic artist) and William.Thompsonj (contributor). Source https://opengameart.org/content/lpc-wolf-animation ; original sheet mirrored in AntumDeluge/game-resources. Select CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) from the original author's offered licenses.
+Bear and Lion: tapatilorenzo, [LPC] bears, deer, lions and more. Giant Rat: Sevarihk, included/adapted in tapatilorenzo's same collection. Source https://opengameart.org/content/lpc-bears-deer-lions-and-more ; mirrored in tchx84/FreedomValley, which credits both authors and redistributes under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Selected CC BY 4.0 for these three sheets.
+Exact mirrored source paths and blob IDs:
+Dire Wolf: https://github.com/AntumDeluge/game-resources/blob/master/sprite/animal/wolf/PNG/original-wolfsheet2.png (blob b1ac373625d9dd299385516376b1181fc83b43db)
+Bear: https://github.com/tchx84/FreedomValley/blob/main/assets/images/LPC%20bears%20deer%20lions%20and%20more/individual%20creature%20spritesheets/bear%2C%20grizzly.png (blob 23e14e371d202423f1edc848fe121a715e0bd961)
+Lion: https://github.com/tchx84/FreedomValley/blob/main/assets/images/LPC%20bears%20deer%20lions%20and%20more/individual%20creature%20spritesheets/lion.png (blob d0472b07e76e995f691124d19c4941cfbed94bc5)
+Giant Rat: https://github.com/tchx84/FreedomValley/blob/main/assets/images/LPC%20bears%20deer%20lions%20and%20more/individual%20creature%20spritesheets/giant%20rat%20(Sevarihk).png (blob c448a74ac764ee219f5cdf10c8e1bf41cfcbb2d3)
+Modifications: select one side-facing frame per animal, remove magenta key pixels, trim transparent margins, and fit to a 32x32 cell using nearest-neighbour sampling. Source sheets embedded in lpc-animals.mjs; adapted sprites retain selected attribution licenses. Game code separate.

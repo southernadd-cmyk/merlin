@@ -4,21 +4,21 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 
 ## Summon inventory (32)
 
-| Creature | Current art after MB05a |
+| Creature | Current art after MB05b |
 |---|---|
 | King Cobra | Existing LPC |
-| Dire Wolf | Custom art — replacement needed |
+| Dire Wolf | MB05b LPC (visual review pending) |
 | Goblin | Custom art — replacement needed |
 | Crocodile | Custom art — replacement needed |
 | Faun | Custom art — replacement needed |
-| Lion | Custom art — replacement needed |
+| Lion | MB05b LPC (visual review pending) |
 | Elf | Custom art — replacement needed |
 | Orc | Custom art — replacement needed |
-| Bear | Custom art — replacement needed |
+| Bear | MB05b LPC (visual review pending) |
 | Gorilla | Custom art — replacement needed |
 | Ogre | Custom art — replacement needed |
 | Hydra | Custom art — replacement needed |
-| Giant Rat | Custom art — replacement needed |
+| Giant Rat | MB05b LPC (visual review pending) |
 | Giant | Custom art — replacement needed |
 | Horse | Existing LPC |
 | Unicorn | Custom art — replacement needed |
@@ -39,7 +39,7 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 | Skeleton | MB05a LPC (visual review pending) |
 | Zombie | MB05a LPC (visual review pending) |
 
-Coverage after successful integration: 7/32 licensed LPC, 25 still custom. This is asset provenance coverage, not a visual-quality certification.
+Coverage after successful integration: 11/32 licensed LPC, 21 still custom. This is asset provenance coverage, not a visual-quality certification.
 
 ## Other spells
 
@@ -47,9 +47,6 @@ Existing LPC: Gooey Blob, Magic Fire, Magic Wood, Shadow Wood. Still review Magi
 
 ## Next source candidates
 
-- Dire Wolf: https://opengameart.org/content/lpc-wolf-animation (verify selected frame license and credit).
-- Bear, Lion, Giant Rat: https://opengameart.org/content/lpc-bears-deer-lions-and-more (CC BY 4.0 or author-designated CC0 depending on sprite; Giant Rat is adapted from Sevarihk).
-- Goblin: https://opengameart.org/content/lpc-goblin
-- Remaining humanoids: https://opengameart.org/content/lpc-folk and the Universal LPC generator, with correct body, clothing and head layers; no floating heads.
-
-Direct OpenGameArt binary downloads unavailable in current environment; source packs must be obtained before integration. Do not substitute unrelated creatures merely to increase counts.
+- Goblin, Orc, Elf and other humanoids: Universal LPC generator with complete body, clothing and head layers. Verify per-layer attribution.
+- Dragons and mythical beasts: source individually; avoid unrelated stand-ins.
+- Natural creatures integrated from authenticated GitHub mirrors; original creator and licence references retained in LPC-CREDITS.txt.
