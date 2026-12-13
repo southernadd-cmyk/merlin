@@ -4,7 +4,7 @@ export const same=(a,b)=>a.x===b.x&&a.y===b.y;
 export const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))+.5*Math.min(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 import {spells,playableSpells,magicEffects,initialSpells,attackCount} from "./spell-data.mjs";
 export {spells,playableSpells,magicEffects,attackCount};
-const names=["Merlin","Morgana","Mordred","Nimue","Circe","Blaise","Taliesin","Viviane"],starts=[[1,4],[13,4],[7,1],[7,8],[1,1],[13,8],[1,8],[13,1]];
+export const names=["Merlin","Morgan le Fay","Nimue","Maugis","Klingsor","Atlantes","Medea","Circe"],starts=[[1,4],[13,4],[7,1],[7,8],[1,1],[13,8],[1,8],[13,1]];
 export function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
 const die=s=>1+Math.floor(random(s)*10);
 export const alive=s=>s.units.filter(u=>!u.dead&&!u.trappedBy&&!u.mountedOn);
@@ -20,7 +20,7 @@ export const protectedUnit=(s,u)=>!!(u?.wizard&&terrainAt(s,u)?.name.match(/Cast
 const vacant=(s,p)=>!at(s,p)&&!terrainAt(s,p);
 const treeNear=(s,p)=>terrain(s).some(t=>t.name==="Magic Wood"&&distance(t,p)<=1.5)||alive(s).some(t=>t.name==="Shadow Wood"&&distance(t,p)<=1.5);
 export const getUnit=(s,id)=>alive(s).find(u=>u.id===id);
-export const say=(s,m)=>{s.log.push(m);if(s.log.length>100)s.log.shift();return m};
+export const say=(s,m)=>{if(s.rivalTurn?.capture)s.rivalTurn.lines.push(m);s.log.push(m);if(s.log.length>100)s.log.shift();return m};
 export function createGame(count=4,level=4,seed=Date.now()>>>0){
  const s={version:1,seed:seed>>>0,level,round:1,phase:"cast",alignment:0,players:[],units:[],terrain:[],nextId:1,log:[]};
  const pool=initialSpells;
@@ -152,7 +152,7 @@ export function cast(s,owner,name,t,illusion=false){
  if(p.kind!=="disbelieve")s.alignment=Math.max(-127,Math.min(127,s.alignment+p.align));
  terminal(s);return true
 }
-function aiCast(s,owner){
+function chooseAICast(s,owner){
  const w=wizard(s,owner);if(!w||s.phase==="over")return;
  const opts=[];for(const name of new Set(["Disbelieve",...s.players[owner].hand])){const p=spells[name];for(const t of castTargets(s,owner,name)){
  const u=at(s,t);let score=random(s)*(9-s.level)*.5;
@@ -163,9 +163,58 @@ function aiCast(s,owner){
  else if(p.kind==="summon")score+=2+(p.attack+p.defence)*.25+chance(s,name,owner)/100;else if(p.kind==="damage")score+=u.wizard?8:4;else if(p.kind==="disbelieve")score+=u.attack*.35;else score+=.1;
  opts.push({name,t,score,illusion:p.kind==="summon"&&chance(s,name,owner)<50&&random(s)<.6})
  }}
- opts.sort((a,b)=>b.score-a.score);if(opts.length){const o=opts[0];cast(s,owner,o.name,o.t,o.illusion);while(s.attackChain){const targets=alignmentTargets(s,owner);if(!targets.length){delete s.attackChain;break}attackMore(s,targets[Math.floor(random(s)*targets.length)])}while(s.placement){const targets=terrainTargets(s,owner,o.name);if(!targets.length){finishPlacement(s);break}placeMore(s,targets[Math.floor(random(s)*targets.length)])}}
+ opts.sort((a,b)=>b.score-a.score);return opts[0]||null
 }
-export function beginMovement(s){if(s.phase!=="cast"||s.placement||s.attackChain)return;for(let i=1;i<s.players.length;i++){aiCast(s,i);if(s.phase==="over")return}advanceTerrain(s);if(s.phase==="over")return;for(const u of alive(s)){u.remaining=u.name==="Shadow Wood"?1:u.move;u.shot=false;u.engaged=undefined}s.phase="move";say(s,"Movement phase. Choose Merlin or a summoned creature.")}
+
+function prepareMovement(s){
+ if(s.phase==="over")return;for(const u of alive(s)){u.remaining=u.name==="Shadow Wood"?1:u.move;u.shot=false;u.engaged=undefined}s.phase="move";say(s,"Movement phase. Choose Merlin or a summoned creature.")
+}
+function nextRound(s){
+ if(s.phase==="over")return;
+ if(s.round>=turnLimit(s)){s.phase="over";s.winner=null;s.draw=true;say(s,"The battle ends in a draw after "+s.round+" rounds.");return}
+ s.round++;s.phase="cast";say(s,"Round "+s.round+". Choose Merlin's spell.")
+}
+export function startRivals(s,kind){
+ if(s.rivalTurn||s.phase!==kind||s.placement||s.attackChain)return false;
+ if(kind!=="cast"&&kind!=="move")return false;
+ s.rivalTurn={kind,owner:1,stage:"intro",units:null,index:0,lines:[],current:null,page:0};return true
+}
+function rivalEvent(s,title,point,action,caption="",effect=""){
+ const q=s.rivalTurn;q.lines=[];q.capture=true;
+ try{action()}finally{q.capture=false}
+ q.current={title,caption,effect,lines:q.lines.length?q.lines.slice():["No change to the battlefield."],point:point?{x:point.x,y:point.y}:null};q.page=0;
+ return q.current
+}
+export function advanceRivals(s){
+ const q=s.rivalTurn;if(!q)return null;
+ q.current=null;q.page=0;
+ if(s.phase==="over"){delete s.rivalTurn;return null}
+ while(q.owner<s.players.length){
+  const owner=q.owner,name=s.players[owner].name,w=wizard(s,owner);
+  if(!w){q.owner++;q.stage="intro";continue}
+  const title=name+(q.kind==="cast"?" — casting":" — movement");
+  if(q.stage==="intro"){q.stage=q.kind==="cast"?"spell":"units";q.units=null;q.index=0;return rivalEvent(s,title,w,()=>say(s,name+(q.kind==="cast"?" prepares a spell.":" commands their army.")))}
+  if(q.kind==="cast"){
+   if(s.attackChain){const spell=s.attackChain.name,targets=alignmentTargets(s,owner);if(!targets.length){delete s.attackChain;continue}const t=targets[Math.floor(random(s)*targets.length)];return rivalEvent(s,title,t,()=>attackMore(s,t),name+" uses "+spell+" at "+cell(t)+".","magic")}
+   if(s.placement){const spell=s.placement.name,targets=terrainTargets(s,owner,spell);if(!targets.length){finishPlacement(s);continue}const t=targets[Math.floor(random(s)*targets.length)];return rivalEvent(s,title,t,()=>placeMore(s,t),name+" places "+spell+" at "+cell(t)+".","magic")}
+   if(q.stage==="spell"){q.stage="done";const o=chooseAICast(s,owner);if(!o)return rivalEvent(s,title,w,()=>say(s,name+" passes casting."));return rivalEvent(s,title,o.t,()=>cast(s,owner,o.name,o.t,o.illusion),name+" casts "+o.name+" at "+cell(o.t)+".","magic")}
+   q.owner++;q.stage="intro";continue
+  }
+  if(!q.units)q.units=alive(s).filter(u=>u.owner===owner&&!u.hazard).map(u=>u.id);
+  if(q.index>=q.units.length){q.owner++;q.stage="intro";continue}
+  const u=getUnit(s,q.units[q.index]);if(!u){q.index++;continue}
+  if(u.wizard){const mounts=mountTargets(s,u);if(mounts.length){q.index++;const m=mounts[0];return rivalEvent(s,title,m,()=>mount(s,u.id,m),name+" chooses "+m.name+".","move")}}
+  if(u.remaining>0){const targets=alive(s).filter(v=>v.owner!==owner);
+   const options=targets.length?legalMoves(s,u).map(t=>{const v=at(s,t);return {t,score:v?(v.wizard?-20:-8):Math.min(...targets.map(a=>distance(a,t)))+random(s)*.4}}).sort((a,b)=>a.score-b.score):[];
+   if(options.length){const t=options[0].t,v=at(s,t);return rivalEvent(s,title,t,()=>move(s,u.id,t),name+"'s "+u.name+(v?" attacks "+v.name:" moves toward "+cell(t))+".",v?"combat":"move")}
+  }
+  finishUnit(s,u.id);const v=shots(s,u)[0];q.index++;
+  if(v)return rivalEvent(s,title,v,()=>shoot(s,u.id,v),name+"'s "+u.name+" fires at "+v.name+".","combat")
+ }
+ if(q.kind==="cast"&&q.stage!=="hazards"){q.stage="hazards";return rivalEvent(s,"Wild magic",null,()=>advanceTerrain(s),"Fire, blobs and magical shelters resolve.","magic")}
+ const kind=q.kind;delete s.rivalTurn;if(kind==="cast")prepareMovement(s);else nextRound(s);return null
+}
+export function beginMovement(s){if(!startRivals(s,"cast"))return;while(s.rivalTurn)advanceRivals(s)}
 export const adjacentEnemies=(s,u)=>alive(s).filter(v=>v.owner!==u.owner&&!v.hazard&&!protectedUnit(s,v)&&distance(u,v)<=1.5);
 export function legalMoves(s,u){if(!u||u.remaining<=0||u.hazard)return[];return grid.filter(t=>{const d=distance(u,t),v=at(s,t),z=terrainAt(s,t);const limit=u.engaged?1.5:u.flying?u.remaining+.5:(u.remaining>=1?1.5:0);return d>0&&d<=limit&&(!z||(u.wizard&&z.name!=="Wall"&&(z.name==="Magic Wood"||z.owner===u.owner)&&!v))&&(!v||v.owner!==u.owner&&!protectedUnit(s,v)&&v.name!=="Magic Fire")&&(!u.stationary||!!v)&&(!v?.undead||u.undead||u.magicWeapon)&&(!u.engaged||!!v)})}
 export function finishUnit(s,id){const u=getUnit(s,id);if(!u||s.phase!=="move")return false;u.remaining=0;return true}
@@ -173,10 +222,7 @@ export function move(s,id,t){const u=getUnit(s,id);if(s.phase!=="move"||!u||!leg
  const v=at(s,t);if(!v&&!u.equipment?.shadow&&u.engaged===undefined&&adjacentEnemies(s,u).length){u.engaged=die(s)-1>=u.maneuver;if(u.engaged){say(s,u.name+" is engaged and cannot move away. Attack an adjacent enemy or finish movement.");return true}}if(v){u.remaining=0;breakShadow(u);if(v.undead&&!u.undead&&!u.magicWeapon){say(s,u.name+" cannot strike the undead.");return true}if(u.attack+die(s)>v.defence+die(s)){say(s,u.name+" defeats "+v.name+".");kill(s,v);if(!u.stationary&&!at(s,t)){u.x=t.x;u.y=t.y}}else say(s,u.name+" fails to defeat "+v.name+".")}else{u.remaining=u.flying?0:Math.max(0,u.remaining-distance(u,t));u.engaged=undefined;u.x=t.x;u.y=t.y;say(s,u.name+" moves to "+cell(t)+".")}syncRider(s,u);terminal(s);return true}
 export const shots=(s,u)=>u&&u.ranged&&!u.shot&&u.remaining<=0?alive(s).filter(v=>v.owner!==u.owner&&!protectedUnit(s,v)&&v.name!=="Magic Fire"&&(!v.undead||u.undead||u.magicBow)&&distance(u,v)<=u.range+.5&&los(s,u,v)):[];
 export function shoot(s,id,t){const u=getUnit(s,id),v=at(s,t);if(s.phase!=="move"||!u||!v||!shots(s,u).some(a=>a.id===v.id))return false;u.shot=true;u.remaining=0;breakShadow(u);if(v.undead&&!u.undead&&!u.magicBow){say(s,u.name+" cannot strike the undead.");return true}if(u.ranged+die(s)>v.defence+die(s)){say(s,u.name+" shoots "+v.name+".");kill(s,v)}else say(s,u.name+"'s shot misses.");terminal(s);return true}
-export function endRound(s){if(s.phase!=="move")return;for(let i=1;i<s.players.length;i++){for(const u of alive(s).filter(u=>u.owner===i)){if(!getUnit(s,u.id))continue;if(u.wizard){const mounts=mountTargets(s,u);if(mounts.length){mount(s,u.id,mounts[0]);continue}}while(u.remaining>0&&s.phase==="move"){
- const targets=alive(s).filter(v=>v.owner!==i);if(!targets.length)break;const options=legalMoves(s,u).map(t=>{const v=at(s,t);return {t,score:v?(v.wizard?-20:-8):Math.min(...targets.map(a=>distance(a,t)))+random(s)*.4}}).sort((a,b)=>a.score-b.score);if(!options.length)break;move(s,u.id,options[0].t);
- }if(s.phase==="over")return;finishUnit(s,u.id);const v=shots(s,u)[0];if(v)shoot(s,u.id,v);if(s.phase==="over")return;}}
- if(s.round>=turnLimit(s)){s.phase="over";s.winner=null;s.draw=true;say(s,"The battle ends in a draw after "+s.round+" rounds.");return} s.round++;s.phase="cast";say(s,"Round "+s.round+". Choose Merlin's spell.");}
+export function endRound(s){if(!startRivals(s,"move"))return;while(s.rivalTurn)advanceRivals(s)}
 export const cell=p=>String.fromCharCode(65+p.x)+(p.y+1);
 export const alignment=s=>s.alignment===0?"Neutral":s.alignment>0?"Law "+s.alignment:"Chaos "+(-s.alignment);
 export function describe(s,p){const u=at(s,p),c=corpseAt(s,p),z=terrainAt(s,p);return cell(p)+": "+(u?s.players[u.owner].name+"'s "+(u.wizard?"wizard":u.name)+(u.owner===0&&u.illusion?", illusion":"")+(u.undead?", undead":"")+(riderOf(s,u)?", ridden by "+riderOf(s,u).name:"")+(z?", sheltered in "+z.name:"")+(u.name==="Gooey Blob"&&s.units.some(v=>!v.dead&&v.trappedBy===u.id)?", holding a creature":""):z?z.name:c?"fallen "+c.name+", corpse":"empty");}
