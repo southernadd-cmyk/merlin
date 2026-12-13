@@ -19,6 +19,8 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
  assert.equal(await page.locator("#caption").isVisible(),false,"No decorative location label on the battlefield");
+ const deathPoses=await page.evaluate(async()=>{const {deathPose}=await import("/scene.mjs");return [deathPose(0),deathPose(1),deathPose(.5,true),deathPose(2)]});
+ assert.equal(deathPoses[0].opacity,1);assert.equal(deathPoses[1].opacity,0);assert.equal(deathPoses[1].angle,Math.PI/2);assert.equal(deathPoses[2].angle,0);assert.equal(deathPoses[3].opacity,0);
  const scales=await page.evaluate(async()=>{const {creatureScale}=await import("/scene.mjs");return ["Green Dragon","Red Dragon","Golden Dragon","Giant","Ogre","Hydra","Goblin"].map(name=>creatureScale({name}))});
  assert.deepEqual(scales,[1.55,1.55,1.55,1.25,1.25,1.25,.98]);
  const wizardReview=await page.evaluate(async()=>{const {wizardArtReady,wizardBase}=await import("/lpc-wizards.mjs");const {paintWizard}=await import("/pixel-art.mjs");if(!await wizardArtReady)throw Error("LPC wizard decode failed");return Array.from({length:8},(_,owner)=>{const c=document.createElement("canvas");c.width=c.height=32;const p=c.getContext("2d");if(!wizardBase(p,owner))throw Error("Missing LPC base "+owner);const base=c.toDataURL();p.clearRect(0,0,32,32);paintWizard(p,{owner,equipment:{}});return {owner,base,signature:c.toDataURL()}})});
