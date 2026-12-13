@@ -7,9 +7,10 @@ const SAVE="merlin-battle-v1",PREF="merlin-options-v1";let game=null,options={co
 function load(key){try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}}
 function put(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 const saved=load(SAVE);if(saved?.version===1&&Array.isArray(saved.players)&&Array.isArray(saved.units))game=saved;Object.assign(options,load(PREF)||{});
+let demo=null,demoTimer=null,demoSeed=20261213,demoSerial=0;
 let boardMode=null;let current=null,items=[],menuSerial=0,held=null,holdTimer=null,reverse=false,brake=false,focus=null,rivalPlayback=null,rivalHeld=false;
 const audio=createGameAudio(SafeAudio,options);
-const bridge=NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>{audio.stop();return voice.speak(t)},onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){$("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){if(!voice.getSettings().ttsEnabled)audio.play("select");item.run()}}});
+const bridge=NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>{audio.stop();return voice.speak(t)},onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){$("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}if(!demo&&current?.title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){if(!voice.getSettings().ttsEnabled)audio.play("select");item.run()}}});
 const choice=(id,label,run,point=null)=>({id,label,run,point});
 const menuIcons={
  new:"M3 3l4 1 13 13-3 3L4 7 3 3z M13 17l4-4 M3 21l4-4 M21 3l-4 1-5 5 M21 3l-1 4-5 5 M3 21l4-1",
@@ -21,7 +22,7 @@ const menuIcons={
 function menuIcon(id){const path=menuIcons[id];if(!path)return null;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","menu-icon");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");p.setAttribute("d",path);svg.append(p);return svg}
 
 function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,board=null,eventPoint=null,effect="",spellEffect="",effectOrigin=null,attackKind="",mechanic=false}={}){
- stopRivalPlayback();audio.stop();
+ stopDemo();stopRivalPlayback();audio.stop();
  boardMode=board;$("game").classList.toggle("board-picker",!!board);$("board-controls").hidden=!board;$("caption").hidden=!board;$("caption").textContent=board?"Choose a highlighted row or square":"";const key=redraw?current.key:"screen-"+(++menuSerial);current={key,title,message,choices,eventPoint};$("game").classList.toggle("settings-screen",title.startsWith("Settings "));$("game").classList.toggle("library-menu",title==="The ancient clearing"||title==="Spell Library"||categories.some(c=>title.startsWith(c.name+" ")));$("game").dataset.effect=effect;$("game").dataset.spellEffect=spellEffect;$("game").dataset.effectOrigin=effectOrigin?JSON.stringify(effectOrigin):"";$("game").dataset.attackKind=attackKind;$("game").dataset.eventKey=key;
  const rival=game?.rivalTurn,active=rival?game.players[rival.owner]:game?.players[0],isEvent=!!eventPoint||!!effect;
  const portrait=$("wizard-portrait");portrait.dataset.artSource="";portrait.hidden=!game||(!board&&!isEvent&&title!=="Choose a spell"&&title!=="Move and fight");if(!portrait.hidden&&active){const ctx=portrait.getContext("2d");ctx.clearRect(0,0,32,32);const wizard=R.wizard(game,active.id)||{owner:active.id};const art=wizardCanvas(wizard);if(art){ctx.imageSmoothingEnabled=false;ctx.drawImage(art,0,0,32,32);portrait.dataset.artSource="approved"}else{paintWizard(ctx,wizard);portrait.dataset.artSource="legacy"}}
@@ -32,7 +33,7 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  $("summary").textContent=game? "Round "+game.round+"/"+R.turnLimit(game)+" · "+R.alignment(game)+" · "+game.players.filter(p=>p.alive).length+" wizards"+(R.wizard(game,0)?" · HP "+R.wizardHP(R.wizard(game,0),game)+"/"+R.wizardMaxHP(R.wizard(game,0),game):""):"One player · Merlin";
  $("game").classList.toggle("large",options.large);$("game").classList.toggle("contrast",options.contrast);
  $("choices").replaceChildren();items=choices.map(a=>{const b=document.createElement("button");b.type="button";if(boardMode)b.tabIndex=-1;b.textContent=a.displayLabel??a.label;if(a.displayLabel)b.setAttribute("aria-label",a.label);b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.addEventListener("click",()=>{if(!mechanic)bridge.align(a.id);if(!voice.getSettings().ttsEnabled)audio.play("select");a.run()});$("choices").append(b);return {...a,element:b}});
- if(mechanic){bridge.sync(null);focus=eventPoint;$("game").dataset.choiceActive="false";$("game").dataset.choiceState="suspended";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else bridge.sync({key,items},{fresh:!redraw,restoreId});scene(game,focus,boardMode?.cells||[]);if(!mechanic){
+ if(mechanic){bridge.sync(null);focus=eventPoint;$("game").dataset.choiceActive="false";$("game").dataset.choiceState="suspended";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else bridge.sync({key,items},{fresh:!redraw,restoreId});if(title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[]);if(!mechanic){
  const cue=!redraw&&(!rival||rival.page===0)?cueFor({effect,spellEffect,attackKind,message:rival?.current?.lines?.join(" ")||message,title}):null;
  const eventId=rival?JSON.stringify([game.round,rival.owner,rival.kind,rival.current?.title,rival.current?.point,rival.current?.lines]):title==="Victory"||title==="Defeat"||title==="Draw"?JSON.stringify([game?.round,title,game?.log?.at(-1)]):key;
  if(cue){voice.cancel();audio.sequence(cue,eventId).then(()=>{if(current?.key===key&&announce&&bridge.active)bridge.announce(title+". "+message)})}
@@ -41,7 +42,27 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
 }
 function save(){if(!practice)put(SAVE,game);put(PREF,options)}
 function last(){return game?.log.at(-1)||""}
-function title(){audio.stop();audio.reset();draw("The ancient clearing","You are Merlin. Defeat every rival wizard.",[choice("new","New battle",setup),...(game?[choice("continue","Continue saved battle",play)]:[]),choice("how","How to Play",()=>draw("How to Play","Choose guided practice, full rules or the ownership key.",[choice("practice","Interactive tutorial",startPractice),choice("rules","Read full rules",()=>help(title)),choice("ownership","Ownership key",()=>ownershipKey(title)),choice("back","Back",title)])),choice("library","Spell Library",libraryHome),choice("settings","Settings",()=>settings(title)),choice("exit","Exit Game",()=>exit(title))])}
+function stopDemo(){clearTimeout(demoTimer);demoTimer=null;demo=null;$("game").dataset.demo="false";$("arena").removeAttribute("aria-description")}
+function startDemo(){
+ demo=R.createDemoBattle(demoSeed++);$("game").dataset.demo="true";$("arena").setAttribute("aria-description","Silent automated battle between eight computer-controlled wizards");
+ const battle=demo;
+ function schedule(ms){demoTimer=setTimeout(step,ms)}
+ function step(){if(demo!==battle)return;if(document.hidden){schedule(500);return}
+ if(battle.phase==="over"){startDemo();return}
+ if(!battle.rivalTurn)R.startRivals(battle,battle.phase);
+ const e=R.advanceRivals(battle);
+ if(!e){schedule(100);return}
+ if(!e.effect&&e.lines.every(l=>/prepares a spell|commands their army/.test(l))){schedule(50);return}
+ const g=$("game");g.dataset.effect=e.effect||"";g.dataset.spellEffect=e.spellEffect||"";g.dataset.effectOrigin=e.origin?JSON.stringify(e.origin):"";g.dataset.attackKind=e.attackKind||"";g.dataset.eventKey="demo-"+(++demoSerial);g.dataset.demoEvent=String(demoSerial);
+ $("summary").textContent="Demo · Round "+battle.round+" · "+battle.players.filter(p=>p.alive).length+" wizards";
+ $("phase-label").textContent=e.caption||e.lines[0]||"Automated battle";
+ scene(battle,e.point,[]);
+ schedule(battle.phase==="over"?2500:e.effect==="magic"||e.effect==="combat"?900:350)
+ }
+ const g=$("game");g.dataset.effect="";g.dataset.spellEffect="";g.dataset.attackKind="";g.dataset.effectOrigin="";
+ $("summary").textContent="Demo · Round 1 · 8 wizards";$("phase-label").textContent="Automated battle";scene(battle,null,[]);schedule(500)
+}
+function title(){audio.stop();audio.reset();draw("The ancient clearing","You are Merlin. Defeat every rival wizard.",[choice("new","New battle",setup),...(game?[choice("continue","Continue saved battle",play)]:[]),choice("how","How to Play",()=>draw("How to Play","Choose guided practice, full rules or the ownership key.",[choice("practice","Interactive tutorial",startPractice),choice("rules","Read full rules",()=>help(title)),choice("ownership","Ownership key",()=>ownershipKey(title)),choice("back","Back",title)])),choice("library","Spell Library",libraryHome),choice("settings","Settings",()=>settings(title)),choice("exit","Exit Game",()=>exit(title))]);startDemo()}
 function libraryHome(){draw("Spell Library","Browse all spells. Casting chances are base values; alignment and wizard ability may improve them.",[...categories.map((c,i)=>choice("category-"+i,c.name,()=>libraryCategory(i))),choice("back","Main Menu",title)])}
 function libraryCategory(i,page=0){
  const c=categories[i],entries=categorySpells(c);
