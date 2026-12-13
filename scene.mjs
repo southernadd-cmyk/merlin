@@ -23,7 +23,7 @@ const lpcCreatures=makeLpcCreatures(()=>paintFrame());
 const lpc=makeDecorations(()=>paintFrame());
 const colors=["#e5cc77","#bd5355","#8bc6ee","#c7a0e2","#83cb79","#df9456","#d9d9df","#ec8db7"];
 const canvas=document.querySelector("#fallback"),host=document.querySelector("#three"),overlay=document.querySelector("#board-overlay");
-let targets=[],tap=null,project2d=null,lastCue="",lastPositions=new Map(),motion=new Map(),frame=0;let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
+let targets=[],tap=null,project2d=null,lastCue="",lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 export function creatureScale(u){if(u.wizard)return .98;switch(u.name){case "Green Dragon":case "Red Dragon":case "Golden Dragon":return 1.55;case "Giant":case "Ogre":case "Hydra":return 1.25;default:return .98}}
 function sprite(u){const c=document.createElement("canvas");c.width=32;c.height=32;const p=c.getContext("2d");p.imageSmoothingEnabled=false;const r=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
  const coat=colors[u.owner];r(8,27,16,2,"#101a13");const m=motion.get(u.id);if(u.name==="Horse"&&mounts.draw(p,horseFrame(m?performance.now()-m.start:null),0,0,32,32,!!m&&u.x<m.x)){}else if(humanoids.draw(p,u.name)){}else if(spirits.draw(p,u.name)){}else if(animals.draw(p,u.name)){}else if(winged.draw(p,u.name)){}else if(fantasy.draw(p,u.name)){}else if(undead.draw(p,u.name)){}else if(lpcCreatures.draw(p,u.name)){}else if(u.name==="Magic Fire"&&lpc.draw(p,3,0,0,32)){}else if(u.name==="Magic Fire"){r(5,22,22,6,"#a84b21");r(7,14,6,12,"#f08732");r(12,7,6,20,"#f4b344");r(18,12,8,15,"#d56222");r(15,16,4,11,"#fff4b5")}
@@ -33,6 +33,8 @@ function sprite(u){const c=document.createElement("canvas");c.width=32;c.height=
  else if(u.wizard){paintWizard(p,u);mounts.cape(p,u)}
  else paintCreature(p,u.name);
  const rider=state&&riderOf(state,u);if(rider){r(10,3,10,3,"#261e16");r(13,0,5,5,colors[rider.owner]);r(13,6,5,5,"#e2b58a");r(11,10,9,7,colors[rider.owner]);r(16,10,3,6,"#e5dcc1");r(22,5,2,13,"#d6b677")}return c}
+export function deathPose(progress,spirit=false){const t=Math.max(0,Math.min(1,progress));return {opacity:1-t,angle:spirit?0:t*Math.PI/2,height:spirit?1+t*.3:1-t*.55}}
+function deathArt(d){const c=document.createElement('canvas');c.width=c.height=48;const p=c.getContext('2d');p.imageSmoothingEnabled=false;const pose=deathPose((performance.now()-d.start)/560,['Ghost','Spectre','Wraith'].includes(d.unit.name));p.globalAlpha=pose.opacity;p.translate(24,39);p.rotate(pose.angle);p.scale(1,pose.height);p.drawImage(d.image,-16,-32);return c}
 function displayPosition(u){const m=motion.get(u.id);if(!m)return u;const f=Math.min(1,(performance.now()-m.start)/240),e=1-(1-f)*(1-f);return {x:m.x+(u.x-m.x)*e,y:m.y+(u.y-m.y)*e}}
 function draw2d(){
  const ctx=canvas.getContext("2d"),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
@@ -43,6 +45,7 @@ function draw2d(){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=x0+x*scale,b=y0+y*scale;ctx.fillStyle=contrast?((x+y)%2?"#193123":"#2b4835"):["#68734b","#72794d","#667149","#7a7f53","#6d744b"][(x*37+y*17)%5];ctx.fillRect(a,b,scale,scale);if((x*13+y*7)%6===0){ctx.fillStyle="#b1ac7450";ctx.fillRect(a+scale*.17,b+scale*.72,Math.max(1,scale*.10),Math.max(1,scale*.04))}}
  for(const corpse of state?exposedCorpses(state):[]){const [x,y]=pos(corpse.x,corpse.y);ctx.fillStyle="#d0c5aa";ctx.fillRect(x-scale*.22,y-scale*.08,scale*.44,scale*.16);ctx.fillStyle="#54483d";ctx.fillRect(x-scale*.05,y-scale*.2,scale*.1,scale*.4)}
  for(const u of state?[...terrain(state),...alive(state)]:[]){const d=displayPosition(u),[x,y]=pos(d.x,d.y),size=scale*creatureScale(u);ctx.drawImage(sprite(u),x-size/2,y-size+scale*.49,size,size)}
+ for(const d of deaths.values()){const [x,y]=pos(d.unit.x,d.unit.y),size=scale*creatureScale(d.unit)*1.5;ctx.drawImage(deathArt(d),x-size/2,y-size*.8125+scale*.49,size,size)}
 }
 function drawOverlay(){
  const w=overlay.clientWidth,h=overlay.clientHeight;if(!w||!h)return;if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}
@@ -74,6 +77,7 @@ function meshBox(w,h,d,color,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),
 function fit(){if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);Object.assign(camera,cameraBounds(boardLayout(w,h)));camera.updateProjectionMatrix()}
 function disposeActors(){for(const o of actors.children){o.material?.map?.dispose();o.material?.dispose();o.geometry?.dispose()}actors.clear()}
 function draw3d(){if(!renderer)return;renderer.setClearColor(document.querySelector("#game").classList.contains("contrast")?0x000000:0xe7cc98,1);disposeActors();if(state)for(const u of [...terrain(state),...alive(state)]){const tex=new T.CanvasTexture(sprite(u));tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:true}));const d=displayPosition(u);const size=creatureScale(u);sp.position.set(d.x-(W-1)/2,.7+(size-.98)/2,d.y-(H-1)/2);sp.scale.set(size,size,1);actors.add(sp);}
+ for(const d of deaths.values()){const tex=new T.CanvasTexture(deathArt(d));tex.magFilter=tex.minFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));const size=creatureScale(d.unit)*1.5;sp.position.set(d.unit.x-(W-1)/2,.72,d.unit.y-(H-1)/2);sp.scale.set(size,size,1);actors.add(sp)}
  if(state)for(const corpse of exposedCorpses(state)){const m=new T.Mesh(new T.BoxGeometry(.56,.10,.22),new T.MeshBasicMaterial({color:0xc6bda2}));m.position.set(corpse.x-(W-1)/2,.13,corpse.y-(H-1)/2);actors.add(m)}
  for(const p of targets){const m=new T.Mesh(new T.PlaneGeometry(.83,.83),new T.MeshBasicMaterial({color:0xdfce70,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(p.x-(W-1)/2,.11,p.y-(H-1)/2);actors.add(m)}
  if(focus){const isRow=Number.isInteger(focus.row),w=isRow?W-.08:.94,y=isRow?focus.row:focus.y,x=isRow?(W-1)/2:focus.x;const m=new T.Mesh(new T.BoxGeometry(w,.12,.94),new T.MeshBasicMaterial({color:0xffed65,wireframe:true}));m.position.set(x-(W-1)/2,.18,y-(H-1)/2);actors.add(m);
@@ -87,12 +91,13 @@ function updateCue(){
  if(key!==lastCue){lastCue=key;el.getAnimations().forEach(a=>a.cancel());if(!matchMedia("(prefers-reduced-motion: reduce)").matches)el.animate([{transform:"scale(.65)",opacity:.6},{transform:"scale(1.18)",opacity:.9},{transform:"scale(1)",opacity:.85}],{duration:480,easing:"ease-out"})}
 }
 function paintFrame(){draw2d();draw3d();drawOverlay();updateCue()}
-function animateFrame(){frame=0;for(const [id,m] of motion){if(performance.now()-m.start>=240)motion.delete(id)}paintFrame();if(motion.size)frame=requestAnimationFrame(animateFrame)}
+function animateFrame(){frame=0;for(const [id,m] of motion){if(performance.now()-m.start>=240)motion.delete(id)}for(const [id,d] of deaths)if(performance.now()-d.start>=560)deaths.delete(id);paintFrame();if(motion.size||deaths.size)frame=requestAnimationFrame(animateFrame)}
 export function render(s,p,cells=[]){
- const units=s?alive(s):[],next=new Map(units.map(u=>[u.id,{x:u.x,y:u.y}])),kind=document.querySelector("#game")?.dataset.effect;
+ const units=s?alive(s):[],next=new Map(units.map(u=>[u.id,{...u,equipment:{...u.equipment}}])),kind=document.querySelector("#game")?.dataset.effect;
  if(state===s&&["move","combat"].includes(kind)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){for(const [id,pt] of next){const old=lastPositions.get(id);if(old&&(old.x!==pt.x||old.y!==pt.y))motion.set(id,{...old,start:performance.now()})}}
  else if(state!==s||!kind)motion.clear();
- lastPositions=next;state=s;focus=p||null;targets=cells;paintFrame();if(motion.size&&!frame)frame=requestAnimationFrame(animateFrame)
+ if(state!==s||matchMedia('(prefers-reduced-motion: reduce)').matches)deaths.clear();else if(state===s){for(const [id,old] of lastPositions)if(!next.has(id)&&!s.units?.some?.(u=>u.id===id&&u.alive!==false&&!u.dead))deaths.set(id,{unit:old,image:sprite(old),start:performance.now()});for(const id of next.keys())deaths.delete(id)}
+ lastPositions=next;state=s;focus=p||null;targets=cells;paintFrame();if((motion.size||deaths.size)&&!frame)frame=requestAnimationFrame(animateFrame)
 }
 export function setBoardTap(fn){tap=fn}
 document.querySelector("#arena").addEventListener("click",e=>{if(!tap||!targets.length)return;const b=canvas.getBoundingClientRect(),p=squareFromPoint(boardLayout(b.width,b.height),e.clientX-b.left,e.clientY-b.top);if(p)tap(p)});
