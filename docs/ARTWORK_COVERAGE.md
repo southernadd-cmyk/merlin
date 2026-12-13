@@ -4,12 +4,12 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 
 ## Summon inventory (32)
 
-| Creature | Current art after MB05g |
+| Creature | Current art after MB05h |
 |---|---|
 | King Cobra | Existing LPC |
 | Dire Wolf | MB05b LPC (visual review pending) |
 | Goblin | MB05c licensed fantasy pixel art (visual review pending) |
-| Crocodile | Custom art — replacement needed |
+| Crocodile | MB05h licensed fantasy pixel art (visual review pending) |
 | Faun | MB05g LPC-based art (visual review pending) |
 | Lion | MB05b LPC (visual review pending) |
 | Elf | MB05g LPC-based art (visual review pending) |
@@ -39,7 +39,7 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 | Skeleton | MB05a LPC (visual review pending) |
 | Zombie | MB05a LPC (visual review pending) |
 
-Coverage after successful integration: 26/32 sourced/licensed sprites (18 LPC-based, 8 compatible fantasy sprites), 6 still custom. This is asset provenance coverage, not a visual-quality certification.
+Coverage after successful integration: 27/32 sourced/licensed sprites (18 LPC-based, 9 compatible fantasy sprites), 5 still custom. This is asset provenance coverage, not a visual-quality certification.
 
 ## Other spells
 
@@ -47,5 +47,5 @@ Existing LPC: Gooey Blob, Magic Fire, Magic Wood, Shadow Wood. Still review Magi
 
 ## Next source candidates
 
-- Remaining Crocodile, Gorilla, Hydra, Gryphon, Manticore and Harpy need sourcing or bespoke matching art.
+- Remaining Gorilla, Hydra, Gryphon, Manticore and Harpy need sourcing or bespoke matching art.
 - Review all spell visuals after completing creature coverage.
