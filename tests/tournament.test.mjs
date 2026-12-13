@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {battle,aggregate} from "../scripts/tournament-lib.mjs";
+test("complete seeded battles at all levels, normal and controlled",()=>{const rows=[];for(const isolated of [false,true])for(let level=1;level<=8;level++)rows.push(battle({level,seed:19,count:2,isolated}));assert.equal(rows.length,16);assert.ok(rows.every(r=>r.draw||r.winner||!r.merlinAlive));assert.ok(rows.every(r=>r.casts>0));assert.equal(aggregate(rows).reduce((s,r)=>s+r.battles,0),16)});
+test("tournament deterministic and safe mode survives",()=>{const p={level:8,seed:21,count:2,safeMode:true};const a=battle(p);assert.equal(a.merlinAlive,true);assert.deepEqual(a,battle(p))});
