@@ -18,6 +18,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
+ assert.equal(await page.locator("#caption").isVisible(),false,"No decorative location label on the battlefield");
  const art=await page.evaluate(async()=>{const {lpcData}=await import("/lpc-decorations.mjs");const im=new Image();im.src=lpcData;await im.decode();return [im.naturalWidth,im.naturalHeight]});assert.deepEqual(art,[128,32]);
  const atlas=await page.evaluate(async()=>{const {creatureAtlas,atlasSlots}=await import("/lpc-creatures.mjs");const im=new Image();im.src=creatureAtlas;await im.decode();const c=document.createElement("canvas");c.width=256;c.height=32;const ctx=c.getContext("2d");ctx.drawImage(im,0,0);return {size:[im.naturalWidth,im.naturalHeight],cells:Object.values(atlasSlots).map(i=>ctx.getImageData(i*32,0,32,32).data.some((v,j)=>j%4===3&&v>0))}});assert.deepEqual(atlas.size,[256,32]);assert.ok(atlas.cells.every(Boolean));
  const mounts=await page.evaluate(async()=>{const {mountAtlas}=await import("/lpc-mounts.mjs");const im=new Image();im.src=mountAtlas;await im.decode();const c=document.createElement("canvas");c.width=160;c.height=32;const ctx=c.getContext("2d");ctx.drawImage(im,0,0);return {size:[im.naturalWidth,im.naturalHeight],cells:[0,1,2,3,4].map(i=>ctx.getImageData(i*32,0,32,32).data.some((v,j)=>j%4===3&&v>0))}});assert.deepEqual(mounts.size,[160,32]);assert.ok(mounts.cells.every(Boolean));
@@ -56,6 +57,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await press(page,"Enter");await check(page,"#title","Square information");
  await page.getByRole("button",{name:"Back to square",exact:true}).click();
  await check(page,"#board-current","Column 1");
+ assert.equal(await page.locator("#caption").isVisible(),true,"Selection guidance remains available while choosing squares");
  // An overhead board uses the same layout for display and pointer coordinates.
  const rect=await page.locator("#fallback").boundingBox(),layout=await page.evaluate(async({w,h})=>{const {boardLayout}=await import("/board-view.mjs");const l=boardLayout(w,h);return {x0:l.x0,y0:l.y0,scale:l.scale}}, {w:rect.width,h:rect.height});
  await page.mouse.click(rect.x+layout.x0+layout.scale*2.5,rect.y+layout.y0+layout.scale*.5);
