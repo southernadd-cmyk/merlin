@@ -212,3 +212,10 @@ button.scan,button:focus-visible{background:var(--paper-texture),#88251a;border-
  #game.settings-screen #choices{grid-template-columns:repeat(2,minmax(0,1fr))}
  #game.settings-screen #command{gap:4px}
 }
+
+/* Six main-menu actions occupy three rows rather than clipping the rail.
+   Keep the established minimum target size and full spoken labels. */
+#game.library-menu #choices{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;min-width:0}
+#game.library-menu #choices button{min-height:64px;min-width:0;height:auto;white-space:normal;overflow-wrap:anywhere}
+#game.library-menu #choices button[data-menu-icon]{display:block}
+#game.library-menu #choices .menu-icon{display:none}
