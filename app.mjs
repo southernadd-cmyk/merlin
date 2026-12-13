@@ -1,10 +1,10 @@
 import * as R from "./rules.mjs";import {paintWizard} from "./pixel-art.mjs";import {render as scene,setBoardTap} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
 const $=id=>document.getElementById(id),scan=window.NarbeScanManager,voice=window.NarbeVoiceManager;
-const SAVE="merlin-battle-v1",PREF="merlin-options-v1";let game=null,options={count:4,level:4,large:false,contrast:false,sound:true};
+const SAVE="merlin-battle-v1",PREF="merlin-options-v1";let game=null,options={count:4,level:4,large:false,contrast:false,sound:true,rivalAuto:true,rivalPace:0};
 function load(key){try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}}
 function put(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 const saved=load(SAVE);if(saved?.version===1&&Array.isArray(saved.players)&&Array.isArray(saved.units))game=saved;Object.assign(options,load(PREF)||{});
-let boardMode=null;let current=null,items=[],menuSerial=0,held=null,holdTimer=null,reverse=false,brake=false,focus=null;
+let boardMode=null;let current=null,items=[],menuSerial=0,held=null,holdTimer=null,reverse=false,brake=false,focus=null,rivalPlayback=null,rivalHeld=false;
 SafeAudio.preload("select");SafeAudio.setEnabled(options.sound);
 const bridge=NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>voice.speak(t),onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){$("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){SafeAudio.play("select");item.run()}}});
 const choice=(id,label,run,point=null)=>({id,label,run,point});
@@ -16,7 +16,8 @@ const menuIcons={
  exit:"M4 21V10a8 8 0 0 1 16 0v11H4z M8 21V11a4 4 0 0 1 8 0v10 M14 15h.1 M2 21h20"};
 function menuIcon(id){const path=menuIcons[id];if(!path)return null;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","menu-icon");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");p.setAttribute("d",path);svg.append(p);return svg}
 
-function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,board=null,eventPoint=null,effect=""}={}){
+function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,board=null,eventPoint=null,effect="",mechanic=false}={}){
+ stopRivalPlayback();
  boardMode=board;$("game").classList.toggle("board-picker",!!board);$("board-controls").hidden=!board;$("caption").hidden=!board;$("caption").textContent=board?"Choose a highlighted row or square":"";const key=redraw?current.key:"screen-"+(++menuSerial);current={key,title,message,choices,eventPoint};$("game").classList.toggle("settings-screen",title.startsWith("Settings "));$("game").dataset.effect=effect;$("game").dataset.eventKey=key;
  const rival=game?.rivalTurn,active=rival?game.players[rival.owner]:game?.players[0],isEvent=!!eventPoint||!!effect;
  const portrait=$("wizard-portrait");portrait.hidden=!game||(!board&&!isEvent&&title!=="Choose a spell"&&title!=="Move and fight");if(!portrait.hidden&&active){const ctx=portrait.getContext("2d");ctx.clearRect(0,0,32,32);paintWizard(ctx,R.wizard(game,active.id)||{owner:active.id})}
@@ -25,8 +26,8 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  $("title").textContent=title;$("message").textContent=message;
  $("summary").textContent=game? "Round "+game.round+"/"+R.turnLimit(game)+" · "+R.alignment(game)+" · "+game.players.filter(p=>p.alive).length+" wizards":"One player · Merlin";
  $("game").classList.toggle("large",options.large);$("game").classList.toggle("contrast",options.contrast);
- $("choices").replaceChildren();items=choices.map(a=>{const b=document.createElement("button");b.type="button";if(boardMode)b.tabIndex=-1;b.textContent=a.displayLabel??a.label;if(a.displayLabel)b.setAttribute("aria-label",a.label);b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.addEventListener("click",()=>{bridge.align(a.id);SafeAudio.play("select");a.run()});$("choices").append(b);return {...a,element:b}});
- bridge.sync({key,items},{fresh:!redraw,restoreId});scene(game,focus,boardMode?.cells||[]);if(announce)bridge.announce(title+". "+message);
+ $("choices").replaceChildren();items=choices.map(a=>{const b=document.createElement("button");b.type="button";if(boardMode)b.tabIndex=-1;b.textContent=a.displayLabel??a.label;if(a.displayLabel)b.setAttribute("aria-label",a.label);b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.addEventListener("click",()=>{if(!mechanic)bridge.align(a.id);SafeAudio.play("select");a.run()});$("choices").append(b);return {...a,element:b}});
+ if(mechanic){bridge.sync(null);focus=eventPoint;$("game").dataset.choiceActive="false";$("game").dataset.choiceState="suspended";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else bridge.sync({key,items},{fresh:!redraw,restoreId});scene(game,focus,boardMode?.cells||[]);if(announce&&!mechanic)bridge.announce(title+". "+message);
 }
 function save(){put(SAVE,game);put(PREF,options)}
 function last(){return game?.log.at(-1)||""}
@@ -34,7 +35,7 @@ function title(){draw("The ancient clearing","You are Merlin. Defeat every rival
 function setup(){draw("Prepare for battle","One human wizard. Every rival is computer controlled.",[choice("rivals","Rivals: "+(options.count-1),()=>{options.count=options.count===8?2:options.count+1;save();setup()}),choice("level","Computer level: "+options.level,()=>{options.level=options.level===8?1:options.level+1;save();setup()}),choice("start","Begin as Merlin",()=>game&&game.phase!=="over"?confirm("Replace saved battle?","The existing battle will be lost.",setup,newGame):newGame()),choice("back","Back",title)])}
 function newGame(){game=R.createGame(options.count,options.level);save();play()}
 function confirm(t,m,back,yes){draw(t,m,[choice("cancel","Cancel",back),choice("yes","Confirm",yes)])}
-const tutorial=["For a few targets, scan the highlighted squares directly. For walls, woods and larger selections, choose a row and then a column. Back returns to the chosen row. Confirm before committing an action.","You are Merlin, the only human wizard. The aim is to be the last wizard alive.","Every round has a casting phase followed by a movement phase. Each wizard may cast one spell or pass. Rivals are shown by name, one action at a time. Continue advances; Repeat information reads the event again.","Your spellbook is random and finite. Real summons can fail. Illusions always appear, but Disbelieve destroys them if correctly suspected. Enemy illusions are hidden.","Law and Chaos magic shift the universe and affect casting odds. In movement, select a wizard or creature and a legal destination. Moving onto a foe attacks it.","Equipment and Shadow Form change wizard abilities. Subversion may convert an enemy creature, and Raise Dead makes corpses into undead servants.","Magic Wood grants spells; castles shelter wizards. Fire kills enemies, while blobs trap them. Shadow trees attack without moving.","Wizards can ride their own mounts for protection and faster movement. Select Mount a creature when adjacent, then control the mount. Dismount to a free square.","Justice and Dark Power offer three attacks. Vengeance and Decree offer one. Turmoil redistributes the board. A battle that reaches its round limit is a draw.","Ranged creatures can shoot once. Defeating a wizard removes their creatures. No action is timed. Space moves the scan and Enter selects; use Auto Scan for one-switch play.","Read the battlefield to examine units by name and position. The board is not required for any decision. Pause and Settings remain available."];
+const tutorial=["For a few targets, scan the highlighted squares directly. For walls, woods and larger selections, choose a row and then a column. Back returns to the chosen row. Confirm before committing an action.","You are Merlin, the only human wizard. The aim is to be the last wizard alive.","Every round has a casting phase followed by a movement phase. Each wizard may cast one spell or pass. Rivals play automatically, one named and spoken action at a time. Press either switch to pause. When paused, you can repeat the event, step forward or resume. Rival pace and step-by-step mode are in Settings.","Your spellbook is random and finite. Real summons can fail. Illusions always appear, but Disbelieve destroys them if correctly suspected. Enemy illusions are hidden.","Law and Chaos magic shift the universe and affect casting odds. In movement, select a wizard or creature and a legal destination. Moving onto a foe attacks it.","Equipment and Shadow Form change wizard abilities. Subversion may convert an enemy creature, and Raise Dead makes corpses into undead servants.","Magic Wood grants spells; castles shelter wizards. Fire kills enemies, while blobs trap them. Shadow trees attack without moving.","Wizards can ride their own mounts for protection and faster movement. Select Mount a creature when adjacent, then control the mount. Dismount to a free square.","Justice and Dark Power offer three attacks. Vengeance and Decree offer one. Turmoil redistributes the board. A battle that reaches its round limit is a draw.","Ranged creatures can shoot once. Defeating a wizard removes their creatures. No action is timed. Space moves the scan and Enter selects; use Auto Scan for one-switch play.","Read the battlefield to examine units by name and position. The board is not required for any decision. Pause and Settings remain available."];
 function help(back,i=0){draw("How to Play "+(i+1)+"/"+tutorial.length,tutorial[i],[...(i+1<tutorial.length?[choice("next","Next",()=>help(back,i+1))]:[]),...(i?[choice("prev","Previous",()=>help(back,i-1))]:[]),choice("back","Back",back)])}
 function exit(back){confirm("Exit Game?","Your battle is saved. You will leave this game.",back,()=>{save();if(window.parent!==window){window.parent.postMessage({action:"focusBackButton"},"*")}else location.assign("https://narbehouse.github.io/bennyshub/")})}
 function settings(back,page=0,redraw=false){
@@ -46,6 +47,7 @@ function settings(back,page=0,redraw=false){
  const pages=[
  [choice("tts","Text to Speech: "+(v.ttsEnabled?"On":"Off"),()=>{voice.toggleTTS();refresh()}),voiceChoice],
  [choice("text","Large text: "+(options.large?"On":"Off"),()=>{options.large=!options.large;refresh()}),choice("contrast","High contrast: "+(options.contrast?"On":"Off"),()=>{options.contrast=!options.contrast;refresh()})],
+ [choice("rival-auto","Rival turns: "+(options.rivalAuto?"Automatic":"Step by step"),()=>{options.rivalAuto=!options.rivalAuto;refresh()}),choice("rival-pace","Rival pace: "+(["Relaxed","Normal","Fast"][options.rivalPace]||"Relaxed"),()=>{options.rivalPace=(options.rivalPace+1)%3;refresh()})],
  [choice("auto","Auto Scan: "+(s.autoScan?"On — One Switch":"Off — Two Switches"),()=>{scan.toggleAutoScan();refresh()}),choice("speed","Scan Speed: "+scan.getScanInterval()/1000+" seconds",()=>{scan.cycleScanSpeed();refresh()})],
  [choice("sensitivity","Input Sensitivity: "+scan.getInputSensitivity()+" ms",()=>{scan.cycleInputSensitivity();refresh()}),choice("sound","Sound Effects: "+(options.sound?"On":"Off"),()=>{options.sound=!options.sound;SafeAudio.setEnabled(options.sound);refresh()})],
  [choice("reset","Reset Progress",()=>confirm("Reset Progress?","This deletes the saved battle.",()=>settings(back,page),()=>{game=null;save();title()}))]];
@@ -76,12 +78,56 @@ function spell(n){const p=R.spells[n],t=R.castTargets(game,0,n);let info=p.kind=
  if(R.magicEffects[n])info=R.magicEffects[n]+" Casting chance: "+R.chance(game,n)+" percent.";
  draw(n,info,[...(t.length?[choice("real",p.kind==="summon"?"Cast real creature":"Choose target",()=>targets(n,false)),...(p.kind==="summon"?[choice("illusion","Cast illusion",()=>targets(n,true))]:[])]:[choice("none","No legal targets; return",book)]),choice("back","Back",book),choice("pause","Pause",()=>pause(()=>spell(n)))])}
 function targets(n,illusion){boardSelect("Choose target",n+(illusion?" — illusion":""),R.castTargets(game,0,n),(t,returnToSquare)=>confirm("Cast "+n+"?","Target "+R.describe(game,t)+(illusion?". Illusion.":". Real spell."),returnToSquare,()=>{if(R.cast(game,0,n,t,illusion)){if(game.phase!=="over")game.pendingCast=true;save();if(game.placement)return placement();if(game.attackChain)return chain();const result=last();draw("Spell result",result,[choice("continue","Continue to rivals",()=>{if(game.phase!=="over")finishCast();else play()}),choice("repeat","Repeat information",()=>bridge.announce(result)),choice("pause","Pause",()=>pause(()=>{if(game.phase!=="over")finishCast();else play()}))],{eventPoint:t,effect:"magic"})}else play()}),()=>spell(n),{spell:n})}
-function rivalScreen(){
+// Automatic rival playback is a MECHANIC: no scan choices run while it
+// advances. Either switch pauses on release; all stationary choices use
+// the normal shared scanner. Each event is saved before narration begins.
+function stopRivalPlayback(){
+ const p=rivalPlayback;if(!p)return;rivalPlayback=null;clearTimeout(p.timer);
+ p.ticket?.cancel();voice.cancel();
+}
+function pauseRivals(notice="",announce=true){
+ stopRivalPlayback();rivalScreen({manual:true,notice,announce});
+}
+function advanceRival(q,manual){
+ if(game?.rivalTurn!==q)return;
+ stopRivalPlayback();
+ if(q.page+1<q.current.lines.length)q.page++;else R.advanceRivals(game);
+ save();rivalScreen({manual});
+}
+function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=false}={}){
+ stopRivalPlayback();
  const q=game?.rivalTurn;if(!q)return play();
- if(!q.current){R.advanceRivals(game);save();if(!game.rivalTurn)return play()}
+ if(!q.current){R.advanceRivals(game);save();if(!game.rivalTurn)return play();intro=true}
  const e=q.current;if(!e)return play();
  const pages=e.lines.length,part=e.lines[q.page]||"",message=(q.page===0&&e.caption?e.caption+" ":"")+part;
- draw(e.title+(pages>1?" · "+(q.page+1)+"/"+pages:""),message,[choice("next",q.page+1<pages?"Next event":"Continue",()=>{if(q.page+1<pages){q.page++;save();rivalScreen()}else{R.advanceRivals(game);save();rivalScreen()}}),choice("repeat","Repeat information",()=>bridge.announce(e.title+". "+message)),choice("pause","Pause",()=>pause(rivalScreen))],{eventPoint:e.point,effect:e.effect});
+ const heading=e.title+(pages>1?" · "+(q.page+1)+"/"+pages:"");
+ const spoken=e.title+". "+message;
+ if(manual){
+  draw(heading,notice?notice+" "+message:message,[
+   choice("resume","Play automatically",()=>{options.rivalAuto=true;save();rivalScreen({manual:false,intro:true})}),
+   choice("repeat","Repeat information",()=>bridge.announce(spoken)),
+   choice("next","Next event",()=>advanceRival(q,true)),
+   choice("pause","Pause menu",()=>pause(()=>rivalScreen({manual:true})))
+  ],{eventPoint:e.point,effect:e.effect,announce});
+  return;
+ }
+ draw(heading,message,[choice("pause","Pause (either switch)",()=>pauseRivals())],{eventPoint:e.point,effect:e.effect,announce:false,mechanic:true});
+ const p={q,event:e,page:q.page,timer:null,ticket:null};rivalPlayback=p;
+ const valid=()=>rivalPlayback===p&&game?.rivalTurn===q&&q.current===e&&q.page===p.page;
+ const text=(intro?"Rivals play automatically. Press either switch to pause. ":"")+spoken;
+ const pace=[2000,1000,500][options.rivalPace]||2000;
+ const reading=Math.max(pace+500,Math.ceil(text.trim().split(/\\s+/).length/([2.5,3.5,5][options.rivalPace]||2.5)*1000));
+ const delay=ms=>{if(!valid())return;p.timer=setTimeout(()=>{if(!valid())return;if(document.hidden){pauseRivals("",false);return}if(held){delay(100);return}advanceRival(q,false)},ms)};
+ if(document.hidden){pauseRivals("",false);return}
+ p.ticket=voice.speak(text);
+ Promise.resolve(p.ticket?.finished).then(result=>{
+  if(!valid())return;
+  if(result?.reason==="end"){delay(pace);return}
+  if(result?.reason==="disabled"||!voice.getSettings().ttsEnabled){delay(reading);return}
+  // A failed, cancelled or timed-out owned ticket cannot advance past an
+  // unheard event. Leave the text visible with replay and manual controls.
+  pauseRivals("Speech could not finish. Repeat information or continue.");
+ },()=>{if(valid())pauseRivals("Speech could not finish. Repeat information or continue.")});
 }
 function report(back){list("Battle report","Recent events, newest first.",game.log.slice(-20).reverse().map((m,i)=>choice("event-"+i,m,()=>draw("Battle event",m,[choice("repeat","Repeat information",()=>bridge.announce(m)),choice("back","Back",()=>report(back))]))),back)}
 function chain(){const q=game.attackChain;if(!q)return finishCast();boardSelect(q.name+" — additional attack",last()+" "+q.left+" attacks left.",R.alignmentTargets(game,0),(t,returnToSquare)=>confirm("Attack with "+q.name+"?",R.describe(game,t),returnToSquare,()=>{R.attackMore(game,t);save();if(game.attackChain)chain();else draw("Spell result",last(),[choice("continue","Continue to rivals",finishCast),choice("repeat","Repeat information",()=>bridge.announce(last())),choice("pause","Pause",()=>pause(finishCast))])}),()=>pause(chain),{spell:q.name,extras:[choice("done","Finish attacks",()=>confirm("Finish attacks?","Unused attacks will be lost.",chain,finishCast))]})}
@@ -91,10 +137,10 @@ function unit(id,returnToArmy=army){const u=R.getUnit(game,id);if(!u)return play
 function ridingTargets(id,down){const u=R.getUnit(game,id);if(!u)return army();const ts=down?R.dismountTargets(game,u):R.mountTargets(game,u);boardSelect(down?"Dismount":"Choose mount",down?"Choose an empty adjacent square.":"Choose a friendly mount.",ts,(t,back)=>confirm(down?"Dismount wizard?":"Ride "+t.name+"?",R.describe(game,t),back,()=>{(down?R.dismount:R.mount)(game,id,t);save();draw("Action result",last(),[choice("continue","Choose another unit",army),choice("repeat","Repeat information",()=>bridge.announce(last())),choice("pause","Pause",()=>pause(army))])}),()=>unit(id))}
 function moveTargets(id,shoot){const u=R.getUnit(game,id),ts=shoot?R.shots(game,u):R.legalMoves(game,u);boardSelect(shoot?"Ranged target":"Destination",u.name+" at "+R.cell(u),ts,(t,returnToSquare)=>confirm(shoot?"Fire?":"Move or attack?",R.describe(game,t),returnToSquare,()=>{const effect=shoot||R.at(game,t)?"combat":"move";(shoot?R.shoot:R.move)(game,id,t);save();if(game.phase==="over")play();else draw("Action result",last(),[choice("continue","Continue",()=>unit(id)),choice("army","Choose another unit",army),choice("pause","Pause",()=>pause(()=>unit(id)))],{eventPoint:t,effect})}),()=>unit(id))}
 function inspect(back){boardSelect("Inspect battlefield","Inspect any square without changing the battle.",R.grid,(p,returnToSquare)=>{const u=R.at(game,p),z=R.terrainAt(game,p),description=coordinates(p)+". "+R.describe(game,p)+(u?". Combat "+u.attack+", defence "+u.defence+", movement "+u.move+", manoeuvre "+u.maneuver+", magic resistance "+u.resist+(u.flying?", flying":"")+(u.undead?", undead":"")+(u.ranged?", ranged combat "+u.ranged+", range "+u.range:""):"")+(z?". "+R.magicEffects[z.name]:"");draw("Square information",description,[choice("repeat","Repeat information",()=>bridge.announce(description)),choice("back","Back to square",returnToSquare),choice("return","Return to game",back)])},back,{forceGrid:true})}
-function cancelInput(){clearTimeout(holdTimer);held=null;reverse=false;brake=false;bridge.cancelInput()}
+function cancelInput(){clearTimeout(holdTimer);held=null;reverse=false;brake=false;rivalHeld=false;bridge.cancelInput();if(rivalPlayback)pauseRivals("",false)}
 function code(e){return e.code==="NumpadEnter"?"Enter":e.code}
-window.addEventListener("keydown",e=>{const k=code(e);if(k!=="Space"&&k!=="Enter")return;e.preventDefault();if(e.repeat||held)return;held=k;reverse=false;brake=k==="Space"&&bridge.brakePress();if(!brake)bridge.setInputHeld(true);if(k==="Space"&&!scan.getSettings().autoScan){const backwards=()=>{reverse=true;bridge.step(-1);holdTimer=setTimeout(backwards,scan.getScanInterval())};holdTimer=setTimeout(backwards,500)}});
-window.addEventListener("keyup",e=>{const k=code(e);if(k!=="Space"&&k!=="Enter")return;e.preventDefault();if(held!==k)return;clearTimeout(holdTimer);held=null;if(brake){bridge.brakeRelease();brake=false;return}bridge.setInputHeld(false);if(reverse){reverse=false;return}if(k==="Space"&&!scan.getSettings().autoScan)bridge.step(1);else bridge.select()});
+window.addEventListener("keydown",e=>{const k=code(e);if(k!=="Space"&&k!=="Enter")return;e.preventDefault();if(e.repeat||held)return;held=k;if(rivalPlayback){rivalHeld=true;return}reverse=false;brake=k==="Space"&&bridge.brakePress();if(!brake)bridge.setInputHeld(true);if(k==="Space"&&!scan.getSettings().autoScan){const backwards=()=>{reverse=true;bridge.step(-1);holdTimer=setTimeout(backwards,scan.getScanInterval())};holdTimer=setTimeout(backwards,500)}});
+window.addEventListener("keyup",e=>{const k=code(e);if(k!=="Space"&&k!=="Enter")return;e.preventDefault();if(held!==k)return;clearTimeout(holdTimer);held=null;if(rivalHeld){rivalHeld=false;if(rivalPlayback)pauseRivals();return}if(brake){bridge.brakeRelease();brake=false;return}bridge.setInputHeld(false);if(reverse){reverse=false;return}if(k==="Space"&&!scan.getSettings().autoScan)bridge.step(1);else bridge.select()});
 window.addEventListener("blur",cancelInput);window.addEventListener("narbe-input-cancelled",cancelInput);document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelInput()});
 
 if(game?.pendingCast&&!game.placement&&!game.attackChain&&!game.rivalTurn){delete game.pendingCast;if(game.phase==="cast")R.startRivals(game,"cast");save()}
