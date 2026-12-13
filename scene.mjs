@@ -8,7 +8,9 @@ import {makeUndeadArt} from "./lpc-undead.mjs";
 import {makeAnimalArt} from "./lpc-animals.mjs";
 import {makeFantasyArt} from "./fantasy-creatures.mjs";
 import {makeWingedArt} from "./winged-creatures.mjs";
+import {makeHumanoidArt} from "./lpc-humanoids.mjs";
 import {makeSpiritArt} from "./spirit-creatures.mjs";
+const humanoids=makeHumanoidArt(()=>paintFrame());
 const spirits=makeSpiritArt(()=>paintFrame());
 const winged=makeWingedArt(()=>paintFrame());
 const fantasy=makeFantasyArt(()=>paintFrame());
@@ -21,7 +23,7 @@ const colors=["#e5cc77","#bd5355","#8bc6ee","#c7a0e2","#83cb79","#df9456","#d9d9
 const canvas=document.querySelector("#fallback"),host=document.querySelector("#three"),overlay=document.querySelector("#board-overlay");
 let targets=[],tap=null,project2d=null,lastCue="",lastPositions=new Map(),motion=new Map(),frame=0;let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 function sprite(u){const c=document.createElement("canvas");c.width=32;c.height=32;const p=c.getContext("2d");p.imageSmoothingEnabled=false;const r=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
- const coat=colors[u.owner];r(8,27,16,2,"#101a13");const m=motion.get(u.id);if(u.name==="Horse"&&mounts.draw(p,horseFrame(m?performance.now()-m.start:null),0,0,32,32,!!m&&u.x<m.x)){}else if(spirits.draw(p,u.name)){}else if(winged.draw(p,u.name)){}else if(fantasy.draw(p,u.name)){}else if(animals.draw(p,u.name)){}else if(undead.draw(p,u.name)){}else if(lpcCreatures.draw(p,u.name)){}else if(u.name==="Magic Fire"&&lpc.draw(p,3,0,0,32)){}else if(u.name==="Magic Fire"){r(5,22,22,6,"#a84b21");r(7,14,6,12,"#f08732");r(12,7,6,20,"#f4b344");r(18,12,8,15,"#d56222");r(15,16,4,11,"#fff4b5")}
+ const coat=colors[u.owner];r(8,27,16,2,"#101a13");const m=motion.get(u.id);if(u.name==="Horse"&&mounts.draw(p,horseFrame(m?performance.now()-m.start:null),0,0,32,32,!!m&&u.x<m.x)){}else if(humanoids.draw(p,u.name)){}else if(spirits.draw(p,u.name)){}else if(winged.draw(p,u.name)){}else if(fantasy.draw(p,u.name)){}else if(animals.draw(p,u.name)){}else if(undead.draw(p,u.name)){}else if(lpcCreatures.draw(p,u.name)){}else if(u.name==="Magic Fire"&&lpc.draw(p,3,0,0,32)){}else if(u.name==="Magic Fire"){r(5,22,22,6,"#a84b21");r(7,14,6,12,"#f08732");r(12,7,6,20,"#f4b344");r(18,12,8,15,"#d56222");r(15,16,4,11,"#fff4b5")}
  else if(u.name==="Gooey Blob"){r(3,21,26,7,"#2f6041");r(6,15,20,11,"#5da750");r(11,10,10,12,"#8ebc5b");r(8,17,5,3,"#b6d784");r(20,21,3,3,"#315943")}
  else if(u.name==="Shadow Wood"||u.name==="Magic Wood"){r(13,13,6,15,"#69492e");r(6,9,21,13,u.name==="Shadow Wood"?"#40334d":"#526c3b");r(10,4,14,12,u.name==="Shadow Wood"?"#60516f":"#7d984f");r(7,13,5,5,"#91a958");if(u.name==="Shadow Wood"){r(11,15,2,2,"#f7c46b");r(20,15,2,2,"#f7c46b")}}
  else if(u.name==="Wall"||u.name==="Magic Castle"||u.name==="Dark Citadel"){const wall=u.name==="Wall",color=u.name==="Dark Citadel"?"#535064":"#a19a7a";r(4,wall?16:9,24,19-(wall?7:0),color);r(4,wall?13:5,5,5,color);r(13,wall?13:5,5,5,color);r(23,wall?13:5,5,5,color);r(4,21,24,2,"#5d5a53");r(10,15,2,6,"#5d5a53");if(!wall){r(13,17,7,11,"#222723");r(21,5,3,5,"#ffe0a0")}}

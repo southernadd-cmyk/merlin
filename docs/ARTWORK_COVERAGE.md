@@ -4,7 +4,7 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 
 ## Summon inventory (32)
 
-| Creature | Current art after MB05e |
+| Creature | Current art after MB05f |
 |---|---|
 | King Cobra | Existing LPC |
 | Dire Wolf | MB05b LPC (visual review pending) |
@@ -16,10 +16,10 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 | Orc | MB05c licensed fantasy pixel art (visual review pending) |
 | Bear | MB05b LPC (visual review pending) |
 | Gorilla | Custom art — replacement needed |
-| Ogre | Custom art — replacement needed |
+| Ogre | MB05f LPC-based art (visual review pending) |
 | Hydra | Custom art — replacement needed |
 | Giant Rat | MB05b LPC (visual review pending) |
-| Giant | Custom art — replacement needed |
+| Giant | MB05f LPC-based art (visual review pending) |
 | Horse | Existing LPC |
 | Unicorn | MB05c LPC-based art (visual review pending) |
 | Centaur | MB05c LPC-based art (visual review pending) |
@@ -39,7 +39,7 @@ Acceptance: each spell has a legible, distinctive visual at battlefield size, co
 | Skeleton | MB05a LPC (visual review pending) |
 | Zombie | MB05a LPC (visual review pending) |
 
-Coverage after successful integration: 22/32 sourced/licensed sprites (14 LPC-based, 8 compatible fantasy sprites), 10 still custom. This is asset provenance coverage, not a visual-quality certification.
+Coverage after successful integration: 24/32 sourced/licensed sprites (16 LPC-based, 8 compatible fantasy sprites), 8 still custom. This is asset provenance coverage, not a visual-quality certification.
 
 ## Other spells
 
@@ -47,6 +47,6 @@ Existing LPC: Gooey Blob, Magic Fire, Magic Wood, Shadow Wood. Still review Magi
 
 ## Next source candidates
 
-- Elf and Ogre still need full provenance verification; do not use uncredited substitutes.
-- Remaining Crocodile, Faun, Gorilla, Hydra, Giant, Gryphon, Manticore and Harpy need sourcing or bespoke matching art.
+- Elf still needs full provenance verification; do not use uncredited substitutes.
+- Remaining Crocodile, Faun, Gorilla, Hydra, Gryphon, Manticore and Harpy need sourcing or bespoke matching art.
 - Review all spell visuals after completing creature coverage.

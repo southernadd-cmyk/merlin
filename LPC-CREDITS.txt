@@ -230,3 +230,9 @@ Vampire: https://github.com/AntumDeluge/game-resources/blob/master/sprite/creatu
 Spectre: https://github.com/arianne/stendhal/blob/a61bdba/data/sprites/monsters/undead/ghost.png (blob 56eaf4dcc3809253b542f9342e65f8781dccc6e9)
 Wraith: https://github.com/AntumDeluge/game-resources/blob/master/collection/stendhal/sprite/death/black_death.png (blob b4ac83a76de199e1fd5ddaf524e7e943f93d8261)
 Modifications: extract front-facing standing frames, key flat backdrop if present, trim, fit within a 32x32 cell, adapt the Spectre color gradient and Wraith cloth visibility. Original source PNGs embedded in spirit-creatures.mjs. Compatible fantasy artwork, not claimed to be original LPC. Game code separate.
+
+## MB05f — Giant and Ogre
+"LPC Character Bases" v3.1 by Benjamin K. Smith (BenCreating), Stephen Challener (Redshrike), dalonedrau, Durrani, Eliza Wyatt (ElizaWy), Johannes Sjölund (wulax), kheftel, madmarcel, Matthew Krohn (makrohn), MuffinElZangano, Nila122, bluecarrot16, castelonia, Pierre Vigier (pvigier), Evert, William.Thompsonj, and Zi Ye.
+Source: https://opengameart.org/content/lpc-character-bases
+License selected: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/).
+Source archive: lpc-character-bases-v3_1.zip. Giant uses bodies/muscular/idle/bronze.png and heads/human_male/idle/bronze.png; Ogre uses bodies/muscular/idle/pale_green.png and heads/orc_male/idle/pale_green.png. Modifications: composite south-facing first idle frame, add original pixel clothing, belt, hair/beard (Giant), shoulder pelt and cuff (Ogre), trim and fit to 32x32 by nearest-neighbour sampling. Adapted embedded PNGs in lpc-humanoids.mjs are distributed CC BY-SA 3.0; game code remains separate. The separate muscleman.xcf was not used.
