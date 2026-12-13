@@ -31,6 +31,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  assert.ok((await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Uncial Antiqua"));assert.ok((await page.locator("#title").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Castoro Titling"));
  if(width===1440){
  const original=await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"));
+ const ink=await page.evaluate(async()=>{const {paintAttack}=await import("/attack-effects.mjs"),c=document.createElement("canvas");c.width=200;c.height=100;const ctx=c.getContext("2d");return ["melee","ranged"].map(kind=>{ctx.clearRect(0,0,200,100);paintAttack(ctx,kind,[30,50],[130,50],.4,40);return ctx.getImageData(0,0,200,100).data.some((v,i)=>i%4===3&&v>0)})});assert.deepEqual(ink,[true,true],"Both physical attack effects must draw visible pixels");
  const click=async id=>page.locator('#choices button[data-id="'+id+'"]').click();
  const chooseSquare=async()=>{
    for(let depth=0;depth<2;depth++){
@@ -51,7 +52,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  await click("yes");await check(page,"#title","Tutorial 3/5");
  await click("move");await chooseSquare();
  await click("yes");await check(page,"#title","Tutorial 4/5");
- await click("attack");await chooseSquare();await click("yes");await check(page,"#title","Tutorial 5/5");await click("done");
+ await click("attack");await chooseSquare();await click("yes");await check(page,"#title","Tutorial 5/5");assert.equal(await page.locator("#game").getAttribute("data-attack-kind"),"melee");const attackOrigin=JSON.parse(await page.locator("#game").getAttribute("data-effect-origin"));assert.ok(Number.isInteger(attackOrigin.id)&&Number.isInteger(attackOrigin.x));await page.waitForTimeout(240);await page.screenshot({path:"artifacts/mb09-tutorial-attack.png"});await click("done");
  assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),original,"Tutorial must preserve saved battle");
  }
  if(width===1440){
