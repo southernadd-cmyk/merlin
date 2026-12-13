@@ -56,3 +56,20 @@ header .brand h1{text-align:left;text-shadow:1px 2px #311909,-1px -1px #311909,2
 }
 @media(max-width:460px){header .brand{padding-inline:4px 0}}
 #game.contrast .brand::before{display:none}
+
+/* MB08e — three hand-cut parchment patterns; no random layout shifts.
+   Art is local, and only the painted surface varies, never the hit area. */
+#game:not(.contrast) #choices button,#game:not(.contrast) #board-controls button{
+ --plaque-normal:url("command-plaque-a.svg");--plaque-selected:url("command-plaque-a-selected.svg");
+ background-image:var(--plaque-normal);cursor:pointer;
+}
+#game:not(.contrast) #choices button:nth-of-type(3n+2),#game:not(.contrast) #board-controls button:nth-of-type(2){
+ --plaque-normal:url("command-plaque-b.svg");--plaque-selected:url("command-plaque-b-selected.svg");
+}
+#game:not(.contrast) #choices button:nth-of-type(3n),#game:not(.contrast) #board-next{
+ --plaque-normal:url("command-plaque-c.svg");--plaque-selected:url("command-plaque-c-selected.svg");
+}
+#game:not(.contrast) #choices button.scan,#game:not(.contrast) #choices button:focus-visible,#game:not(.contrast) #board-controls button.scan,#game:not(.contrast) #board-controls button:focus-visible,#game:not(.contrast) #board-current:not(:disabled){
+ background-image:var(--plaque-selected);
+}
+#game:not(.contrast) #choices button:not(:disabled):active,#game:not(.contrast) #board-controls button:not(:disabled):active{filter:brightness(.86)}
