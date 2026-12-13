@@ -19,6 +19,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360]]){
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
  const art=await page.evaluate(async()=>{const {lpcData}=await import("/lpc-decorations.mjs");const im=new Image();im.src=lpcData;await im.decode();return [im.naturalWidth,im.naturalHeight]});assert.deepEqual(art,[128,32]);
+ const atlas=await page.evaluate(async()=>{const {creatureAtlas,atlasSlots}=await import("/lpc-creatures.mjs");const im=new Image();im.src=creatureAtlas;await im.decode();const c=document.createElement("canvas");c.width=256;c.height=32;const ctx=c.getContext("2d");ctx.drawImage(im,0,0);return {size:[im.naturalWidth,im.naturalHeight],cells:Object.values(atlasSlots).map(i=>ctx.getImageData(i*32,0,32,32).data.some((v,j)=>j%4===3&&v>0))}});assert.deepEqual(atlas.size,[256,32]);assert.ok(atlas.cells.every(Boolean));
  await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
  await page.getByRole("button",{name:"Spellbook",exact:true}).click();
  await page.getByRole("button",{name:/Giant Rat/}).click();
