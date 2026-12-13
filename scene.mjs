@@ -103,16 +103,16 @@ function drawOverlay(){
  for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x0+x*scale,y0);ctx.lineTo(x0+x*scale,y0+H*scale);ctx.stroke()}
  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(x0,y0+y*scale);ctx.lineTo(x0+W*scale,y0+y*scale);ctx.stroke()}
  const {fontSize,columnY,rowX}=coordinateTrack(layout);
- ctx.save();ctx.font=(contrast?"700 ":"600 ")+fontSize+"px "+(contrast?"Arial, sans-serif":"Georgia, serif");ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.save();ctx.font=(contrast?"700 ":"700 ")+fontSize+"px "+(contrast?"Arial, sans-serif":"Georgia, serif");ctx.textAlign="center";ctx.textBaseline="middle";
  const engrave=(label,x,y)=>{
   if(contrast){ctx.fillStyle="#fff";ctx.fillText(label,x,y);return}
-  // Cut into the timber: dark recessed core, narrow illuminated lower
-  // edge and dark upper edge. No bright face, outer outline or drop shadow.
+  // Pale pigment in an incised groove: dark inner upper edge and a narrow
+  // lower lip catch the light, without an external drop shadow.
   const depth=Math.max(.65,fontSize*.055);
-  ctx.fillStyle="#b99a70";ctx.fillText(label,x,y+depth);
-  ctx.fillStyle="#180f09";ctx.fillText(label,x,y-depth*.45);
+  ctx.fillStyle="#e6c99a";ctx.fillText(label,x,y+depth);
+  ctx.fillStyle="#180f09";ctx.fillText(label,x,y-depth*.65);
   const recess=ctx.createLinearGradient(0,y-fontSize*.48,0,y+fontSize*.48);
-  recess.addColorStop(0,"#170e08");recess.addColorStop(.55,"#261a10");recess.addColorStop(1,"#382719");
+  recess.addColorStop(0,"#c4a678");recess.addColorStop(.25,"#f0d9ae");recess.addColorStop(1,"#e8cf9e");
   ctx.fillStyle=recess;ctx.fillText(label,x,y);
  };
  for(let x=0;x<W;x++)engrave(String.fromCharCode(65+x),pos(x,0)[0],columnY);
