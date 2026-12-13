@@ -1,3 +1,4 @@
+import {paintSpellArt} from "./approved-spells.mjs";
 // Presentation only: spell shapes do not affect gameplay.
 export function spellStyle(name){
  switch(name){
@@ -22,5 +23,9 @@ export function paintSpell(ctx,spell,from,to,t,size){
  else if(kind==="law"){ctx.beginPath();ctx.moveTo(to[0]-size*.2,to[1]-size*.55);ctx.lineTo(...to);ctx.lineTo(to[0]+size*.2,to[1]-size*.55);ctx.stroke();ring(...to,size*(.15+.5*p))}
  else if(kind==="fire"){for(let i=0;i<5;i++){let x=to[0]+(i-2)*size*.12,y=to[1]+size*.2;ctx.beginPath();ctx.moveTo(x-size*.09,y);ctx.lineTo(x+Math.sin(i+p*5)*size*.09,y-size*(.25+.2*p));ctx.lineTo(x+size*.09,y);ctx.closePath();ctx.fill()}}
  else {ring(...to,size*(.15+.48*p));for(let i=0;i<8;i++){const q=i*Math.PI/4+p*2;let d=size*(kind==="raise"?.22:.1+.44*p);ctx.beginPath();ctx.arc(to[0]+Math.cos(q)*d,to[1]+Math.sin(q)*d-(kind==="raise"?p*size*.3:0),size*.045,0,Math.PI*2);ctx.fill()}}
+ // Approved icon travels with bolts or appears at the impact/casting point.
+ const travel=kind==="bolt"||kind==="lightning",px=travel?x:to[0],py=travel?y:to[1];
+ const scale=size*(.48+.38*Math.sin(Math.PI*p));ctx.globalAlpha=Math.sin(Math.PI*p)*.9;
+ paintSpellArt(ctx,spell,px-scale/2,py-scale/2,scale);
  ctx.restore();
 }
