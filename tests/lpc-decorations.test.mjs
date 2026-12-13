@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {boardLayout} from "../board-view.mjs";import {decorationSlots} from "../lpc-decorations.mjs";
+test("optional decoration cannot overlap the grid, labels or caption",()=>{for(const [w,h] of [[1000,800],[1600,500],[360,390],[500,250],[1000,1500]]){const l=boardLayout(w,h);for(const p of decorationSlots(l)){assert.ok(p.x>=0&&p.y>=0&&p.x+p.size<=w&&p.y+p.size<=h-42);assert.ok(p.x>=l.x0+15*l.scale||p.y+p.size<=l.y0-24)}}});

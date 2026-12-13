@@ -7,3 +7,7 @@ A single-human-player browser adaptation of Julian Gollop's 1985 Chaos: The Batt
 Run a static server from this folder, then open index.html. The Three.js module is pinned to 0.170.0 via jsDelivr; a text and Canvas fallback keeps gameplay available if WebGL or the module fails. Node 22: `node --test tests/*.test.mjs`.
 
 Accessibility target: [Benny's Hub ACCESSIBILITY.md](https://github.com/NARBEHOUSE/Narbehouse.github.io/blob/main/bennyshub/ACCESSIBILITY.md). Shared scan and speech modules retain their upstream MIT licence. Space advances; Enter selects; Auto Scan provides one-switch access. Physical hardware and complete browser journeys remain release gates.
+
+## Third-party art
+
+Selected tiles from [LPC Medieval Village Decorations](https://opengameart.org/content/lpc-medieval-village-decorations) by bluecarrot16 and contributing artists are used for the peripheral scenery and Magic Fire. The adapted art is CC BY-SA 3.0. Full author credits, source links and modifications are recorded in [LPC-CREDITS.txt](LPC-CREDITS.txt), also shipped with the playable game. The remaining custom creature and wizard sprites are unchanged.

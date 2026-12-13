@@ -18,6 +18,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360]]){
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
+ const art=await page.evaluate(async()=>{const {lpcData}=await import("/lpc-decorations.mjs");const im=new Image();im.src=lpcData;await im.decode();return [im.naturalWidth,im.naturalHeight]});assert.deepEqual(art,[128,32]);
  await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
  await page.getByRole("button",{name:"Spellbook",exact:true}).click();
  await page.getByRole("button",{name:/Giant Rat/}).click();
@@ -42,6 +43,13 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360]]){
  await press(page,"Enter");await check(page,"#title","Square information");
  await page.getByRole("button",{name:"Back to square",exact:true}).click();
  await check(page,"#board-current","Column 1");
+ // An overhead board uses the same layout for display and pointer coordinates.
+ const rect=await page.locator("#fallback").boundingBox(),layout=await page.evaluate(async({w,h})=>{const {boardLayout}=await import("/board-view.mjs");const l=boardLayout(w,h);return {x0:l.x0,y0:l.y0,scale:l.scale}}, {w:rect.width,h:rect.height});
+ await page.mouse.click(rect.x+layout.x0+layout.scale*2.5,rect.y+layout.y0+layout.scale*.5);
+ await check(page,"#title","Square information");await check(page,"#message","Row 1, column 3");
+ await page.getByRole("button",{name:"Back to square",exact:true}).click();
+ await check(page,"#board-current","Column 3");
+ assert.ok(await page.locator("#board-overlay").isVisible());
  await page.screenshot({path:"artifacts/selector-"+width+"x"+height+".png"});
  const dimensions=await page.evaluate(()=>{const a=document.querySelector("#arena").getBoundingClientRect(),c=document.querySelector("#command").getBoundingClientRect(),b=document.querySelector("#board-controls").getBoundingClientRect();return {aw:a.width,ah:a.height,cw:c.width,ch:c.height,controlsBottom:b.bottom,commandBottom:c.bottom,scrollW:document.documentElement.scrollWidth,scrollH:document.documentElement.scrollHeight}});
  assert.ok(dimensions.aw*dimensions.ah>dimensions.cw*dimensions.ch,JSON.stringify(dimensions));
