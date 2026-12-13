@@ -20,8 +20,8 @@ function outline(ctx,shape,x,y,r){
 }
 // Tabletop rim and silhouette in the lower cell strip.
 export function paintOwnership(ctx,owner,x,y,size,{contrast=false,alpha=1,secondary=false}={}){
- const id=ownership[owner]||{color:"#9c9b92",shape:"circle"},r=Math.max(3,size*(secondary?.15:.31)),cy=y+size*.39,cx=x+(secondary?size*.30:0);
- ctx.save();ctx.globalAlpha=alpha;ctx.lineJoin="round";ctx.translate(cx,cy);ctx.scale(1.4,.66);ctx.translate(-cx,-cy);
+ const id=ownership[owner]||{color:"#9c9b92",shape:"circle"},r=Math.max(3,size*(secondary?.15:.31)),cy=y+size*.44,cx=x+(secondary?size*.30:0);
+ ctx.save();ctx.globalAlpha=alpha;ctx.lineJoin="round";ctx.translate(cx,cy);ctx.scale(1.4,.82);ctx.translate(-cx,-cy);
  outline(ctx,id.shape,cx,cy+Math.max(1,r*.10),r);ctx.fillStyle="#151710";ctx.fill();
  outline(ctx,id.shape,cx,cy,r);ctx.fillStyle=contrast?"#fff":id.color;ctx.fill();ctx.strokeStyle=contrast?"#000":"#182017";ctx.lineWidth=Math.max(1.2,r*.14);ctx.stroke();
  outline(ctx,id.shape,cx,cy,r*.73);ctx.strokeStyle=contrast?"#000":"#fff7d1";ctx.lineWidth=Math.max(.8,r*.075);ctx.stroke();
@@ -29,7 +29,7 @@ export function paintOwnership(ctx,owner,x,y,size,{contrast=false,alpha=1,second
  // A second, independent visual code on the exposed front lip. Keep this
  // behind actor artwork and within the base footprint, including contrast mode.
  if(secondary)return;
- const markY=y+size*.515,markW=Math.max(1.4,size*.047),markH=Math.max(1.4,size*.045);
+ const markY=y+size*.61,markW=Math.max(1.4,size*.047),markH=Math.max(1.4,size*.045);
  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=contrast?"#000":"#182017";ctx.strokeStyle=contrast?"#fff":"#fff7d1";ctx.lineWidth=Math.max(.65,size*.015);
  const dot=(dx)=>{ctx.beginPath();ctx.arc(cx+dx*size*1.4,markY,markW*.65,0,Math.PI*2);ctx.fill();ctx.stroke()};
  const bar=(dx,w=1)=>{ctx.fillRect(cx+dx*size*1.4-markW*w/2,markY-markH/2,markW*w,markH);ctx.strokeRect(cx+dx*size*1.4-markW*w/2,markY-markH/2,markW*w,markH)};
