@@ -9,3 +9,5 @@ export function fallPose(progress,spirit=false){const t=clamp(progress),fall=cla
 export function corpseFallPose(progress){const t=clamp(progress),ease=t*t*(3-2*t);return {progress:ease,angle:ease*Math.PI/2,compression:1-.32*ease,saturation:1-.45*ease,brightness:1-.28*ease}}
 
 export function resurrectionPose(progress){const t=clamp(progress),ease=t*t*(3-2*t);return {fall:1-ease,drop:18*(1-ease),glow:.55*Math.sin(Math.PI*t)}}
+
+export function actionProgress(now,start,kind){return clamp((now-start)/timing[kind])}
