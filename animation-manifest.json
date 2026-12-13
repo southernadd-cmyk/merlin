@@ -128,6 +128,30 @@
     "Golden Dragon": {
       "fly": "anim-golden-dragon-fly.png",
       "melee": "anim-golden-dragon-melee.png"
+    },
+    "Vampire": {
+      "fly": "anim-vampire-fly.png",
+      "melee": "anim-vampire-melee.png"
+    },
+    "Ghost": {
+      "fly": "anim-ghost-fly.png",
+      "melee": "anim-ghost-melee.png"
+    },
+    "Spectre": {
+      "fly": "anim-spectre-fly.png",
+      "melee": "anim-spectre-melee.png"
+    },
+    "Wraith": {
+      "fly": "anim-wraith-fly.png",
+      "melee": "anim-wraith-melee.png"
+    },
+    "Skeleton": {
+      "walk": "anim-skeleton-walk.png",
+      "melee": "anim-skeleton-melee.png"
+    },
+    "Zombie": {
+      "walk": "anim-zombie-walk.png",
+      "melee": "anim-zombie-melee.png"
     }
   }
 }
