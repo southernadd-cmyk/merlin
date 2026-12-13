@@ -22,6 +22,8 @@ try{for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404
  assert.equal(await page.locator(".brand h1").textContent(),"MERLIN");
  const masthead=await page.evaluate(()=>{const b=document.querySelector(".brand").getBoundingClientRect(),h=document.querySelector(".brand h1").getBoundingClientRect();return {plate:b.height,logo:h.height,left:h.left,right:h.right,width:innerWidth}});
  assert.ok(masthead.logo>masthead.plate&&masthead.left>=0&&masthead.right<=masthead.width,JSON.stringify(masthead));
+ assert.equal(await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).textAlign),"left");
+ assert.ok(await page.locator(".brand h1").evaluate(e=>e.getBoundingClientRect().left-e.parentElement.getBoundingClientRect().left<=16),"Logo must start at left edge of plaque");
  assert.ok((await page.locator('#choices button').first().evaluate(e=>getComputedStyle(e).backgroundImage)).includes("command-plaque.svg"));
  assert.ok((await page.locator(".brand h1").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Uncial Antiqua"));assert.ok((await page.locator("#title").evaluate(e=>getComputedStyle(e).fontFamily)).includes("Castoro Titling"));
  if(width===1440){
