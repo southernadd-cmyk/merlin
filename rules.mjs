@@ -2,8 +2,8 @@ export const W=15,H=10;
 export const grid=Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)}));
 export const same=(a,b)=>a.x===b.x&&a.y===b.y;
 export const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))+.5*Math.min(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
-import {spells,playableSpells} from "./spell-data.mjs";
-export {spells,playableSpells};
+import {spells,playableSpells,magicEffects} from "./spell-data.mjs";
+export {spells,playableSpells,magicEffects};
 const names=["Merlin","Morgana","Mordred","Nimue","Circe","Blaise","Taliesin","Viviane"],starts=[[1,4],[13,4],[7,1],[7,8],[1,1],[13,8],[1,8],[13,1]];
 export function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
 const die=s=>1+Math.floor(random(s)*10);
@@ -29,8 +29,15 @@ export function createGame(count=4,level=4,seed=Date.now()>>>0){
 }
 export function chance(s,name,owner=0){const p=spells[name];if(!p)return 0;const bonus=p.align&&Math.sign(p.align)===Math.sign(s.alignment)?Math.floor(Math.abs(s.alignment)/4)*10:0;return Math.min(100,p.chance+bonus+(s.players[owner]?.ability||0)*10)}
 export function los(s,a,b){const n=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));for(let i=1;i<n;i++){if(at(s,{x:Math.round(a.x+(b.x-a.x)*i/n),y:Math.round(a.y+(b.y-a.y)*i/n)}))return false}return true}
-export function castTargets(s,owner,name){const w=wizard(s,owner),p=spells[name];if(!w||!p?.implemented)return[];if(p.kind==="self")return [{x:w.x,y:w.y}];if(p.kind==="summon")return grid.filter(t=>!at(s,t)&&distance(w,t)<=p.castRange);return alive(s).filter(t=>t.owner!==owner&&(p.kind==="disbelieve"?!t.wizard:distance(w,t)<=p.range&&los(s,w,t))).map(({x,y})=>({x,y}))}
-function kill(s,u){u.dead=true;if(u.wizard){s.players[u.owner].alive=false;for(const a of alive(s).filter(a=>a.owner===u.owner))a.dead=true;say(s,u.name+" falls. Their creations vanish.")}}
+export const corpseAt=(s,p)=>s.units.findLast(u=>u.dead&&u.corpse&&same(u,p));
+export const exposedCorpses=s=>grid.filter(p=>!at(s,p)&&corpseAt(s,p));
+function baseStats(w){if(!w.baseStats)w.baseStats={attack:w.attack,defence:w.defence,move:w.move,flying:!!w.flying,ranged:w.ranged,range:w.range};return w.baseStats}
+export function equipment(w){const b=baseStats(w),e=w.equipment||{};w.attack=b.attack+(e.weapon==="Magic Sword"?4:e.weapon==="Magic Knife"?2:0);w.defence=b.defence+(e.armour==="Magic Armour"?4:e.armour==="Magic Shield"?2:0)+(e.shadow?3:0);w.move=e.wings?6:e.shadow?3:b.move;w.flying=e.wings||b.flying;w.ranged=e.bow?3:b.ranged;w.range=e.bow?6:b.range;w.magicWeapon=!!e.weapon;w.magicBow=!!e.bow;return e}
+function applyBuff(w,name){baseStats(w);const e=w.equipment??={};if(name==="Magic Armour"||name==="Magic Shield")e.armour=name;else if(name==="Magic Sword"||name==="Magic Knife")e.weapon=name;else if(name==="Magic Bow")e.bow=true;else if(name==="Magic Wings")e.wings=true;else if(name==="Shadow Form"){e.shadow=true;w.engaged=undefined}equipment(w)}
+function breakShadow(w){if(w.equipment?.shadow){w.equipment.shadow=false;equipment(w)}}
+export const resistanceChance=u=>Math.max(0,Math.min(100,(9-u.resist)*10));
+export function castTargets(s,owner,name){const w=wizard(s,owner),p=spells[name];if(!w||!p?.implemented)return[];if(p.kind==="self"||p.kind==="buff")return [{x:w.x,y:w.y}];if(p.kind==="raise")return exposedCorpses(s).filter(t=>distance(w,t)<=p.castRange&&los(s,w,t));if(p.kind==="subvert")return alive(s).filter(u=>u.owner!==owner&&!u.wizard&&distance(w,u)<=p.castRange&&los(s,w,u)).map(({x,y})=>({x,y}));if(p.kind==="summon")return grid.filter(t=>!at(s,t)&&distance(w,t)<=p.castRange);return alive(s).filter(t=>t.owner!==owner&&(p.kind==="disbelieve"?!t.wizard:distance(w,t)<=p.range&&los(s,w,t))).map(({x,y})=>({x,y}))}
+function kill(s,u){u.dead=true;u.corpse=!u.wizard&&!u.illusion&&!u.undead;if(u.wizard){s.players[u.owner].alive=false;for(const a of alive(s).filter(a=>a.owner===u.owner)){a.dead=true;a.corpse=false;}say(s,u.name+" falls. Their creations vanish.")}}
 export function terminal(s){if(s.phase==="over")return true;const living=s.players.filter(p=>p.alive);if(!s.players[0].alive||living.length===1){s.phase="over";s.winner=living.length===1?living[0].name:null;say(s,s.players[0].alive?"Merlin wins the battle!":"Merlin has fallen.");return true}return false}
 export function cast(s,owner,name,t,illusion=false){
  const p=spells[name],w=wizard(s,owner),hand=s.players[owner]?.hand;
@@ -41,6 +48,9 @@ export function cast(s,owner,name,t,illusion=false){
  if(p.kind==="summon"){s.units.push({...p,id:s.nextId++,owner,x:t.x,y:t.y,illusion:!!illusion,remaining:p.move});say(s,w.name+" summons "+name+".")}
  else if(p.kind==="disbelieve"){const u=at(s,t);if(u.illusion){u.dead=true;say(s,w.name+" exposes "+u.name+" as an illusion.")}else say(s,u.name+" is real.")}
  else if(p.kind==="damage"){const u=at(s,t);if((name==="Lightning"?6:3)+die(s)>u.defence+die(s)){say(s,w.name+" strikes "+u.name+".");kill(s,u)}else say(s,u.name+" survives "+name+".")}
+ else if(p.kind==="buff"){applyBuff(w,name);say(s,w.name+" casts "+name+". "+magicEffects[name])}
+ else if(p.kind==="subvert"){const u=at(s,t);if(u.illusion||random(s)*100>=resistanceChance(u)){say(s,u.name+" resists Subversion.")}else{u.owner=owner;say(s,u.name+" joins "+w.name+".")}}
+ else if(p.kind==="raise"){const u=corpseAt(s,t);u.dead=false;u.corpse=false;u.owner=owner;u.undead=true;u.illusion=false;u.remaining=0;say(s,w.name+" raises "+u.name+" as an undead servant.")}
  else say(s,w.name+" casts "+name+".");
  if(p.kind!=="disbelieve")s.alignment=Math.max(-127,Math.min(127,s.alignment+p.align));
  terminal(s);return true
@@ -49,7 +59,10 @@ function aiCast(s,owner){
  const w=wizard(s,owner);if(!w||s.phase==="over")return;
  const opts=[];for(const name of new Set(["Disbelieve",...s.players[owner].hand])){const p=spells[name];for(const t of castTargets(s,owner,name)){
  const u=at(s,t);let score=random(s)*(9-s.level)*.5;
- if(p.kind==="summon")score+=2+(p.attack+p.defence)*.25+chance(s,name,owner)/100;else if(p.kind==="damage")score+=u.wizard?8:4;else if(p.kind==="disbelieve")score+=u.attack*.35;else score+=.1;
+ if(p.kind==="buff"){const e=w.equipment||{};const duplicate=(name==="Magic Shield"||name==="Magic Armour")?e.armour===name:(name==="Magic Sword"||name==="Magic Knife")?e.weapon===name:name==="Magic Bow"?e.bow:name==="Magic Wings"?e.wings:e.shadow;score+=duplicate?-20:3.8}
+ else if(p.kind==="raise"){const corpse=corpseAt(s,t);score+=3+(corpse.attack+corpse.defence)*.2}
+ else if(p.kind==="subvert")score+=2+resistanceChance(u)/100*(u.attack+u.defence)*.5;
+ else if(p.kind==="summon")score+=2+(p.attack+p.defence)*.25+chance(s,name,owner)/100;else if(p.kind==="damage")score+=u.wizard?8:4;else if(p.kind==="disbelieve")score+=u.attack*.35;else score+=.1;
  opts.push({name,t,score,illusion:p.kind==="summon"&&chance(s,name,owner)<50&&random(s)<.6})
  }}
  opts.sort((a,b)=>b.score-a.score);if(opts.length){const o=opts[0];cast(s,owner,o.name,o.t,o.illusion)}
@@ -59,13 +72,13 @@ export const adjacentEnemies=(s,u)=>alive(s).filter(v=>v.owner!==u.owner&&distan
 export function legalMoves(s,u){if(!u||u.remaining<=0)return[];return grid.filter(t=>{const d=distance(u,t),v=at(s,t);const limit=u.engaged?1.5:u.flying?u.remaining+.5:(u.remaining>=1?1.5:0);return d>0&&d<=limit&&(!v||v.owner!==u.owner)&&(!v?.undead||u.undead||u.magicWeapon)&&(!u.engaged||!!v)})}
 export function finishUnit(s,id){const u=getUnit(s,id);if(!u||s.phase!=="move")return false;u.remaining=0;return true}
 export function move(s,id,t){const u=getUnit(s,id);if(s.phase!=="move"||!u||!legalMoves(s,u).some(a=>same(a,t)))return false;
- const v=at(s,t);if(!v&&u.engaged===undefined&&adjacentEnemies(s,u).length){u.engaged=die(s)-1>=u.maneuver;if(u.engaged){say(s,u.name+" is engaged and cannot move away. Attack an adjacent enemy or finish movement.");return true}}if(v){u.remaining=0;if(v.undead&&!u.undead){say(s,u.name+" cannot strike the undead.");return true}if(u.attack+die(s)>v.defence+die(s)){say(s,u.name+" defeats "+v.name+".");kill(s,v);u.x=t.x;u.y=t.y}else say(s,u.name+" fails to defeat "+v.name+".")}else{u.remaining=u.flying?0:Math.max(0,u.remaining-distance(u,t));u.engaged=undefined;u.x=t.x;u.y=t.y;say(s,u.name+" moves to "+cell(t)+".")}terminal(s);return true}
-export const shots=(s,u)=>u&&u.ranged&&!u.shot&&u.remaining<=0?alive(s).filter(v=>v.owner!==u.owner&&(!v.undead||u.undead||u.magicWeapon)&&distance(u,v)<=u.range+.5&&los(s,u,v)):[];
-export function shoot(s,id,t){const u=getUnit(s,id),v=at(s,t);if(s.phase!=="move"||!u||!v||!shots(s,u).some(a=>a.id===v.id))return false;u.shot=true;u.remaining=0;if(v.undead&&!u.undead){say(s,u.name+" cannot strike the undead.");return true}if(u.ranged+die(s)>v.defence+die(s)){say(s,u.name+" shoots "+v.name+".");kill(s,v)}else say(s,u.name+"'s shot misses.");terminal(s);return true}
+ const v=at(s,t);if(!v&&!u.equipment?.shadow&&u.engaged===undefined&&adjacentEnemies(s,u).length){u.engaged=die(s)-1>=u.maneuver;if(u.engaged){say(s,u.name+" is engaged and cannot move away. Attack an adjacent enemy or finish movement.");return true}}if(v){u.remaining=0;breakShadow(u);if(v.undead&&!u.undead&&!u.magicWeapon){say(s,u.name+" cannot strike the undead.");return true}if(u.attack+die(s)>v.defence+die(s)){say(s,u.name+" defeats "+v.name+".");kill(s,v);u.x=t.x;u.y=t.y}else say(s,u.name+" fails to defeat "+v.name+".")}else{u.remaining=u.flying?0:Math.max(0,u.remaining-distance(u,t));u.engaged=undefined;u.x=t.x;u.y=t.y;say(s,u.name+" moves to "+cell(t)+".")}terminal(s);return true}
+export const shots=(s,u)=>u&&u.ranged&&!u.shot&&u.remaining<=0?alive(s).filter(v=>v.owner!==u.owner&&(!v.undead||u.undead||u.magicBow)&&distance(u,v)<=u.range+.5&&los(s,u,v)):[];
+export function shoot(s,id,t){const u=getUnit(s,id),v=at(s,t);if(s.phase!=="move"||!u||!v||!shots(s,u).some(a=>a.id===v.id))return false;u.shot=true;u.remaining=0;breakShadow(u);if(v.undead&&!u.undead&&!u.magicBow){say(s,u.name+" cannot strike the undead.");return true}if(u.ranged+die(s)>v.defence+die(s)){say(s,u.name+" shoots "+v.name+".");kill(s,v)}else say(s,u.name+"'s shot misses.");terminal(s);return true}
 export function endRound(s){if(s.phase!=="move")return;for(let i=1;i<s.players.length;i++){for(const u of alive(s).filter(u=>u.owner===i)){while(u.remaining>0&&s.phase==="move"){
  const targets=alive(s).filter(v=>v.owner!==i);if(!targets.length)break;const options=legalMoves(s,u).map(t=>{const v=at(s,t);return {t,score:v?(v.wizard?-20:-8):Math.min(...targets.map(a=>distance(a,t)))+random(s)*.4}}).sort((a,b)=>a.score-b.score);if(!options.length)break;move(s,u.id,options[0].t);
  }if(s.phase==="over")return;finishUnit(s,u.id);const v=shots(s,u)[0];if(v)shoot(s,u.id,v);if(s.phase==="over")return;}}
  s.round++;s.phase="cast";say(s,"Round "+s.round+". Choose Merlin's spell.");}
 export const cell=p=>String.fromCharCode(65+p.x)+(p.y+1);
 export const alignment=s=>s.alignment===0?"Neutral":s.alignment>0?"Law "+s.alignment:"Chaos "+(-s.alignment);
-export function describe(s,p){const u=at(s,p);return cell(p)+": "+(u?s.players[u.owner].name+"'s "+(u.wizard?"wizard":u.name)+(u.owner===0&&u.illusion?", illusion":""):"empty");}
+export function describe(s,p){const u=at(s,p),c=corpseAt(s,p);return cell(p)+": "+(u?s.players[u.owner].name+"'s "+(u.wizard?"wizard":u.name)+(u.owner===0&&u.illusion?", illusion":"")+(u.undead?", undead":""):c?"fallen "+c.name+", corpse":"empty");}
