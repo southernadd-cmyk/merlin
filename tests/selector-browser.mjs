@@ -78,7 +78,13 @@ try{
  await click("yes");await check(page,"#title","Tutorial 3/5");
  await click("move");await chooseSquare();
  await click("yes");await check(page,"#title","Tutorial 4/5");
- await click("attack");await chooseSquare();await click("yes");await check(page,"#title","Tutorial 5/5");assert.equal(await page.locator("#game").getAttribute("data-attack-kind"),"melee");const attackOrigin=JSON.parse(await page.locator("#game").getAttribute("data-effect-origin"));assert.ok(Number.isInteger(attackOrigin.id)&&Number.isInteger(attackOrigin.x));await page.waitForTimeout(240);await page.screenshot({path:"artifacts/mb09-tutorial-attack.png"});await click("done");
+ await click("attack");await chooseSquare();await click("yes");await check(page,"#title","Tutorial 5/5");assert.equal(await page.locator("#game").getAttribute("data-attack-kind"),"melee");const attackOrigin=JSON.parse(await page.locator("#game").getAttribute("data-effect-origin"));assert.ok(Number.isInteger(attackOrigin.id)&&Number.isInteger(attackOrigin.x));await page.waitForTimeout(240);await page.screenshot({path:"artifacts/mb09-tutorial-attack.png"});
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.waitForFunction(()=>matchMedia("(prefers-reduced-motion: reduce)").matches&&document.querySelector("#magic-cue").getAnimations().length===0);
+ assert.equal(await page.locator("#game").getAttribute("data-attack-kind"),"melee","Reduced motion must retain the semantic combat result");
+ await page.screenshot({path:"artifacts/mb19g-reduced-motion.png"});
+ await page.emulateMedia({reducedMotion:"no-preference"});
+ await click("done");
  assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),original,"Tutorial must preserve saved battle");
  }
  if(width===1440){
