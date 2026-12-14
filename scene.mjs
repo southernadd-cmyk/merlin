@@ -7,7 +7,7 @@ import {loadSpellArt,paintSpellArt,paintTerrainArt} from "./approved-spells.mjs"
 import {paintSpell} from "./spell-effects.mjs";
 import {paintAttack,attackStyle} from "./attack-effects.mjs";
 import {composeMounted} from "./mounted-art.mjs";
-import {paintOwnership} from "./ownership-bases.mjs";
+import {paintOwnership,paintOwnershipBadge} from "./ownership-bases.mjs";
 import {wizardArtReady} from "./lpc-wizards.mjs";
 import {connectedKinds,connectionMask,paintConnections} from "./terrain-connections.mjs";
 import {W,H,alive,cell,exposedCorpses,terrain,riderOf} from "./rules.mjs";
@@ -79,19 +79,21 @@ function displayPosition(u){if(u.stationary)return u;if(attackCue?.kind==="melee
 export function groundedArt(art,unit,contrast=false,secondary=false,alpha=1){
  const c=document.createElement("canvas");c.width=96;c.height=112;const p=c.getContext("2d");p.imageSmoothingEnabled=false;
  paintOwnership(p,unit.owner,48,64,48,{contrast,secondary,alpha});
+ const foreground=()=>paintOwnershipBadge(p,unit.owner,48,64,48,{contrast,secondary,alpha});
  // Keep the owner base intact; a separate skull glyph denotes undead status.
  if(unit.undead){p.save();p.fillStyle=contrast?"#fff":"#e1e6cf";p.strokeStyle="#18231b";p.lineWidth=2;p.beginPath();p.arc(69,75,7,0,Math.PI*2);p.fill();p.stroke();p.fillRect(65,77,8,6);p.fillStyle="#18231b";p.fillRect(65,73,3,3);p.fillRect(70,73,3,3);p.restore()}
  if(connectedKinds.has(unit.name)){const mask=state?connectionMask(unit,[...terrain(state),...alive(state)]):0;
  // Full-cell tiles meet at the grid boundaries; do not overlay the old central sprite.
  if(paintTerrainArt(p,unit.name,mask,24,40,48)){
  const a=arrivals.get(unit.name+":"+unit.x+","+unit.y+":"+unit.owner);
+ foreground();
  if(a&&unit.name!=="Wall"){const t=arrivalPose((performance.now()-a)/timing.spread,true);p.globalCompositeOperation="destination-in";p.fillStyle="rgba(0,0,0,"+t.opacity+")";p.fillRect(0,0,96,112);p.globalCompositeOperation="source-over"}
  return c;
  }
  paintConnections(p,unit.name,mask,24,40,48);
  }
  const raised=resurrections.get(unit.id);
- if(raised!==undefined){const pose=resurrectionPose((performance.now()-raised)/timing.death);p.save();p.globalAlpha=pose.glow;p.fillStyle="#a5f2bd";p.beginPath();p.ellipse(48,69,25,12,0,0,Math.PI*2);p.fill();p.restore();p.drawImage(corpseArt(unit,pose.fall,art),22,31+pose.drop,52,52);return c}
+ if(raised!==undefined){const pose=resurrectionPose((performance.now()-raised)/timing.death);p.save();p.globalAlpha=pose.glow;p.fillStyle="#a5f2bd";p.beginPath();p.ellipse(48,69,25,12,0,0,Math.PI*2);p.fill();p.restore();p.drawImage(corpseArt(unit,pose.fall,art),22,31+pose.drop,52,52);foreground();return c}
  const approved=art.dataset.approved==="true";
  const size=48*creatureScale(unit)*(approved?(art.dataset.mounted==="true"?1.5:1):art.width/32);
  const m=motion.get(unit.id),pose=m?travelPose((performance.now()-m.start)/timing.move,!!unit.flying):{lift:0,scale:1};
@@ -99,7 +101,7 @@ export function groundedArt(art,unit,contrast=false,secondary=false,alpha=1){
  const appear=a?arrivalPose((performance.now()-a)/timing.spread):{opacity:1,scale:1};
  p.save();p.globalAlpha=appear.opacity;p.translate(48,64+48*.37-pose.lift);p.scale(pose.scale*appear.scale,appear.scale/pose.scale);p.translate(-48,-(64+48*.37));
  p.drawImage(art,48-size/2,approved?64+48*.37-size*(art.dataset.mounted==="true"?138/144:90/96):64-size+48*.37,size,size);p.restore();
- return c;
+ foreground();return c;
 }
 function draw2d(){
  const ctx=canvas.getContext("2d"),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
