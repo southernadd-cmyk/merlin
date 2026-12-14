@@ -278,4 +278,29 @@ try{
  await safePage.getByRole("button",{name:"Continue saved battle",exact:true}).click();
  await check(safePage,"#phase-label","Safe Mode");
  await safePage.close();
+ // Exercise the deployed game in a real same-origin hub iframe, with two distinct identities.
+ const profilesPage=await browser.newPage({viewport:{width:1440,height:900}});
+ try{
+  await profilesPage.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+  await profilesPage.route(url+"switch/",r=>r.fulfill({contentType:"text/html",body:'<!doctype html><iframe id="profile-game" style="width:100vw;height:95vh;border:0"></iframe>'}));
+  await profilesPage.goto(url+"switch/");
+  const p1="a".repeat(32),p2="b".repeat(32),prefix=id=>"switch-hub-save-v1:"+id+":merlin:";
+  await profilesPage.evaluate(seed=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(seed));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},seed);
+  const child=profilesPage.frameLocator("#profile-game");
+  const launch=async id=>{await profilesPage.locator("#profile-game").evaluate((f,u)=>f.src=u,url+"?hubProfile="+id);await child.locator('[data-id="new"]').waitFor()};
+  await launch(p1);
+  assert.equal(await child.locator('[data-id="continue"]').count(),0);
+  await child.locator('[data-id="new"]').click();
+  await child.getByRole("button",{name:"Begin as Merlin",exact:true}).click();
+  const first=await profilesPage.evaluate(key=>localStorage.getItem(key),prefix(p1)+"battle");assert.ok(JSON.parse(first)?.version===1);
+  await launch(p2);
+  assert.equal(await child.locator('[data-id="continue"]').count(),0);
+  await child.locator('[data-id="new"]').click();
+  await child.getByRole("button",{name:"Begin as Merlin",exact:true}).click();
+  assert.ok(await profilesPage.evaluate(key=>localStorage.getItem(key),prefix(p2)+"battle"));
+  await launch(p1);
+  await child.locator('[data-id="continue"]').waitFor();
+  assert.equal(await profilesPage.evaluate(key=>localStorage.getItem(key),prefix(p1)+"battle"),first);
+  assert.deepEqual(JSON.parse(await profilesPage.evaluate(()=>localStorage.getItem("merlin-battle-v1"))),seed);
+ }finally{await profilesPage.close()}
  }finally{await browser.close();server.close()}

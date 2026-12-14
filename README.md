@@ -66,3 +66,6 @@ node scripts/build-pages.mjs
 ```
 
 The build produces `_site/`, including the artwork credits. GitHub Actions runs rules tests, artwork checks and Chromium browser regressions.
+
+## Individual player saves
+A compatible hub can launch Merlin with a profile identity. Each player then has independent battle progress and game options, including difficulty, rival settings and visual preferences. Shared scan and speech preferences remain managed by the hub. Standalone play retains its existing save keys, and previous standalone battles are not automatically copied into new profiles. Reset Progress clears only the currently selected battle.
