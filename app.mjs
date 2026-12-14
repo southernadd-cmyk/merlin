@@ -3,7 +3,7 @@ import {categories,categorySpells,libraryPages} from "./spell-library.mjs";
 import {createGameAudio,soundMode,cueFor} from "./game-audio.mjs";
 import {ownershipName} from "./ownership-bases.mjs";
 const $=id=>document.getElementById(id),scan=window.NarbeScanManager,voice=window.NarbeVoiceManager;
-const SAVE="merlin-battle-v1",PREF="merlin-options-v1";let game=null,options={count:4,level:4,large:false,contrast:false,sound:true,rivalAuto:true,rivalPace:0,safeMode:false};
+const SAVE="merlin-battle-v1",PREF="merlin-options-v1";let game=null,options={count:4,level:4,large:false,contrast:false,ownershipBadges:false,sound:true,rivalAuto:true,rivalPace:0,safeMode:false};
 function load(key){try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}}
 function put(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 const saved=load(SAVE);if(saved?.version===1&&Array.isArray(saved.players)&&Array.isArray(saved.units))game=saved;Object.assign(options,load(PREF)||{});
@@ -31,7 +31,7 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  if(game?.safeMode)$("phase-label").textContent+=" · Safe Mode";
  $("title").textContent=title;$("message").textContent=message;
  $("summary").textContent=game? "Round "+game.round+"/"+R.turnLimit(game)+" · "+R.alignment(game)+" · "+game.players.filter(p=>p.alive).length+" wizards"+(R.wizard(game,0)?" · HP "+R.wizardHP(R.wizard(game,0),game)+"/"+R.wizardMaxHP(R.wizard(game,0),game):""):"One player · Merlin";
- $("game").classList.toggle("large",options.large);$("game").classList.toggle("contrast",options.contrast);
+ $("game").classList.toggle("large",options.large);$("game").classList.toggle("contrast",options.contrast);$("game").classList.toggle("ownership-badges",!!options.ownershipBadges);
  $("choices").replaceChildren();items=choices.map(a=>{const b=document.createElement("button");b.type="button";if(boardMode)b.tabIndex=-1;b.textContent=a.displayLabel??a.label;if(a.displayLabel)b.setAttribute("aria-label",a.label);b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.addEventListener("click",()=>{if(!mechanic)bridge.align(a.id);if(!voice.getSettings().ttsEnabled)audio.play("select");a.run()});$("choices").append(b);return {...a,element:b}});
  if(mechanic){bridge.sync(null);focus=eventPoint;$("game").dataset.choiceActive="false";$("game").dataset.choiceState="suspended";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else bridge.sync({key,items},{fresh:!redraw,restoreId});if(title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[]);if(!mechanic){
  const cue=!redraw&&(!rival||rival.page===0)?cueFor({effect,spellEffect,attackKind,message:rival?.current?.lines?.join(" ")||message,title}):null;
@@ -116,7 +116,7 @@ function settings(back,page=0,redraw=false){
  [choice("rival-auto","Rival turns: "+(options.rivalAuto?"Automatic":"Step by step"),()=>{options.rivalAuto=!options.rivalAuto;refresh()}),choice("rival-pace","Rival pace: "+(["Relaxed","Normal","Fast"][options.rivalPace]||"Relaxed"),()=>{options.rivalPace=(options.rivalPace+1)%3;refresh()})],
  [choice("auto","Auto Scan: "+(s.autoScan?"On — One Switch":"Off — Two Switches"),()=>{scan.toggleAutoScan();refresh()}),choice("speed","Scan Speed: "+scan.getScanInterval()/1000+" seconds",()=>{scan.cycleScanSpeed();refresh()})],
  [choice("sensitivity","Input Sensitivity: "+scan.getInputSensitivity()+" ms",()=>{scan.cycleInputSensitivity();refresh()}),choice("sound","Sound: "+soundMode(options),()=>{audio.cycle();refresh()})],
- [choice("reset","Reset Progress",()=>confirm("Reset Progress?","This deletes the saved battle.",()=>settings(back,page),()=>{game=null;save();title()}))]];
+ [choice("ownership-badges","ID badges: "+(options.ownershipBadges?"On":"Off"),()=>{options.ownershipBadges=!options.ownershipBadges;refresh()}),choice("reset","Reset Progress",()=>confirm("Reset Progress?","This deletes the saved battle.",()=>settings(back,page),()=>{game=null;save();title()}))]];
  draw("Settings "+(page+1)+" of "+pages.length+" pages","Change access preferences.",[...pages[page],choice("page","Next settings page",()=>settings(back,(page+1)%pages.length)),choice("back","Back",back)],{redraw,announce:!redraw});
 }
 function pause(back=play){audio.stop();if(practice)return draw("Tutorial paused","Practice waits. Your saved battle is unchanged.",[choice("continue","Continue",back),choice("help","I Need Help",()=>voice.speak("I need help, please!",{force:true})),choice("menu","Leave tutorial",endPractice)]);draw("Paused","Your battle waits.",[choice("continue","Continue",back),choice("restart","Restart",()=>confirm("Restart battle?","This will replace the saved battle.",()=>pause(back),restartGame)),choice("settings","Settings",()=>settings(()=>pause(back))),choice("help","I Need Help",()=>{NarbeCommunicationSpeech.help(()=>voice.speak("I need help, please! I need help, please!",{force:true}),"I need help, please! I need help, please!")}),choice("menu","Main Menu",()=>confirm("Main Menu?","Your battle is saved.",()=>pause(back),title)),choice("exit","Exit Game",()=>exit(()=>pause(back)))])}
