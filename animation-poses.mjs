@@ -11,3 +11,25 @@ export function corpseFallPose(progress){const t=clamp(progress),ease=t*t*(3-2*t
 export function resurrectionPose(progress){const t=clamp(progress),ease=t*t*(3-2*t);return {fall:1-ease,drop:18*(1-ease),glow:.55*Math.sin(Math.PI*t)}}
 
 export function actionProgress(now,start,kind){return clamp((now-start)/timing[kind])}
+
+export function deathProfile(unit,corpse=false){
+ if(unit.illusion)return "illusion";
+ if(corpse)return unit.flying?"airborne":unit.name.includes("Dragon")||["Giant","Ogre","Hydra","Bear","Gorilla"].includes(unit.name)?"heavy":"ground";
+ if(["Ghost","Spectre","Wraith"].includes(unit.name))return "spirit";
+ if(unit.undead)return "undead";
+ if(unit.stationary)return "wither";
+ return "vanish";
+}
+export function creatureFallProgress(progress,profile){
+ const t=clamp(progress);
+ if(profile==="airborne")return t*t;
+ if(profile==="heavy")return 1-(1-t)**2;
+ return t;
+}
+export function disappearancePose(progress,profile){
+ const t=clamp(progress),base=fallPose(t,profile==="spirit");
+ if(profile==="illusion")return {opacity:(1-t)*(1-.28*Math.sin(t*Math.PI*8)**2),angle:0,height:1,scale:1+.18*t,lift:0};
+ if(profile==="spirit")return {...base,scale:1+.12*t,lift:18*t};
+ if(profile==="undead"||profile==="wither")return {opacity:1-t,angle:0,height:Math.max(.1,1-t*.9),scale:1,lift:0};
+ return {...base,scale:1,lift:0};
+}
