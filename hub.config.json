@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "merlin",
+  "title": "Merlin",
+  "description": "Command wizards and magical creatures in a turn-based battle of spells and strategy.",
+  "version": "1.0",
+  "launchPath": "./",
+  "image": "favicon.svg",
+  "standalone": true,
+  "hubs": {
+    "switch": true,
+    "benny": true
+  }
+}
