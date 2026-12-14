@@ -45,3 +45,22 @@ export function paintOwnership(ctx,owner,x,y,size,{contrast=false,alpha=1,second
  }
  ctx.restore();
 }
+
+ // Foreground ownership badge: stays inside the unit's cell, clear of large sprites.
+ export function ownershipBadgeLayout(x,y,size,secondary=false){
+  return {x:x+(secondary?.30:0)*size,y:y+size*(secondary?.30:.31),radius:size*(secondary?.145:.175)};
+ }
+ export function paintOwnershipBadge(ctx,owner,x,y,size,{contrast=false,alpha=1,secondary=false}={}){
+  const id=ownership[owner]||{color:"#9c9b92",shape:"circle"};
+  const b=ownershipBadgeLayout(x,y,size,secondary),r=b.radius;
+  ctx.save();ctx.globalAlpha=alpha;ctx.lineJoin="round";
+  if(!secondary){
+   // A contrasting front rim, drawn above the actor, makes the base visible again.
+   ctx.beginPath();ctx.ellipse(x,y+size*.23,size*.39,size*.19,0,0,Math.PI);ctx.strokeStyle="#101510";ctx.lineWidth=size*.11;ctx.stroke();
+   ctx.strokeStyle=contrast?"#fff":id.color;ctx.lineWidth=size*.065;ctx.stroke();
+  }
+  // The dark backing separates the identity shape from any sprite or terrain colour.
+  ctx.beginPath();ctx.arc(b.x,b.y,r*1.12,0,Math.PI*2);ctx.fillStyle="#101510";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=Math.max(1,size*.026);ctx.stroke();
+  outline(ctx,id.shape,b.x,b.y,r*.77);ctx.fillStyle=contrast?"#fff":id.color;ctx.fill();
+  ctx.strokeStyle="#101510";ctx.lineWidth=Math.max(.8,size*.018);ctx.stroke();ctx.restore();
+ }
