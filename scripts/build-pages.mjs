@@ -8,6 +8,7 @@ for(const entry of await readdir("." ,{withFileTypes:true}))if(entry.isFile()&&(
 await cp("shared",destination+"/shared",{recursive:true});
 await cp("fonts",destination+"/fonts",{recursive:true});
 await copyFile("manifest.json",destination+"/manifest.json");
+await copyFile("hub.config.json",destination+"/hub.config.json");
 await copyFile("spell-art-manifest.json",destination+"/spell-art-manifest.json");
 await copyFile("animation-manifest.json",destination+"/animation-manifest.json");
 for(const file of spellArtFiles)await copyFile(file,destination+"/"+file);
