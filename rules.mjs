@@ -158,24 +158,25 @@ export function dismount(s,mid,t){const m=getUnit(s,mid),w=m&&riderOf(s,m);if(s.
 
 export function kill(s,u){if(u.dead)return true;if(u.wizard){const safe=s.safeMode===true&&u.owner===0;u.hp=Math.max(safe||firstRoundProtection(s)?1:0,wizardHP(u,s)-1);if(u.hp>0){say(s,u.name+" survives the hit. "+healthText(u,s)+(safe?". Safe Mode protects Merlin.":firstRoundProtection(s)?". First-round protection is active.":"."));return false}}const w=riderOf(s,u);if(w){delete w.mountedOn;w.x=u.x;w.y=u.y;w.remaining=0;say(s,w.name+" survives the loss of "+u.name+".")}u.dead=true;releaseBlob(s,u);u.corpse=!u.wizard&&!u.illusion&&!u.undead&&!u.stationary;if(u.wizard){s.players[u.owner].alive=false;vanishCreations(s,u.owner);say(s,u.name+" falls. Their creations vanish.")}return true}
 export function terminal(s){if(s.phase==="over")return true;const living=s.players.filter(p=>p.alive);if(s.demo?living.length<=1:!s.players[0].alive||living.length===1){s.phase="over";s.winner=living.length===1?living[0].name:null;say(s,s.demo?(s.winner?s.winner+" wins the battle!":"The battle ends in a draw."):s.players[0].alive?"Merlin wins the battle!":"Merlin has fallen.");return true}return false}
-export function cast(s,owner,name,t,illusion=false){
+export function cast(s,owner,name,t,illusion=false,onResolved){
  const p=spells[name],w=wizard(s,owner),hand=s.players[owner]?.hand;
  if(s.placement||s.attackChain||!w||!p||!hand||s.phase!=="cast"||name!=="Disbelieve"&&!hand.includes(name)||!castTargets(s,owner,name).some(a=>same(a,t)))return false;
  if(!p.implemented)return false;
  if(name!=="Disbelieve")hand.splice(hand.indexOf(name),1);
  if(!(illusion&&p.kind==="summon")&&random(s)*100>=chance(s,name,owner)){say(s,w.name+"'s "+name+" fails.");return true}
+ let applied=true;
  if(p.kind==="summon"){s.units.push({...p,id:s.nextId++,owner,x:t.x,y:t.y,illusion:!!illusion,remaining:p.move});say(s,w.name+" summons "+name+".")}
- else if(p.kind==="disbelieve"){const u=at(s,t);if(u.illusion){kill(s,u);u.corpse=false;say(s,w.name+" exposes "+u.name+" as an illusion.")}else say(s,u.name+" is real.")}
- else if(p.kind==="damage"){const u=at(s,t);if((name==="Lightning"?6:3)+die(s)>u.defence+die(s)){say(s,w.name+" strikes "+u.name+".");kill(s,u)}else say(s,u.name+" survives "+name+".")}
+ else if(p.kind==="disbelieve"){const u=at(s,t);if(u.illusion){kill(s,u);u.corpse=false;say(s,w.name+" exposes "+u.name+" as an illusion.")}else {applied=false;say(s,u.name+" is real.")}}
+ else if(p.kind==="damage"){const u=at(s,t);if((name==="Lightning"?6:3)+die(s)>u.defence+die(s)){say(s,w.name+" strikes "+u.name+".");kill(s,u)}else {applied=false;say(s,u.name+" survives "+name+".")}}
  else if(p.kind==="alignmentAttack"){alignmentHit(s,owner,name,t);const left=attackCount(name)-1;if(left&&alignmentTargets(s,owner).length)s.attackChain={name,owner,left}}
  else if(p.kind==="turmoil"){turmoil(s)}
  else if(p.kind==="structure"||p.kind==="hazard"){castTerrain(s,owner,name,t)}
  else if(p.kind==="buff"){applyBuff(w,name);say(s,w.name+" casts "+name+". "+magicEffects[name])}
- else if(p.kind==="subvert"){const u=at(s,t);if(u.illusion||random(s)*100>=resistanceChance(u)){say(s,u.name+" resists Subversion.")}else{u.owner=owner;say(s,u.name+" joins "+w.name+".")}}
+ else if(p.kind==="subvert"){const u=at(s,t);if(u.illusion||random(s)*100>=resistanceChance(u)){applied=false;say(s,u.name+" resists Subversion.")}else{u.owner=owner;say(s,u.name+" joins "+w.name+".")}}
  else if(p.kind==="raise"){const u=corpseAt(s,t);u.dead=false;u.corpse=false;u.owner=owner;u.undead=true;u.illusion=false;u.remaining=0;say(s,w.name+" raises "+u.name+" as an undead servant.")}
  else say(s,w.name+" casts "+name+".");
  if(p.kind!=="disbelieve")s.alignment=Math.max(-127,Math.min(127,s.alignment+p.align));
- terminal(s);return true
+ terminal(s);if(applied&&typeof onResolved==="function")onResolved({owner,name,kind:p.kind,illusion:!!illusion});return true
 }
 // Difficulty controls evaluation accuracy, not access to hidden enemy illusion flags.
 export const aiProfile=level=>({skill:(Math.max(1,Math.min(8,level))-1)/7,noise:[4,3.2,2.5,1.8,1.2,.7,.3,.08][Math.max(1,Math.min(8,level))-1],mistake:[.55,.40,.20,.12,.07,.03,.01,0][Math.max(1,Math.min(8,level))-1]});
