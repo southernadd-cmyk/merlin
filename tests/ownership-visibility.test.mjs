@@ -17,3 +17,13 @@ test("all eight ownership identities render with contrasting foreground shapes",
   assert.ok(fills.includes("#101510"));assert.ok(fills.includes(contrast?"#fff":ownership[i].color));assert.ok(strokes.includes("#fff"));
  }
 });
+
+test("disabling identity badges retains the foreground rim but omits the badge backing and symbol",()=>{
+ for(const secondary of [false,true]){
+  const fills=[],strokes=[];
+  const ctx=new Proxy({fill(){fills.push(this.fillStyle)},stroke(){strokes.push(this.strokeStyle)}},{get(o,k){return k in o?o[k]:()=>{}}});
+  paintOwnershipBadge(ctx,0,48,64,48,{secondary,badges:false});
+  assert.equal(fills.length,0);
+  assert.equal(strokes.includes(ownership[0].color),!secondary);
+ }
+});
