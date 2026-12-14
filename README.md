@@ -1,15 +1,68 @@
-# Merlin's Greatest Battle
+# MERLIN — The Battle of Camlann
 
-A single-human-player browser adaptation of Julian Gollop's 1985 Chaos: The Battle of Wizards. Player one is always Merlin; 1–7 computer wizards are opponents. Original medieval pixel art, orthographic Three.js presentation, and a separate switch-accessible command deck.
+A free-to-play, single-human-player browser adaptation inspired by Julian Gollop's 1985 *Chaos: The Battle of Wizards*. Play as Merlin against one to seven computer-controlled rival wizards in a fantasy tabletop battle.
 
-**MB03c: all 60 spell effects, mounted combat and original round limit implemented; rules parity and accessibility verification remain ongoing.** See [rules and acceptance plan](docs/BUILD_PLAN.md). No original game code or art is included. Not affiliated with or endorsed by the original creator or Benny's Hub.
+**[Play MERLIN](https://southernadd-cmyk.github.io/merlin/)** · [Full artwork credits and licence notices](LPC-CREDITS.txt) · [Development and rules plan](docs/BUILD_PLAN.md)
 
-Run a static server from this folder, then open index.html. The Three.js module is pinned to 0.170.0 via jsDelivr; a text and Canvas fallback keeps gameplay available if WebGL or the module fails. Node 22: `node --test tests/*.test.mjs`.
+## Features
 
-Accessibility target: [Benny's Hub ACCESSIBILITY.md](https://github.com/NARBEHOUSE/Narbehouse.github.io/blob/main/bennyshub/ACCESSIBILITY.md). Shared scan and speech modules retain their upstream MIT licence. Space advances; Enter selects; Auto Scan provides one-switch access. Physical hardware and complete browser journeys remain release gates.
+- All 60 distinct spell effects implemented, including illusions, Disbelieve, Magic Wood, Shadow Wood, mounted combat and Raise Dead.
+- Turn-based spellcasting, movement and combat; finite spellbooks, law/chaos alignment and computer opponents.
+- Interactive tutorial, spell library, demonstration battle and saved progress.
+- Directional pixel artwork for eight wizards and 32 creatures; 72 animation sheets for casting, movement, flight and melee.
+- Procedural ranged effects, dragon breath, death, corpse persistence and resurrection; mounted rider motion.
+- Orthographic Three.js presentation with a playable Canvas fallback, ownership colours and independent shape markers.
 
-## Third-party art
+Original rules parity and visual acceptance remain ongoing. No original Chaos game code or graphics are included. This project is not affiliated with or endorsed by Julian Gollop or Benny's Hub.
 
-Selected tiles from [LPC Medieval Village Decorations](https://opengameart.org/content/lpc-medieval-village-decorations) by bluecarrot16 and contributing artists are used for the peripheral scenery and Magic Fire. The adapted art is CC BY-SA 3.0. Full author credits, source links and modifications are recorded in [LPC-CREDITS.txt](LPC-CREDITS.txt), also shipped with the playable game. The remaining custom creature and wizard sprites are unchanged.
+## Accessibility
 
-Additional LPC artwork: Monsters, Birds and Fruit Trees supply the cobra, bat, ghost, blob, eagle and both magical woods. See LPC-CREDITS.txt for exact credits, selected licences and changes. The existing custom horse, other creatures and wizard sprites remain until appropriate complete LPC art is available.
+Designed against [Benny's Hub ACCESSIBILITY.md](https://github.com/NARBEHOUSE/Narbehouse.github.io/blob/main/bennyshub/ACCESSIBILITY.md).
+
+Space advances the selection; Enter selects. Auto Scan supports one-switch operation. Speech, explicit confirmation, board inspection, reduced-motion support and high-contrast ownership indicators complement the visual board. The shared scan and speech modules retain their upstream MIT licence.
+
+Keyboard-emulated browser journeys are covered by CI; physical-switch acceptance and full WebGL visual verification remain outstanding. This is an accessibility target, not a certification.
+
+## Artwork acknowledgements and Creative Commons resources
+
+MERLIN incorporates artwork from the [Liberated Pixel Cup (LPC)](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) community and other freely licensed fantasy pixel-art contributors. Thank you to the artists who make these resources available.
+
+The following credits describe the documented source assets, including earlier and fallback artwork retained in the repository. They do **not** establish the licence of every replacement atlas or animation sheet.
+
+| Resource | Artists / contributors | Documented selected licence |
+| --- | --- | --- |
+| [LPC Medieval Village Decorations](https://opengameart.org/content/lpc-medieval-village-decorations) | bluecarrot16, Lanea Zimmerman (Sharm), Reemax and contributing artists | CC BY-SA 3.0 |
+| [LPC Monsters](https://opengameart.org/content/lpc-monsters) | Charles Sanchez (CharlesGabriel), bagzie, bluecarrot16 | CC BY-SA 3.0; see bat notices |
+| [LPC Birds](https://opengameart.org/content/lpc-birds) | bluecarrot16; commissioned by castelonia | CC BY 3.0 |
+| [LPC Fruit Trees](https://opengameart.org/content/lpc-fruit-trees) | bluecarrot16, Joshua Taylor, cynicmusic | CC BY-SA 3.0; underlying CC0 elements |
+| [LPC Horses](https://opengameart.org/content/lpc-horses) | bluecarrot16 | CC BY 3.0 |
+| [LPC Wild Boar](https://opengameart.org/content/lpc-wild-boar) and [LPC Gentleman](https://opengameart.org/content/lpc-gentleman) | Benjamin K. Smith, Daniel Eddeland, Sharm, bluecarrot16 and underlying contributors | CC BY-SA 3.0 |
+| [LPC Character Bases](https://opengameart.org/content/lpc-character-bases) and [Character Skintone Rework](https://opengameart.org/content/lpc-character-skintone-rework) | Eliza Wyatt (ElizaWy), Stephen Challener (Redshrike), Benjamin K. Smith and LPC contributors | CC BY-SA 3.0 |
+| [Universal LPC Spritesheet Character Generator](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator) | LPC skeleton and zombie contributors, including bluecarrot16, Redshrike, wulax and BenCreating | CC BY-SA 3.0 for selected components |
+| [LPC Wolf Animation](https://opengameart.org/content/lpc-wolf-animation) | Redshrike, William.Thompsonj | CC BY 3.0 |
+| [LPC bears, deer, lions and more](https://opengameart.org/content/lpc-bears-deer-lions-and-more) | tapatilorenzo, Sevarihk | CC BY 4.0, as documented for the mirrored sheets |
+| [AntumDeluge game-resources](https://github.com/AntumDeluge/game-resources) | Jordan Irwin (AntumDeluge), Redshrike, Reemax, bluecarrot16, Cabbit, lemmling, ZaPaper and others | Asset-specific CC BY 3.0, CC BY-SA 3.0, CC0 and OGA-BY 3.0 notices |
+| Stendhal [Ghost](https://opengameart.org/node/81284), [Death](https://opengameart.org/node/81236) and [Crocodile](https://opengameart.org/content/crocodile-1) | Kimmo Rundelin (kiheru), bleutailfly | CC BY-SA 3.0 (spirits); OGA-BY 3.0 (crocodile) |
+
+See **[LPC-CREDITS.txt](LPC-CREDITS.txt)** for complete contributor names, original source URLs, selected licences, exact upstream paths where recorded and details of modifications. A copy is included in the [playable game's deployment](https://southernadd-cmyk.github.io/merlin/LPC-CREDITS.txt).
+
+Adaptations include cropping, compositing, transparency cleanup, nearest-neighbour resizing, recolouring and clothing overlays. CC BY-SA adaptations retain the applicable share-alike terms. Licence texts: [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/) and [OGA-BY 3.0](https://opengameart.org/content/oga-by-30-faq).
+
+### Project-supplied artwork
+
+The Gorilla artwork was identified by Adam Clement as his own work. Hydra, Manticore, Gryphon and Harpy sheets were supplied for the project; their underlying authorship and redistribution terms have not been independently verified. The newer 96-pixel directional atlases, spell artwork and animation banks also require an asset-by-asset provenance record before any blanket Creative Commons or redistribution claim can be made. See the outstanding provenance note in the credits file.
+
+Artwork licences apply to the relevant assets, not automatically to the whole game or its source code. No blanket licence is asserted for project-supplied artwork or the repository.
+
+## Development
+
+Serve the repository using a static HTTP server and open `index.html`. Three.js is pinned to 0.170.0 via jsDelivr ([MIT licence](https://github.com/mrdoob/three.js/blob/r170/LICENSE)); the Canvas fallback remains playable if the module or WebGL is unavailable.
+
+With Node.js 22:
+
+```sh
+node --test tests/*.test.mjs
+node scripts/build-pages.mjs
+```
+
+The build produces `_site/`, including the artwork credits. GitHub Actions runs rules tests, artwork checks and Chromium browser regressions.

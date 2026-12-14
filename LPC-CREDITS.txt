@@ -251,3 +251,11 @@ Four creature sheets supplied by Adam Clement for Merlin, 13 December 2026. Sour
 
 ## MB06a — Wizard bases
 LPC Character Skintone Rework by Eliza Wyatt (ElizaWy), based on adult LPC artwork by Stephen Challener (Redshrike) and LPC contributors. Source: https://opengameart.org/content/lpc-character-skintone-rework ; supplied ElizasLpcSkintones.zip. Selected license CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/ . Adaptations: crop first south-facing walk frame from adult sheets, trim transparent margins, nearest-neighbour resize to fit 32x32; original robe, headwear and equipment overlays in game renderer. Embedded base artwork retains CC BY-SA 3.0. Slots 4 and 8 reuse the brown male base with distinct outfits.
+
+## Later directional artwork and animation banks — provenance outstanding
+
+The current renderer uses seven replacement 96px directional atlases (wizards.png, humanoids.png, animals.png, mounts.png, flying.png, dragons.png, undead.png), plus spell artwork listed in spell-art-manifest.json and 72 animation banks listed in animation-manifest.json. Earlier embedded artwork and its original attribution records above remain in the repository.
+
+A source/author/licence mapping for each newer PNG has not been established in this credits file. Do not infer that an approved replacement or animation is CC BY, CC BY-SA, CC0 or independently original merely because an earlier sprite for the same character had that status. Where newer artwork incorporates licensed source material, its attribution and applicable adaptation terms must be retained. Confirm the provenance and redistribution permissions of the newer artwork, including the four supplied creature sheets noted above, before claiming that the complete asset collection is freely redistributable.
+
+This note does not change any existing licence or withdraw any permission already granted by the respective rights holders.
