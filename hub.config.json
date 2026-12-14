@@ -10,5 +10,36 @@
   "hubs": {
     "switch": true,
     "benny": true
-  }
+  },
+  "achievements": [
+    {
+      "id": "apprentice",
+      "title": "Apprentice",
+      "description": "Successfully cast a spell."
+    },
+    {
+      "id": "summoner",
+      "title": "Summoner",
+      "description": "Summon five different types of real creature.",
+      "progress": {
+        "event": "creature-summoned",
+        "target": 5
+      }
+    },
+    {
+      "id": "dragon-master",
+      "title": "Dragon Master",
+      "description": "Successfully summon a real dragon."
+    },
+    {
+      "id": "necromancer",
+      "title": "Necromancer",
+      "description": "Successfully cast Raise Dead."
+    },
+    {
+      "id": "archmage",
+      "title": "Archmage",
+      "description": "Win a battle."
+    }
+  ]
 }

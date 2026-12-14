@@ -1,3 +1,4 @@
+import {spellSignals,victorySignals,publish} from "./hub-achievements.mjs";
 import * as R from "./rules.mjs";import {paintWizard} from "./pixel-art.mjs";import {wizardCanvas} from "./approved-equipment.mjs";import {render as scene,setBoardTap,paintLibraryArt,approvedArtReady} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
 import {categories,categorySpells,libraryPages} from "./spell-library.mjs";
 import {createGameAudio,soundMode,cueFor} from "./game-audio.mjs";
@@ -40,7 +41,8 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  else if(announce)bridge.announce(title+". "+message);
  }
 }
-function save(){if(!practice)put(SAVE,game);put(PREF,options)}
+let observedBattle=game,observedPhase=game?.phase;
+function save(){if(!practice){if(game===observedBattle)publish(victorySignals(observedPhase,game));observedBattle=game;observedPhase=game?.phase;put(SAVE,game)}put(PREF,options)}
 function last(){return game?.log.at(-1)||""}
 function rivalTiming(text,setting=0){const pace=[2000,1000,500][setting]||2000;const reading=Math.max(pace+500,Math.ceil(text.trim().split(/\s+/).length/([2.5,3.5,5][setting]||2.5)*1000));return {pace,reading}}
 function stopDemo(){clearTimeout(demoTimer);demoTimer=null;demo=null;$("game").dataset.demo="false";$("arena").removeAttribute("aria-description")}
@@ -143,7 +145,7 @@ function book(){const hand=["Disbelieve",...new Set(game.players[0].hand)];list(
 function spell(n){const p=R.spells[n],t=R.castTargets(game,0,n);let info=p.kind==="summon"?"Combat "+p.attack+", defence "+p.defence+", move "+p.move+". Manoeuvre "+p.maneuver+", resistance "+p.resist+". Real: "+R.chance(game,n)+"%. Illusion: certain.":p.kind==="disbelieve"?"Destroy an illusion if your suspicion is correct. Reusable.":p.kind==="self"?"Change the universe's alignment.": "Attack at range "+p.range+". "+R.chance(game,n)+"% casting chance.";
  if(R.magicEffects[n])info=R.magicEffects[n]+" Casting chance: "+R.chance(game,n)+" percent.";
  draw(n,info,[...(t.length?[choice("real",p.kind==="summon"?"Cast real creature":"Choose target",()=>targets(n,false)),...(p.kind==="summon"?[choice("illusion","Cast illusion",()=>targets(n,true))]:[])]:[choice("none","No legal targets; return",book)]),choice("back","Back",book),choice("pause","Pause",()=>pause(()=>spell(n)))])}
-function targets(n,illusion){boardSelect(n==="Raise Dead"?"Choose corpse":"Choose target",n==="Raise Dead"?"Select an exposed fallen creature to become your undead servant.":n+(illusion?" — illusion":""),R.castTargets(game,0,n),(t,returnToSquare)=>confirm("Cast "+n+"?","Target "+R.describe(game,t)+(illusion?". Illusion.":". Real spell."),returnToSquare,()=>{const w=R.wizard(game,0),origin=w?{x:w.x,y:w.y}:null;if(R.cast(game,0,n,t,illusion)){if(game.phase!=="over")game.pendingCast=true;save();if(game.placement)return placement();const result=last();draw("Spell result",result,[choice("continue","Continue to rivals",()=>{if(game.attackChain)chain();else if(game.phase!=="over")finishCast();else play()}),choice("repeat","Repeat information",()=>bridge.announce(result)),choice("pause","Pause",()=>pause(()=>{if(game.phase!=="over")finishCast();else play()}))],{eventPoint:t,effect:"magic",spellEffect:n,effectOrigin:origin})}else play()}),()=>spell(n),{spell:n})}
+function targets(n,illusion){boardSelect(n==="Raise Dead"?"Choose corpse":"Choose target",n==="Raise Dead"?"Select an exposed fallen creature to become your undead servant.":n+(illusion?" — illusion":""),R.castTargets(game,0,n),(t,returnToSquare)=>confirm("Cast "+n+"?","Target "+R.describe(game,t)+(illusion?". Illusion.":". Real spell."),returnToSquare,()=>{const w=R.wizard(game,0),origin=w?{x:w.x,y:w.y}:null;if(R.cast(game,0,n,t,illusion,result=>{if(!practice)publish(spellSignals(result))})){if(game.phase!=="over")game.pendingCast=true;save();if(game.placement)return placement();const result=last();draw("Spell result",result,[choice("continue","Continue to rivals",()=>{if(game.attackChain)chain();else if(game.phase!=="over")finishCast();else play()}),choice("repeat","Repeat information",()=>bridge.announce(result)),choice("pause","Pause",()=>pause(()=>{if(game.phase!=="over")finishCast();else play()}))],{eventPoint:t,effect:"magic",spellEffect:n,effectOrigin:origin})}else play()}),()=>spell(n),{spell:n})}
 // Automatic rival playback is a MECHANIC: no scan choices run while it
 // advances. Either switch pauses on release; all stationary choices use
 // the normal shared scanner. Each event is saved before narration begins.
