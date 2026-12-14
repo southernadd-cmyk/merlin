@@ -1,12 +1,13 @@
+import {browserSaveKeys,readSave,writeSave} from "./profile-storage.mjs";
 import {spellSignals,victorySignals,publish} from "./hub-achievements.mjs";
 import * as R from "./rules.mjs";import {paintWizard} from "./pixel-art.mjs";import {wizardCanvas} from "./approved-equipment.mjs";import {render as scene,setBoardTap,paintLibraryArt,approvedArtReady} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
 import {categories,categorySpells,libraryPages} from "./spell-library.mjs";
 import {createGameAudio,soundMode,cueFor} from "./game-audio.mjs";
 import {ownershipName} from "./ownership-bases.mjs";
 const $=id=>document.getElementById(id),scan=window.NarbeScanManager,voice=window.NarbeVoiceManager;
-const SAVE="merlin-battle-v1",PREF="merlin-options-v1";let game=null,options={count:4,level:4,large:false,contrast:false,ownershipBadges:false,sound:true,rivalAuto:true,rivalPace:0,safeMode:false};
-function load(key){try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}}
-function put(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+const {battle:SAVE,options:PREF}=browserSaveKeys(window);let game=null,options={count:4,level:4,large:false,contrast:false,ownershipBadges:false,sound:true,rivalAuto:true,rivalPace:0,safeMode:false};
+function load(key){try{return readSave(localStorage,key)}catch{return null}}
+function put(key,value){try{writeSave(localStorage,key,value)}catch{}}
 const saved=load(SAVE);if(saved?.version===1&&Array.isArray(saved.players)&&Array.isArray(saved.units))game=saved;Object.assign(options,load(PREF)||{});
 let demo=null,demoTimer=null,demoSeed=20261213,demoSerial=0;
 let boardMode=null;let current=null,items=[],menuSerial=0,held=null,holdTimer=null,reverse=false,brake=false,focus=null,rivalPlayback=null,rivalHeld=false;
