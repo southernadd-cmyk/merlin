@@ -48,7 +48,7 @@ export function paintOwnership(ctx,owner,x,y,size,{contrast=false,alpha=1,second
 
  // Foreground ownership badge: stays inside the unit's cell, clear of large sprites.
  export function ownershipBadgeLayout(x,y,size,secondary=false){
-  return {x:x+(secondary?.30:0)*size,y:y+size*(secondary?.30:.31),radius:size*(secondary?.145:.175)};
+  return {x:x+(secondary?.30:0)*size,y:y+size*(secondary?.30:.27),radius:size*(secondary?.145:.175)};
  }
  export function paintOwnershipBadge(ctx,owner,x,y,size,{contrast=false,alpha=1,secondary=false}={}){
   const id=ownership[owner]||{color:"#9c9b92",shape:"circle"};
