@@ -48,9 +48,9 @@ See **[LPC-CREDITS.txt](LPC-CREDITS.txt)** for complete contributor names, origi
 
 Adaptations include cropping, compositing, transparency cleanup, nearest-neighbour resizing, recolouring and clothing overlays. CC BY-SA adaptations retain the applicable share-alike terms. Licence texts: [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/) and [OGA-BY 3.0](https://opengameart.org/content/oga-by-30-faq).
 
-### Project-supplied artwork
+### Project-supplied and AI-generated artwork
 
-The Gorilla artwork was identified by Adam Clement as his own work. Hydra, Manticore, Gryphon and Harpy sheets were supplied for the project; their underlying authorship and redistribution terms have not been independently verified. The newer 96-pixel directional atlases, spell artwork and animation banks also require an asset-by-asset provenance record before any blanket Creative Commons or redistribution claim can be made. See the outstanding provenance note in the credits file.
+The Gorilla artwork was identified by Adam Clement as his own work. Hydra, Manticore, Gryphon and Harpy sheets were supplied for the project; their underlying authorship and redistribution terms have not been independently verified. The newer 96-pixel sprite atlases and animation sheets are AI-generated project artwork, as confirmed by Adam Clement. They are distinct from the documented third-party Creative Commons assets. No blanket Creative Commons licence is asserted for the generated artwork; any incorporated third-party material retains its applicable terms. Spell artwork provenance is not separately confirmed.
 
 Artwork licences apply to the relevant assets, not automatically to the whole game or its source code. No blanket licence is asserted for project-supplied artwork or the repository.
 
