@@ -48,6 +48,7 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  $("phase-label").textContent=game?(rival?(rival.kind==="cast"?"Rival casting":"Rival movement"):game.phase==="cast"?"Casting phase":game.phase==="move"?"Movement phase":"Battle ended"):"The ancient clearing";
  if(game?.safeMode)$("phase-label").textContent+=" · Safe Mode";
  $("title").textContent=title;$("message").textContent=message;
+ $("game").classList.toggle("compact-reading",!board&&message.length>75);
  $("summary").textContent=game? "Round "+game.round+"/"+R.turnLimit(game)+" · "+R.alignment(game)+" · "+game.players.filter(p=>p.alive).length+" wizards"+(R.wizard(game,0)?" · HP "+R.wizardHP(R.wizard(game,0),game)+"/"+R.wizardMaxHP(R.wizard(game,0),game):""):"One player · Merlin";
  applyHubDisplay();$("game").classList.toggle("ownership-badges",!!options.ownershipBadges);
  $("choices").replaceChildren();items=choices.map(a=>{const b=document.createElement("button");b.type="button";if(boardMode)b.tabIndex=-1;b.textContent=a.displayLabel??a.label;if(a.displayLabel)b.setAttribute("aria-label",a.label);b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.addEventListener("click",()=>{if(!mechanic)bridge.align(a.id);if(!voice.getSettings().ttsEnabled)audio.play("select");a.run()});$("choices").append(b);return {...a,element:b}});
