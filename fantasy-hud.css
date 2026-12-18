@@ -180,6 +180,12 @@ header .brand h1 .brand-subtitle{display:block;font-size:clamp(12px,1.35vw,22px)
  #choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
  #choices button,#board-controls button{min-width:0;min-height:48px;font-size:16px;line-height:1.12;padding:4px 8px}
  #game:not(.contrast) #choices button,#game:not(.contrast) #board-controls button{padding-inline:9px}
+ /* The older library and settings rules are more specific than the generic
+    compact button rule. Match that specificity, keeping the six title
+    actions on two rows of full-size targets instead of shortening them. */
+ #game.library-menu #choices button,#game.settings-screen #choices button{min-height:48px}
+ #game.library-menu #choices:has(>button[data-id="new"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #game.library-menu #choices:has(>button[data-id="new"]) button{min-height:64px}
  #choices button[data-menu-icon]{display:block}
  #choices .menu-icon{display:none}
  #game.large #message,#game.large #choices button,#game.large #board-controls button{font-size:20px}
