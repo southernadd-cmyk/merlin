@@ -278,6 +278,32 @@ try{
  await safePage.getByRole("button",{name:"Continue saved battle",exact:true}).click();
  await check(safePage,"#phase-label","Safe Mode");
  await safePage.close();
+
+ // A04c.3: actual small hub content viewport, including saved-battle choices.
+ for(const [width,height] of [[632,304],[640,360]]) {
+  const page=await browser.newPage({viewport:{width,height}});
+  try{
+   await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+   await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},seed);
+   await page.goto(url);await page.locator('[data-id="continue"]').waitFor();await page.evaluate(()=>document.fonts.ready);
+   const fit=async(label)=>{const bad=await page.evaluate(()=>{
+    const panel=document.querySelector("#command").getBoundingClientRect();
+    return [...document.querySelectorAll("#title,#message,#choices button,#board-controls button")].filter(e=>e.getClientRects().length&&!(e.closest("#choices")&&document.querySelector("#game").classList.contains("board-picker"))).flatMap(e=>{
+     const r=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);const t=range.getBoundingClientRect();
+     return r.bottom>panel.bottom+1||r.right>panel.right+1||r.left<panel.left-1||t.bottom>r.bottom+1||t.right>r.right+1||r.bottom>innerHeight+1?[{label:e.textContent,rect:r.toJSON(),text:t.toJSON(),panel:panel.toJSON()}]:[];
+    });
+   });assert.deepEqual(bad,[],JSON.stringify({width,height,label,bad}));};
+   await fit("saved title");
+   await page.locator('[data-id="settings"]').click();await fit("settings");
+   await page.locator('[data-id="page"]').click();await page.locator('[data-id="text"]').click();await fit("large settings");
+   await page.locator('[data-id="back"]').click();await fit("large title");
+   await page.locator('[data-id="continue"]').click();await fit("casting");
+   await page.locator('[data-id="book"]').click();await fit("spellbook");
+   await page.locator('[data-id="spell-Giant Rat"]').click();await fit("spell");
+   await page.locator('[data-id="illusion"]').click();await fit("board selector");
+   await page.screenshot({path:"artifacts/a04c-merlin-"+width+"x"+height+".png"});
+  }finally{await page.close()}
+ }
  // Exercise the deployed game in a real same-origin hub iframe, with two distinct identities.
  const profilesPage=await browser.newPage({viewport:{width:1440,height:900}});
  try{
