@@ -21,6 +21,8 @@ Designed against [Benny's Hub ACCESSIBILITY.md](https://github.com/NARBEHOUSE/Na
 
 Space advances the selection; Enter selects. Auto Scan supports one-switch operation. Speech, explicit confirmation, board inspection, reduced-motion support and high-contrast ownership indicators complement the visual board. The shared scan and speech modules retain their upstream MIT licence.
 
+An internal native keyboard receiver is available for a validated same-origin Switch Game Hub session with the explicit keyboard opt-in. Tab and Shift+Tab move between visible choices; Enter or Space activates them. Board choices use small row/square pages with focus restoration. The regular switch interface and shared scan preferences are unchanged. The capability is not yet advertised by the live manifest: publication and real Hub integration verification are separate steps.
+
 Keyboard-emulated browser journeys are covered by CI; physical-switch acceptance and full WebGL visual verification remain outstanding. This is an accessibility target, not a certification.
 
 ## Artwork acknowledgements and Creative Commons resources
