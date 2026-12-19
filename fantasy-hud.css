@@ -201,3 +201,18 @@ header .brand h1 .brand-subtitle{display:block;font-size:clamp(12px,1.35vw,22px)
  #game.large.board-picker #board-current{font-size:20px}
  .board-nav{gap:4px}
 }
+
+/* Native keyboard mode exposes the actual paginated row/cell buttons.
+   Ordinary switch mode retains its compact virtual list and large scan target.
+   At extreme sizes scroll within the command pane rather than clipping focus. */
+#game[data-keyboard-navigation=true].board-picker #choices{
+ position:static;width:auto;height:auto;overflow:visible;clip-path:none;pointer-events:auto;
+}
+#game[data-keyboard-navigation=true] #command{overflow:auto}
+#game[data-keyboard-navigation=true] #choices{flex-shrink:0;min-height:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+#game[data-keyboard-navigation=true] #choices button{min-height:48px;scroll-margin:4px;overflow-wrap:anywhere}
+#game[data-keyboard-navigation=true] .command-heading,#game[data-keyboard-navigation=true] #message{flex-shrink:0}
+#game[data-keyboard-navigation=true] #scan-status{display:none}
+@media(forced-colors:active){
+ #game[data-keyboard-navigation=true] #choices button:focus-visible{outline:4px solid Highlight!important;outline-offset:-4px}
+}
