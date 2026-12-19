@@ -3,15 +3,22 @@ import { createServer } from "node:http";
 import { readFile,mkdir } from "node:fs/promises";
 import { resolve,extname } from "node:path";
 import assert from "node:assert/strict";
+import {verifyPublished} from "./keyboard-release.mjs";
 const root=resolve(process.env.MERLIN_TEST_SITE||"_site");
 const profile="0123456789abcdef0123456789abcdef";
 const saveKey="switch-hub-save-v1:"+profile+":merlin:battle";
+const live=process.env.MERLIN_PUBLISHED==="1";
+const liveOrigin="https://southernadd-cmyk.github.io";
+const manifest=JSON.parse(await readFile(resolve(live?".":root,"hub.config.json"),"utf8"));
+assert.equal(manifest.keyboardNavigation,1);assert.equal(manifest.profileSaves,1);assert.equal(manifest.standalone,true);assert.deepEqual(manifest.hubs,{switch:true,benny:true});
+if(live)await verifyPublished(liveOrigin+"/merlin/");
+const host='<button id="launch">Launch Merlin</button><iframe id="game" title="Merlin" style="width:100%;height:90vh;border:0"></iframe><script>const frame=document.querySelector("iframe");document.querySelector("button").onclick=()=>frame.src="/merlin/?hubKeyboard=1&hubProfile='+profile+'";window.addEventListener("message",e=>{if(e.source===frame.contentWindow&&e.data?.action==="focusBackButton"){frame.src="about:blank";document.querySelector("button").focus()}})</script>';
 const server=createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,"http://localhost");
   if(url.pathname==="/switch/"){
    res.setHeader("Content-Type","text/html");
-   res.end('<button id="launch">Launch Merlin</button><iframe id="game" title="Merlin" style="width:100%;height:90vh;border:0"></iframe><script>const frame=document.querySelector("iframe");document.querySelector("button").onclick=()=>frame.src="/merlin/?hubKeyboard=1&hubProfile='+profile+'";window.addEventListener("message",e=>{if(e.source===frame.contentWindow&&e.data?.action==="focusBackButton"){frame.src="about:blank";document.querySelector("button").focus()}})</script>');return;
+   res.end(host);return;
   }
   if(!url.pathname.startsWith("/merlin/"))throw Error("bad path");
   const p=resolve(root,"."+url.pathname.slice(7).replace(/\/$/,"/index.html"));
@@ -27,7 +34,8 @@ try{
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.addInitScript(()=>{if(window===top){localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:true,scanSpeedIndex:0,parking:"off",inputSensitivityIndex:0}))}});
- await page.goto("http://127.0.0.1:"+server.address().port+"/switch/");
+ if(live)await page.route(liveOrigin+"/switch/",route=>route.fulfill({status:200,contentType:"text/html",body:host}));
+ await page.goto(live?liveOrigin+"/switch/":"http://127.0.0.1:"+server.address().port+"/switch/");
  await page.locator("#launch").focus();await page.keyboard.press("Enter");
  let frame=await page.locator("iframe").elementHandle().then(e=>e.contentFrame());
  const button=id=>frame.locator('#choices button[data-id="'+id+'"]');
@@ -90,6 +98,7 @@ try{
   assert.equal(await frame.evaluate(()=>NarbeScanManager.getSettings().autoScan),true);
   await button("continue").waitFor();assert.deepEqual(await saved(),before);
   assert.deepEqual(errors,[]);
+  console.log(live?"Published MERLIN release:":"Built MERLIN source:");
   console.log("PASS native keyboard tutorial, board paging, cancel/back focus, held key, real battle/rival pause, exit and profile continuity");
  }catch(e){await page.screenshot({path:"artifacts/merlin-keyboard-failure.png"}).catch(()=>{});throw e}
 }finally{await browser.close();await new Promise(r=>server.close(r))}
