@@ -42,3 +42,26 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: ${{ needs.build.outputs.artifact_name }}
+  live-keyboard:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify exact published release and real native keyboard journey
+        env:
+          MERLIN_PUBLISHED: '1'
+        run: node tests/keyboard-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published-keyboard-screenshots
+          path: artifacts/
+          if-no-files-found: ignore
