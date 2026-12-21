@@ -22,6 +22,7 @@ function receiveHubDisplay(e){
  if(!p||typeof p.highContrast!=="boolean"||typeof p.largeText!=="boolean"||typeof p.reducedMotion!=="boolean"||!["yellow","cyan","white","pink"].includes(p.highlight))return;
  hubDisplay={highContrast:p.highContrast,largeText:p.largeText,reducedMotion:p.reducedMotion,highlight:p.highlight};
  applyHubDisplay();
+ if(!current)return; // Still preparing artwork. The first draw uses these settings.
  if(current?.title==="The ancient clearing"&&p.reducedMotion){const battle=demo;stopDemo();scene(battle||game,null,[])}
  else scene(demo||game,focus,boardMode?.cells||[]);
 }
@@ -269,12 +270,11 @@ if(game?.pendingCast&&!game.placement&&!game.attackChain&&!game.rivalTurn){delet
 // Loading remains noninteractive: no scanner choices or intermediate sprites.
 $("title").textContent="Preparing the battlefield";
 $("message").textContent="Loading character artwork.";
-await approvedArtReady;
-title();
 try{
  if(window.parent!==window&&window.parent.location.origin===location.origin&&/^\/switch\/(?:index\.html)?$/.test(window.parent.location.pathname)){
   window.addEventListener("message",receiveHubDisplay);
   window.parent.postMessage({type:"switch-hub-display-settings-request"},location.origin);
  }
 }catch{}
-
+await approvedArtReady;
+title();

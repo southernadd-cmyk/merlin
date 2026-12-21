@@ -22,6 +22,20 @@ try{
  await page.locator('[data-id="continue"]').click();assert.equal(await page.locator("#game").getAttribute("data-demo"),"false");
  assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"))),seed);
  await page.close()}
+ // Optional animations must never block the first interactive choices.
+ {const page=await browser.newPage();let release;const gate=new Promise(r=>release=r);
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route(/\/anim-.*\.png$/,async route=>{await gate;await route.continue()});
+ try{
+  const requested=page.waitForRequest(/\/anim-merlin-cast\.png$/);
+  await page.goto(url,{waitUntil:"commit"});
+  await Promise.all([requested,page.locator('#choices button[data-id=new]').waitFor()]);
+  await page.locator('#choices button[data-id=how]').click();
+  await check(page,"#title","How to Play");
+  release();
+  await page.waitForFunction(async()=>{const {paintAnimation}=await import("./animation-banks.mjs");
+   return paintAnimation(document.createElement("canvas").getContext("2d"),"Merlin",0,{action:"cast",progress:0})});
+ }finally{release();await page.close()}}
  // Hold atlas requests until the initial loading state is visible.
  {const page=await browser.newPage();let release;const gate=new Promise(r=>release=r);
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());

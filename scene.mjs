@@ -1,4 +1,4 @@
-import {loadAnimationBanks,paintAnimation} from "./animation-banks.mjs";
+import {paintAnimation} from "./animation-banks.mjs";
 import {travelPose,arrivalPose,fallPose,corpseFallPose,resurrectionPose,actionProgress,deathProfile,creatureFallProgress,disappearancePose,timing} from "./animation-poses.mjs";
 import {wizardCanvas,approvedMount} from "./approved-equipment.mjs";
 import {loadApproved,paintApproved,directionFor} from "./approved-sprites.mjs";
@@ -37,7 +37,7 @@ const canvas=document.querySelector("#fallback"),host=document.querySelector("#t
 let targets=[],tap=null,project2d=null,lastCue="",spellCue=null,attackCue=null,lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;const arrivals=new Map(),resurrections=new Map();let previousCorpses=new Set();let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 export function creatureScale(u){if(u.wizard)return .98;switch(u.name){case "Green Dragon":case "Red Dragon":case "Golden Dragon":return 1.55;case "Giant":case "Ogre":case "Hydra":return 1.25;default:return .98}}
 const facing=new Map();
-export const approvedArtReady=Promise.all([loadApproved(),loadSpellArt(),loadAnimationBanks()]).then(results=>{paintFrame();return results.slice(0,2).every(Boolean)});
+export const approvedArtReady=Promise.all([loadApproved(),loadSpellArt()]).then(results=>{paintFrame();return results.every(Boolean)});
 export function sprite(u,explicitRider=null){
  const rider=explicitRider||(state&&riderOf(state,u)),m=motion.get(u.id);
  let dir=facing.get(u.id)||0;
