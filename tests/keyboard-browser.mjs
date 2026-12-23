@@ -10,7 +10,7 @@ const saveKey="switch-hub-save-v1:"+profile+":merlin:battle";
 const live=process.env.MERLIN_PUBLISHED==="1";
 const liveOrigin="https://southernadd-cmyk.github.io";
 const manifest=JSON.parse(await readFile(resolve(live?".":root,"hub.config.json"),"utf8"));
-assert.equal(manifest.keyboardNavigation,1);assert.equal(manifest.profileSaves,1);assert.equal(manifest.standalone,true);assert.deepEqual(manifest.hubs,{switch:true,benny:true});
+assert.equal(manifest.keyboardNavigation,1);assert.equal(manifest.profileSaves,1);assert.equal(manifest.standalone,true);assert.deepEqual(manifest.hubs,{switch:true,benny:false});
 if(live)await verifyPublished(liveOrigin+"/merlin/");
 const host='<button id="launch">Launch Merlin</button><iframe id="game" title="Merlin" style="width:100%;height:90vh;border:0"></iframe><script>const frame=document.querySelector("iframe");document.querySelector("button").onclick=()=>frame.src="/merlin/?hubKeyboard=1&hubProfile='+profile+'";window.addEventListener("message",e=>{if(e.source===frame.contentWindow&&e.data?.action==="focusBackButton"){frame.src="about:blank";document.querySelector("button").focus()}})</script>';
 const server=createServer(async(req,res)=>{

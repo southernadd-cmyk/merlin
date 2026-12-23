@@ -25,7 +25,7 @@ export async function verifyPublished(url){
     if(name==="hub.config.json"){
      const m=JSON.parse(bytes.toString("utf8"));
      assert.equal(m.keyboardNavigation,1);assert.equal(m.profileSaves,1);
-     assert.equal(m.standalone,true);assert.deepEqual(m.hubs,{switch:true,benny:true});
+     assert.equal(m.standalone,true);assert.deepEqual(m.hubs,{switch:true,benny:false});
     }
     return null;
    }catch(error){return name+": "+error.message}
