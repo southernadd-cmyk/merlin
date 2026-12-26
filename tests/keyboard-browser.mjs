@@ -144,6 +144,11 @@ try{
   await frame.evaluate(()=>NarbeScanManager.toggleAutoScan());
   await page.setViewportSize({width:320,height:720});
   await doubleText();
+  const masthead=await frame.evaluate(()=>{
+   const h=document.querySelector('.brand h1').getBoundingClientRect(),s=document.querySelector('#summary').getBoundingClientRect();
+   return {separate:h.bottom<=s.top+1||h.right<=s.left+1,inside:h.right<=innerWidth+1&&s.right<=innerWidth+1};
+  });
+  assert.ok(masthead.separate&&masthead.inside,JSON.stringify(masthead));
   const expected=await frame.locator('#choices button').evaluateAll(es=>es.map(e=>e.dataset.id));
   const visited=new Set();
   for(let i=0;i<expected.length+3;i++){

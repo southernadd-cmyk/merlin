@@ -47,6 +47,10 @@ function fitCommands(reset=false){
  if(reset){gameRoot.classList.remove("expanded-deck");commandDeck.scrollTop=0}
  if(!gameRoot.classList.contains("expanded-deck")&&commandDeck.scrollHeight>commandDeck.clientHeight+1)
   gameRoot.classList.add("expanded-deck");
+ const firstButton=$("choices").querySelector("button");
+ // A text-only enlargement can require a single column at narrow widths.
+ // Use the user's actual computed size, including browser preferences.
+ gameRoot.classList.toggle("wide-labels",!!firstButton&&parseFloat(getComputedStyle(firstButton).fontSize)>=27);
  const selected=keyboardNavigation?document.activeElement:boardMode?$("board-current"):$("choices").querySelector("button.scan");
  revealCommand(selected);
 }

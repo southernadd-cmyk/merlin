@@ -257,3 +257,32 @@ header .brand h1 .brand-subtitle{display:block;font-size:clamp(12px,1.35vw,22px)
 @media(max-width:420px) and (max-height:560px){
  #game:not(.expanded-deck),#game.board-picker:not(.expanded-deck){grid-template-rows:auto minmax(64px,24vh) minmax(0,1fr)}
 }
+
+/* At narrow text-only enlargement, stack status below the masthead instead
+   of overlapping its lettering. Keep normal two-column choices where they
+   fit; wide labels get a readable full-width target. */
+@media(max-width:460px){
+ #game.wide-labels header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:3px}
+ #game.wide-labels header .brand{grid-column:1/-1;width:100%;min-width:0}
+ #game.wide-labels header .brand h1{max-width:100%;overflow-wrap:anywhere}
+ #game.wide-labels header .battle-status{grid-column:1;min-width:0;margin-left:0}
+ #game.wide-labels header #scan-status{grid-column:2;min-width:0}
+ #game.expanded-deck.wide-labels #choices{grid-template-columns:minmax(0,1fr)}
+}
+
+/* A normal switch board picker still gives the battlefield the larger
+   share. Its compact current-square control needs less space than the
+   visible keyboard choice grid. Only oversized text may require the
+   reading-first layout above. */
+#game.expanded-deck.board-picker:not([data-keyboard-navigation=true]):not(.wide-labels){
+ grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+ grid-template-rows:auto minmax(0,1fr)
+}
+@media(max-width:800px) and (min-height:561px),(max-width:460px){
+ #game.expanded-deck.board-picker:not([data-keyboard-navigation=true]):not(.wide-labels){
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1.15fr) minmax(0,1fr)
+ }
+ #game.expanded-deck.board-picker:not([data-keyboard-navigation=true]):not(.wide-labels) #arena{grid-column:1;grid-row:2}
+ #game.expanded-deck.board-picker:not([data-keyboard-navigation=true]):not(.wide-labels) #command{grid-column:1;grid-row:3}
+}
