@@ -49,6 +49,46 @@ try{
  }
  async function go(id,key="Enter"){await focus(id);await page.keyboard.press(key)}
  async function first(prefix){const id=await frame.locator('#choices button[data-id^="'+prefix+'"]').first().getAttribute("data-id");await go(id);return id}
+ // Test the actual screen's choices at the Hub audit sizes. The 200%
+ // stress override doubles each original text size without scaling the
+ // viewport or changing the game's state. Test every choice after focus;
+ // scrolling is a fallback at extreme sizes, not a failure by itself.
+ async function doubleText(){
+  await frame.evaluate(()=>{
+   const nodes=[...document.body.querySelectorAll('*')].filter(e=>e instanceof HTMLElement&&e.getClientRects().length&&!e.closest('[hidden]')&&[...e.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim()));
+   const sizes=nodes.map(e=>parseFloat(getComputedStyle(e).fontSize));
+   nodes.forEach((e,i)=>{e.dataset.reflowOriginal=e.style.fontSize;e.style.setProperty('font-size',sizes[i]*2+'px','important')});
+  });
+  await page.waitForTimeout(100);
+ }
+ async function restoreText(){
+  await frame.evaluate(()=>document.querySelectorAll('[data-reflow-original]').forEach(e=>{e.style.fontSize=e.dataset.reflowOriginal;delete e.dataset.reflowOriginal}));
+ }
+ async function deckVisible(id){
+  const geometry=await button(id).evaluate(e=>{
+   const r=e.getBoundingClientRect(),c=document.querySelector('#command'),d=c.getBoundingClientRect(),root=document.documentElement;
+   const left=d.left+c.clientLeft,top=d.top+c.clientTop;
+   return {width:r.width,height:r.height,
+    inside:r.top>=top-2&&r.bottom<=top+c.clientHeight+2&&r.left>=left-2&&r.right<=left+c.clientWidth+2&&r.bottom<=innerHeight+2&&r.right<=innerWidth+2,
+    labelFits:e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1,documentFits:root.scrollWidth<=innerWidth+1,deckFits:c.scrollWidth<=c.clientWidth+1,
+    hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===e};
+  });
+  assert.ok(geometry.width>=24&&geometry.height>=24&&geometry.inside&&geometry.labelFits&&geometry.documentFits&&geometry.deckFits&&geometry.hit,id+' '+JSON.stringify(geometry));
+ }
+ async function keyboardReflow(checkpoint){
+  const original=page.viewportSize(),prior=await active(),ids=await frame.locator('#choices button').evaluateAll(es=>es.map(e=>e.dataset.id));
+  const priorSave=await saved();
+  try{
+   for(const viewport of [{width:853,height:480},{width:320,height:720},original]){
+    await page.setViewportSize(viewport);await page.waitForTimeout(100);
+    if(viewport===original)await doubleText();
+    for(const id of ids){await focus(id);await deckVisible(id)}
+    await page.screenshot({path:'artifacts/reflow-'+checkpoint+'-'+(viewport===original?'text200':viewport.width)+'.png'});
+   }
+  }finally{await restoreText();await page.setViewportSize(original);if(prior)await focus(prior)}
+  assert.deepEqual(await saved(),priorSave,'Reflow and focus must not change the battle');
+ }
+
  try{
   await title("The ancient clearing");await focus("new");
   assert.equal(await frame.locator("#game").getAttribute("data-keyboard-navigation"),"true");
@@ -77,15 +117,15 @@ try{
   await page.keyboard.down("Enter");await page.keyboard.down("Enter");await page.keyboard.up("Enter");
   assert.equal(await active(),"level");
   assert.equal(await button("level").innerText(),"Computer level: "+(Number(level.split(": ")[1])%8+1));
-  await go("start");await title("Choose a spell");const initial=await saved();assert.ok(initial?.players?.length>=2);
+  await go("start");await title("Choose a spell");await keyboardReflow("spell");const initial=await saved();assert.ok(initial?.players?.length>=2);
   await go("board");await title("Inspect battlefield");await go("board-page");
   const row=await first("row-");await title("row");await go("board-page");
-  cell=await first("square-");await title("Square information");await go("back");assert.equal(await active(),cell);
+  cell=await first("square-");await title("Square information");await keyboardReflow("square");await go("back");assert.equal(await active(),cell);
   await go("back");assert.equal(await active(),row);await go("back");await title("Choose a spell");assert.deepEqual(await saved(),initial);
   await go("skip");await go("yes");await go("pause","Space");await frame.locator('[data-id="next"]').waitFor();
-  const paused=await saved();await page.waitForTimeout(2400);assert.deepEqual(await saved(),paused,"rivals frozen while paused");
+  await keyboardReflow("rival-pause");const paused=await saved();await page.waitForTimeout(2400);assert.deepEqual(await saved(),paused,"rivals frozen while paused");
   for(let i=0;i<100;i++){if((await frame.locator("#title").innerText()).includes("Move and fight"))break;await go("next")}
-  await title("Move and fight");await go("army");await chooseSquare();await go("back");await go("back");await title("Move and fight");
+  await title("Move and fight");await keyboardReflow("movement");await go("army");await chooseSquare();await go("back");await go("back");await title("Move and fight");
   await go("pause");await title("Paused");const before=await saved();await go("exit");await go("yes","Space");
   await page.waitForFunction(()=>document.activeElement?.id==="launch"&&document.querySelector("iframe").contentWindow.location.href==="about:blank");
   assert.deepEqual(await saved(),before);assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),null);
@@ -97,6 +137,31 @@ try{
   assert.equal(await frame.locator("#game").getAttribute("data-keyboard-navigation"),null);
   assert.equal(await frame.evaluate(()=>NarbeScanManager.getSettings().autoScan),true);
   await button("continue").waitFor();assert.deepEqual(await saved(),before);
+  // Exercise actual two-switch selection after the same resize, not just
+  // native keyboard focus. Every meaningful movement choice is still scanned
+  // and scrolled into view; the saved position does not change.
+  await button("continue").click();await title("Move and fight");
+  await frame.evaluate(()=>NarbeScanManager.toggleAutoScan());
+  await page.setViewportSize({width:320,height:720});
+  await doubleText();
+  const masthead=await frame.evaluate(()=>{
+   const h=document.querySelector('.brand h1').getBoundingClientRect(),s=document.querySelector('#summary').getBoundingClientRect();
+   return {separate:h.bottom<=s.top+1||h.right<=s.left+1,inside:h.right<=innerWidth+1&&s.right<=innerWidth+1};
+  });
+  assert.ok(masthead.separate&&masthead.inside,JSON.stringify(masthead));
+  const expected=await frame.locator('#choices button').evaluateAll(es=>es.map(e=>e.dataset.id));
+  const visited=new Set();
+  for(let i=0;i<expected.length+3;i++){
+   await page.keyboard.press("Space");await page.waitForTimeout(110);
+   const id=await frame.locator('#choices button.scan').getAttribute('data-id',{timeout:2000}).catch(()=>null);
+   if(id){visited.add(id);await deckVisible(id)}
+   if(visited.size===expected.length)break;
+  }
+  assert.deepEqual([...visited].sort(),[...expected].sort());
+  assert.deepEqual(await saved(),before);
+  await page.screenshot({path:"artifacts/reflow-movement-switch.png"});
+  await restoreText();await page.setViewportSize({width:1440,height:900});
+
   assert.deepEqual(errors,[]);
   console.log(live?"Published MERLIN release:":"Built MERLIN source:");
   console.log("PASS native keyboard tutorial, board paging, cancel/back focus, held key, real battle/rival pause, exit and profile continuity");

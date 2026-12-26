@@ -31,8 +31,38 @@ function put(key,value){try{writeSave(localStorage,key,value)}catch{}}
 const saved=load(SAVE);if(saved?.version===1&&Array.isArray(saved.players)&&Array.isArray(saved.units))game=saved;Object.assign(options,load(PREF)||{});
 let demo=null,demoTimer=null,demoSeed=20261213,demoSerial=0;
 let boardMode=null;let current=null,items=[],menuSerial=0,held=null,holdTimer=null,reverse=false,brake=false,focus=null,rivalPlayback=null,rivalHeld=false;
+// Keep the illustrated composition while there is room. When the command
+// content no longer fits (e.g. browser text enlargement), give it more space
+// without changing its decisions or scan order. Measure intrinsic content,
+// not a font-size or viewport guess.
+const commandDeck=$("command"),gameRoot=$("game");
+function revealCommand(button){
+ if(!button||!commandDeck.contains(button)||!button.getClientRects().length)return;
+ const deck=commandDeck.getBoundingClientRect(),target=button.getBoundingClientRect();
+ const top=deck.top+commandDeck.clientTop,bottom=top+commandDeck.clientHeight;
+ if(target.top<top||target.height>commandDeck.clientHeight)commandDeck.scrollTop+=target.top-top;
+ else if(target.bottom>bottom)commandDeck.scrollTop+=target.bottom-bottom;
+}
+function fitCommands(reset=false){
+ if(reset){gameRoot.classList.remove("expanded-deck");commandDeck.scrollTop=0}
+ if(!gameRoot.classList.contains("expanded-deck")&&commandDeck.scrollHeight>commandDeck.clientHeight+1)
+  gameRoot.classList.add("expanded-deck");
+ const firstButton=$("choices").querySelector("button");
+ // A text-only enlargement can require a single column at narrow widths.
+ // Use the user's actual computed size, including browser preferences.
+ gameRoot.classList.toggle("wide-labels",!!firstButton&&parseFloat(getComputedStyle(firstButton).fontSize)>=27);
+ const selected=keyboardNavigation?document.activeElement:boardMode?$("board-current"):$("choices").querySelector("button.scan");
+ revealCommand(selected);
+}
+// Observe growing text as well as window changes: text-only zoom does not
+// necessarily resize the viewport. Never alternate between layouts during
+// a scan; reconsider the original composition at the next screen or resize.
+const deckObserver=new ResizeObserver(()=>fitCommands());
+for(const element of [commandDeck,$("message"),$("choices"),$("board-controls"),document.querySelector(".command-heading")])deckObserver.observe(element);
+window.addEventListener("resize",()=>fitCommands(true));
+
 const audio=createGameAudio(SafeAudio,options);
-const bridge=keyboardNavigation?createKeyboardBridge({doc:document,speak:t=>{audio.stop();return voice.speak(t)},highlight(item){focus=item?.point||current?.eventPoint||null;if(boardMode)$("caption").textContent=item?.label||"Choose a row or square";if(current&&!demo&&current.title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[])}}):NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>{audio.stop();return voice.speak(t)},onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){document.querySelector(".board-hint").textContent=switchInstructions()+" Or tap the board."; $("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}if(!demo&&current?.title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){if(!voice.getSettings().ttsEnabled)audio.play("select");item.run()}}});
+const bridge=keyboardNavigation?createKeyboardBridge({doc:document,speak:t=>{audio.stop();return voice.speak(t)},highlight(item){revealCommand(item?.element);focus=item?.point||current?.eventPoint||null;if(boardMode)$("caption").textContent=item?.label||"Choose a row or square";if(current&&!demo&&current.title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[])}}):NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>{audio.stop();return voice.speak(t)},onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){document.querySelector(".board-hint").textContent=switchInstructions()+" Or tap the board."; $("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}revealCommand(boardMode?$("board-current"):item?.element);if(!demo&&current?.title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){if(!voice.getSettings().ttsEnabled)audio.play("select");item.run()}}});
 const choice=(id,label,run,point=null)=>({id,label,run,point});
 const menuIcons={
  new:"M3 3l4 1 13 13-3 3L4 7 3 3z M13 17l4-4 M3 21l4-4 M21 3l-4 1-5 5 M21 3l-1 4-5 5 M3 21l4-1",
@@ -70,6 +100,7 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  $("summary").textContent=game? "Round "+game.round+"/"+R.turnLimit(game)+" · "+R.alignment(game)+" · "+game.players.filter(p=>p.alive).length+" wizards"+(R.wizard(game,0)?" · HP "+R.wizardHP(R.wizard(game,0),game)+"/"+R.wizardMaxHP(R.wizard(game,0),game):""):"One player · Merlin";
  applyHubDisplay();$("game").classList.toggle("ownership-badges",!!options.ownershipBadges);
  if(!stablePause)$("choices").replaceChildren();items=choices.map(a=>{const b=stablePause||document.createElement("button");b.type="button";if(boardMode&&!keyboardNavigation)b.tabIndex=-1;b.textContent=a.displayLabel??a.label;if(a.displayLabel)b.setAttribute("aria-label",a.label);b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.onclick=()=>{if(!mechanic)bridge.align(a.id);if(!voice.getSettings().ttsEnabled)audio.play("select");a.run()};if(!stablePause)$("choices").append(b);return {...a,element:b}});
+ fitCommands(!redraw&&!stablePause);
  if(keyboardNavigation){bridge.sync({key,items},{restoreId:stablePause?"pause":restoreId,mechanic});$("game").dataset.choiceActive="false";$("game").dataset.choiceState="keyboard";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else if(mechanic){bridge.sync(null);focus=eventPoint;$("game").dataset.choiceActive="false";$("game").dataset.choiceState="suspended";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else bridge.sync({key,items},{fresh:!redraw,restoreId});if(title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[]);if(!mechanic){
  const cue=!redraw&&(!rival||rival.page===0)?cueFor({effect,spellEffect,attackKind,message:rival?.current?.lines?.join(" ")||message,title}):null;
  const eventId=rival?JSON.stringify([game.round,rival.owner,rival.kind,rival.current?.title,rival.current?.point,rival.current?.lines]):title==="Victory"||title==="Defeat"||title==="Draw"?JSON.stringify([game?.round,title,game?.log?.at(-1)]):key;
