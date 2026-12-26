@@ -5,7 +5,7 @@
   "description": "Command wizards and magical creatures in a turn-based battle of spells and strategy.",
   "version": "1.0",
   "launchPath": "./",
-  "image": "favicon.svg",
+  "image": "merlin-panel.svg",
   "standalone": true,
   "hubs": {
     "switch": true,
