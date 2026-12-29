@@ -29,7 +29,7 @@ try{
   await page.locator("#launch").click();
   const frame=await page.locator("iframe").elementHandle().then(e=>e.contentFrame());
   const choice=id=>frame.locator('#choices button[data-id="'+id+'"]');
-  const go=async(id)=>{await choice(id).waitFor({timeout:60000,state:"attached"});await frame.locator("#title").click();for(let i=0;i<100;i++){if(await choice(id).evaluate(e=>e.classList.contains("scan"))){await page.keyboard.press("Enter");return}await page.keyboard.press("Space");await page.waitForTimeout(110)}throw Error("scan did not reach "+id)};
+  const go=async(id)=>{await choice(id).waitFor({timeout:60000,state:"attached"});await frame.locator("#title").click();await page.waitForTimeout(110);for(let i=0;i<100;i++){if(await choice(id).evaluate(e=>e.classList.contains("scan"))){const prior=await frame.locator("#game").getAttribute("data-event-key");await page.keyboard.press("Enter");await frame.waitForFunction(key=>document.querySelector("#game").dataset.eventKey!==key,prior,{timeout:5000});await page.waitForTimeout(110);return}await page.keyboard.press("Space");await page.waitForTimeout(110)}throw Error("scan did not reach "+id)};
   const title=t=>frame.waitForFunction(t=>document.querySelector("#title")?.textContent.includes(t),t,{timeout:120000});
   const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),prefix+"battle");
   await choice("continue").click({timeout:60000});
