@@ -344,3 +344,6 @@ try{
   assert.deepEqual(JSON.parse(await profilesPage.evaluate(()=>localStorage.getItem("merlin-battle-v1"))),seed);
  }finally{await profilesPage.close()}
  }finally{await browser.close();server.close()}
+
+// Additional Hub-profile pacing and movement safety regression.
+await import("./pacing-browser.mjs");
