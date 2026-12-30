@@ -2,7 +2,7 @@
 
 A free-to-play, single-human-player browser adaptation inspired by Julian Gollop's 1985 *Chaos: The Battle of Wizards*. Play as Merlin against one to seven computer-controlled rival wizards in a fantasy tabletop battle.
 
-**[Play MERLIN](https://southernadd-cmyk.github.io/merlin/)** · [Full artwork credits and licence notices](LPC-CREDITS.txt) · [Development and rules plan](docs/BUILD_PLAN.md)
+**[Play MERLIN](https://southernadd-cmyk.github.io/merlin/)** · [Switch Game Hub](https://southernadd-cmyk.github.io/switch/) · [Full artwork credits and licence notices](LPC-CREDITS.txt) · [Development and rules plan](docs/BUILD_PLAN.md)
 
 ## Features
 
@@ -15,15 +15,24 @@ A free-to-play, single-human-player browser adaptation inspired by Julian Gollop
 
 Original rules parity and visual acceptance remain ongoing. No original Chaos game code or graphics are included. This project is not affiliated with or endorsed by Julian Gollop or Benny's Hub.
 
+## How a battle works
+
+Choose a battle size and difficulty, then use your spellbook to summon creatures and cast magic, choose movement and combat orders on the board, and watch your computer-controlled rivals take their turns. Inspect creatures and squares before committing, and use the spell library and tutorial to learn unfamiliar spells. Illusions, alignment, limited spells and rival threats make each decision matter. The objective is to defeat the opposing wizards.
+
 ## Accessibility
 
 Designed against [Benny's Hub ACCESSIBILITY.md](https://github.com/NARBEHOUSE/Narbehouse.github.io/blob/main/bennyshub/ACCESSIBILITY.md).
 
-Space advances the selection; Enter selects. Auto Scan supports one-switch operation. Speech, explicit confirmation, board inspection, reduced-motion support and high-contrast ownership indicators complement the visual board. The shared scan and speech modules retain their upstream MIT licence.
+- **One switch:** wait for the highlight, then press your switch to choose. Automatic scanning can be adjusted for speed and speech.
+- **Two switches (manual scanning):** Next switch moves the highlight; Select switch chooses.
+- **Settings:** speech, explicit confirmation, board inspection, reduced-motion support, large text, high contrast and optional ownership badges complement the visual board. Rival turns can play automatically or advance one event at a time, with Relaxed, Normal and Fast pacing.
+- **In the Hub:** shared scanning, speech and supported display preferences are applied on launch. Exit Game saves your battle and returns to the Hub when embedded. See the [Hub accessibility guide](https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md) for the shared controls.
+
+The shared scan and speech modules retain their upstream MIT licence.
 
 Merlin advertises native keyboard navigation for a validated same-origin Switch Game Hub session with the explicit keyboard opt-in. In the Hub, choose Accessibility settings → Advanced accessibility → Scanning options → Keyboard navigation: On before launching Merlin. Tab and Shift+Tab move between visible choices; Enter or Space activates them. Board choices use small row/square pages with focus restoration. The regular switch interface and shared scan preferences are unchanged. A release check compares the published receiver and manifest with the exact checked-out game files and runs the same keyboard journey against the deployed game in a same-origin test parent. Real Hub integration verification remains a separate step.
 
-Keyboard-emulated browser journeys are covered by CI; physical-switch acceptance and full WebGL visual verification remain outstanding. This is an accessibility target, not a certification.
+Keyboard-emulated browser journeys are covered by CI; release-specific physical-switch acceptance and full WebGL visual verification remain outstanding. The Hub maintainer reported physical one- and two-switch testing of the then-listed versions on 23 December 2026; see the [dated evidence](https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md#evidence-available). This does not establish physical-device acceptance of later builds. This is an accessibility target, not a certification.
 
 ## Artwork acknowledgements and Creative Commons resources
 
