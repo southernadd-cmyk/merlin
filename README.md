@@ -17,7 +17,7 @@ Original rules parity and visual acceptance remain ongoing. No original Chaos ga
 
 ## How a battle works
 
-Choose a battle size and difficulty, then use your spellbook to summon creatures and cast magic, choose movement and combat orders on the board, and watch your computer-controlled rivals take their turns. Inspect creatures and squares before committing, and use the spell library and tutorial to learn unfamiliar spells. Illusions, alignment, limited spells and rival threats make each decision matter. The objective is to defeat the opposing wizards.
+Choose a battle size and difficulty, then use your spellbook to summon creatures and cast magic, choose movement and combat orders on the board, and watch your computer-controlled rivals take their turns. Read battlefield → Square information now identifies visible direct weapon threats from current positions (fresh movement), shelter and undead restrictions, and line of sight from Merlin to a rival. It does not predict paths, spells or hazards or reveal enemy illusions. Use the spell library and tutorial to learn unfamiliar spells. Illusions, alignment, limited spells and rival threats make each decision matter. The objective is to defeat the opposing wizards.
 
 ## Accessibility
 

@@ -22,6 +22,31 @@ try{
  await page.locator('[data-id="continue"]').click();assert.equal(await page.locator("#game").getAttribute("data-demo"),"false");
  assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"))),seed);
  await page.close()}
+ // The optional inspection context is reachable via the existing manual
+ // Next/Select board journey, read-only, and retains the same three choices.
+ for(const [width,height] of [[1440,900],[806,360]]){
+ const page=await browser.newPage({viewport:{width,height}});
+ const state=R.createGame(2,4,7),merlin=R.wizard(state,0);
+ Object.assign(merlin,{x:0,y:0});
+ state.units.push({...R.spells["Giant Rat"],id:state.nextId++,owner:1,x:1,y:0,illusion:true});
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}));localStorage.setItem("merlin-options-v1",JSON.stringify({large:true}))},state);
+ await page.goto(url);
+ await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
+ await page.getByRole("button",{name:"Read battlefield",exact:true}).click();
+ await press(page,"Space");await check(page,"#board-current","Row 1");
+ await press(page,"Enter");await press(page,"Space");await check(page,"#board-current","Column 1");
+ await press(page,"Enter");await check(page,"#title","Square information");await check(page,"#message","Giant Rat B1 (melee)");
+ assert.equal(await page.locator("#choices button").count(),3);
+ assert.ok(!(/illusion/i.test(await page.locator("#message").textContent())));
+ await page.getByRole("button",{name:"Back to square",exact:true}).click();await check(page,"#board-current","Column 1");
+ await press(page,"Space");await check(page,"#board-current","Column 2");
+ await press(page,"Enter");await check(page,"#title","Square information");await check(page,"#message","Direct melee threat to Merlin with fresh moves.");
+ assert.ok(!(/illusion/i.test(await page.locator("#message").textContent())));
+ await page.getByRole("button",{name:"Return to game",exact:true}).click();await check(page,"#title","Choose a spell");
+ assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"))),state);
+ await page.close();
+ }
  // Optional animations must never block the first interactive choices.
  {const page=await browser.newPage();let release;const gate=new Promise(r=>release=r);
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
