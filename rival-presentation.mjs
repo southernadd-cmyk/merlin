@@ -18,3 +18,15 @@ export function rivalMessage(event,page){
  }
  return event.caption+" "+result;
 }
+
+// Brief narration is explicitly optional. Never omit spells, combat, failed
+// manoeuvres, mounts, hazard resolution or any additional result line.
+export function briefRivalEvent(event,page){
+ if(page!==0||event.lines.length!==1)return false;
+ const result=event.lines[0];
+ if(!event.effect&&!event.caption&&/^.+ (?:prepares a spell|commands their army)\.$/.test(result))return true;
+ return event.effect==="move"&&!!event.caption&&
+  /^.+ moves toward [A-O](?:10|[1-9])\.$/.test(event.caption)&&
+  /^.+ moves to [A-O](?:10|[1-9])\.$/.test(result)&&
+  rivalMessage(event,0)!==event.caption+" "+result;
+}

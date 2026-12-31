@@ -7,7 +7,7 @@ import * as R from "../rules.mjs";
 const root=resolve(process.env.MERLIN_TEST_SITE||".");
 const server=createServer(async(req,res)=>{try{const p=resolve(root,"."+new URL(req.url,"http://localhost").pathname.replace(/\/$/,"/index.html"));if(!p.startsWith(root+"/"))throw Error("bad path");res.setHeader("Content-Type",({".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".woff2":"font/woff2"})[extname(p)]||"application/octet-stream");res.end(await readFile(p))}catch{res.statusCode=404;res.end()}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
-const browser=await chromium.launch({args:["--no-sandbox","--enable-unsafe-swiftshader"]});
+const browser=await chromium.launch({executablePath:process.env.MERLIN_CHROMIUM||undefined,args:["--no-sandbox","--enable-unsafe-swiftshader"]});
 const url="http://127.0.0.1:"+server.address().port+"/";
 const seed=R.createGame(2,4,4);seed.players[0].hand=["Giant Rat","Wall"];
 async function press(page,key){await page.waitForTimeout(80);await page.keyboard.press(key);await page.waitForTimeout(80)}
@@ -34,8 +34,13 @@ try{
  await page.goto(url);
  await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
  await page.getByRole("button",{name:"Read battlefield",exact:true}).click();
- await press(page,"Space");await check(page,"#board-current","Row 1");
- await press(page,"Enter");await press(page,"Space");await check(page,"#board-current","Column 1");
+ await press(page,"Space");await check(page,"#board-current","Return to game");await press(page,"Enter");await check(page,"#title","Choose a spell");
+ await page.getByRole("button",{name:"Read battlefield",exact:true}).click();
+ await press(page,"Space");await press(page,"Space");await check(page,"#board-current","Row 1");
+ await press(page,"Enter");await press(page,"Space");await check(page,"#board-current","Return to game");await press(page,"Enter");await check(page,"#title","Choose a spell");
+ await page.getByRole("button",{name:"Read battlefield",exact:true}).click();
+ await press(page,"Space");await press(page,"Space");await check(page,"#board-current","Row 1");
+ await press(page,"Enter");await press(page,"Space");await press(page,"Space");await check(page,"#board-current","Column 1");
  await press(page,"Enter");await check(page,"#title","Square information");await check(page,"#message","Giant Rat B1 (melee)");
  assert.equal(await page.locator("#choices button").count(),3);
  assert.ok(!(/illusion/i.test(await page.locator("#message").textContent())));
@@ -47,6 +52,28 @@ try{
  assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"))),state);
  await page.close();
  }
+ // Quick moves never change the underlying engine or commit attacks/dangerous
+ // steps. After a safe square they immediately offer the next destination.
+ {const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:"reduce"});
+ const state=R.createGame(2,4,42);state.phase="move";
+ const orc={...R.spells.Orc,id:state.nextId++,owner:0,x:3,y:4,remaining:3};
+ state.units.push(orc,{...R.spells["Giant Rat"],id:state.nextId++,owner:1,x:6,y:4,remaining:0});
+ const expected=structuredClone(state);R.move(expected,orc.id,{x:4,y:4});
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("merlin-options-v1",JSON.stringify({quickMove:true,soundMode:"Off"}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},state);
+ await page.goto(url);
+ const hit=async id=>{
+  const c=page.locator('#choices button[data-id="'+id+'"]');await c.waitFor({state:"attached"});
+  for(let i=0;i<40;i++){if(await c.evaluate(e=>e.classList.contains("scan"))){await press(page,"Enter");return}await press(page,"Space")}
+  throw Error("Could not scan "+id);
+ },saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("merlin-battle-v1")));
+ await hit("continue");await hit("army");await hit("square-3-4");await hit("move");
+ await hit("square-4-4");await check(page,"#title","Destination");await check(page,"#message","Orc moves to E5");
+ assert.deepEqual(await saved(),JSON.parse(JSON.stringify(expected)));
+ await hit("square-5-4");await check(page,"#title","Move or attack?");
+ assert.deepEqual(await saved(),JSON.parse(JSON.stringify(expected)),"Dangerous adjacent movement must wait for confirmation");
+ await hit("cancel");await hit("back");await check(page,"#title","Orc");
+ await page.close();}
  // Optional animations must never block the first interactive choices.
  {const page=await browser.newPage();let release;const gate=new Promise(r=>release=r);
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
@@ -206,7 +233,10 @@ try{
  await settingsFit();
  await page.getByRole("button",{name:"Large text: On",exact:true}).click();
  for(let p=2;p<6;p++){await page.getByRole("button",{name:"Next settings page",exact:true}).click();await settingsFit()}
- assert.equal(await page.locator("#game").evaluate(e=>e.classList.contains("ownership-badges")),false);await page.getByRole("button",{name:"ID badges: Off",exact:true}).click();assert.equal(await page.locator("#game").evaluate(e=>e.classList.contains("ownership-badges")),true);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("merlin-options-v1")).ownershipBadges),true);await page.getByRole("button",{name:"ID badges: On",exact:true}).click();assert.equal(await page.locator("#game").evaluate(e=>e.classList.contains("ownership-badges")),false);
+ assert.equal(await page.locator("#game").evaluate(e=>e.classList.contains("ownership-badges")),false);await page.getByRole("button",{name:"ID badges: Off",exact:true}).click();assert.equal(await page.locator("#game").evaluate(e=>e.classList.contains("ownership-badges")),true);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("merlin-options-v1")).ownershipBadges),true);await page.getByRole("button",{name:"ID badges: On",exact:true}).click();assert.equal(await page.locator("#game").evaluate(e=>e.classList.contains("ownership-badges")),false);await page.getByRole("button",{name:"Next settings page",exact:true}).click();await settingsFit();
+ await page.getByRole("button",{name:"Quick creature moves: Off",exact:true}).click();await settingsFit();
+ await page.getByRole("button",{name:"Quick creature moves: On",exact:true}).click();
+ await page.getByRole("button",{name:"Rival narration: Full",exact:true}).click();await page.getByRole("button",{name:"Rival narration: Brief",exact:true}).click();
  await page.getByRole("button",{name:"Back",exact:true}).click();
  await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
  assert.ok(await page.locator("#game").evaluate(e=>e.classList.contains("battle-deck")),"Saved battle opens the tactical table");
@@ -243,9 +273,9 @@ try{
  await page.getByRole("button",{name:"Read battlefield",exact:true}).click();
  await check(page,"#title","Inspect battlefield");
  assert.equal(await page.locator("#game").getAttribute("data-choice-index"),"-1");
- await press(page,"Space");await check(page,"#board-current","Row 1");
+ await press(page,"Space");await press(page,"Space");await check(page,"#board-current","Row 1");
  await press(page,"Enter");await check(page,"#title","row 1");
- await press(page,"Space");await check(page,"#board-current","Column 1");
+ await press(page,"Space");await press(page,"Space");await check(page,"#board-current","Column 1");
  await press(page,"Enter");await check(page,"#title","Square information");
  await page.getByRole("button",{name:"Back to square",exact:true}).click();
  await check(page,"#board-current","Column 1");
@@ -267,6 +297,26 @@ try{
  assert.deepEqual(errors,[]);
  await page.close();
  }
+ // Brief mode keeps the same event cursor and pause/resume semantics,
+ // but does not require a speech ticket for unambiguous routine movement.
+ {const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:"reduce"});
+ const state=R.createGame(4,4,91),expected=structuredClone(state);R.beginMovement(expected);R.endRound(expected);
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("merlin-options-v1",JSON.stringify({rivalAuto:true,rivalBrief:true,rivalPace:2,soundMode:"Off"}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:true}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},state);
+ await page.goto(url);
+ await page.evaluate(()=>{const v=window.NarbeVoiceManager,old=v.speak;window.briefSpoken=[];v.speak=(text,...args)=>{if(!document.querySelector('[data-id="pause"]')?.textContent.includes("either switch"))return old(text,...args);window.briefSpoken.push(text);return {started:Promise.resolve(true),finished:Promise.resolve({reason:"end",started:true}),cancel(){}}}});
+ const hit=id=>page.locator('#choices button[data-id="'+id+'"]').click(),saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("merlin-battle-v1")));
+ await hit("continue");await hit("skip");await hit("yes");
+ await page.locator('button[data-id="pause"]').filter({hasText:"Pause (either switch)"}).waitFor();
+ await page.keyboard.down("Enter");const cursor=await saved();await page.waitForTimeout(1000);
+ assert.deepEqual(await saved(),cursor,"Holding a switch pauses brief playback");
+ await page.keyboard.up("Enter");await page.locator('[data-id="resume"]').waitFor();await hit("resume");
+ await check(page,"#title","Move and fight");await hit("end");await hit("yes");await check(page,"#title","Choose a spell");
+ assert.deepEqual(await saved(),JSON.parse(JSON.stringify(expected)));
+ const spoken=await page.evaluate(()=>window.briefSpoken);
+ assert.ok(spoken.length>0,"Important events must be spoken");
+ assert.ok(!spoken.some(x=>/(prepares a spell|commands their army)\.$/.test(x)||/^[^.]+ moves to [A-O]\d+\.$/.test(x)),"Routine events should not require speech");
+ await page.close();}
  // Full eight-wizard casting phase, speech ticket ownership, pause and
  // resume, manual step, saved cursor and return to a stationary choice.
  const p=await browser.newPage({viewport:{width:1440,height:900}});

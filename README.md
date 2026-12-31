@@ -24,6 +24,12 @@ Original rules parity and visual acceptance remain ongoing. No original Chaos ga
 
 Choose a battle size and difficulty, then use your spellbook to summon creatures and cast magic, choose movement and combat orders on the board, and watch your computer-controlled rivals take their turns. Read battlefield → Square information now identifies visible direct weapon threats from current positions (fresh movement), shelter and undead restrictions, and line of sight from Merlin to a rival. It does not predict paths, spells or hazards or reveal enemy illusions. Use the spell library and tutorial to learn unfamiliar spells. Illusions, alignment, limited spells and rival threats make each decision matter. The objective is to defeat the opposing wizards.
 
+### Faster battles (optional)
+
+During battlefield inspection, **Return to game** is the first scan choice on both the row and column lists, and remains available on Square information. Back to rows still lets you examine other parts of the map.
+
+The last Settings page offers **Rival narration: Brief** and **Quick creature moves: On**. Brief automatic rival playback shows routine introductions and single successful ordinary moves without reading each aloud; spells, attacks, failed moves and complex events retain the normal narration. Pause can still stop playback and repeat the displayed event, and the recent battle report remains available. Quick moves apply only to legal adjacent empty squares for an ordinary ground creature with no nearby enemy, corpse, terrain, rider or wizard risk. Selecting a safe square commits that movement and, when movement remains, immediately offers the next destination. Attacks and other risky actions still require confirmation. Both preferences default to the existing full narration and confirmations.
+
 ## Battlefield and command grimoire
 
 The illuminated title art introduces the game. A live battle puts the tactical board first and groups spells, movement, inspection and other actions on a single parchment command surface. A crimson highlight and direction marker identify the selected command without relying on colour alone. The battle status and wizard portrait stay beside the board; compact and enlarged-text layouts keep the existing commands accessible. The presentation is separate from the battle rules and makes no changes to the spellbook, turn order or rival decisions.
