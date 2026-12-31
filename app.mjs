@@ -1,4 +1,5 @@
-import {defaultRivalPace,rivalTiming,rivalMessage} from "./rival-presentation.mjs";
+import {defaultRivalPace,rivalTiming,rivalMessage,briefRivalEvent} from "./rival-presentation.mjs";
+import {quickMoveAllowed} from "./quick-movement.mjs";
 import {keyboardEnabled,boardPage,createKeyboardBridge} from "./keyboard-navigation.mjs";
 import {browserSaveKeys,readSave,writeSave} from "./profile-storage.mjs";
 import {spellSignals,victorySignals,publish} from "./hub-achievements.mjs";
@@ -11,7 +12,7 @@ import {spellTrials,createSpellTrial,attemptSpellTrial} from "./spell-trials.mjs
 const $=id=>document.getElementById(id),scan=window.NarbeScanManager,voice=window.NarbeVoiceManager;
 const keyboardNavigation=keyboardEnabled(window);
 if(keyboardNavigation){document.documentElement.setAttribute("data-scan-exclude","");$("game").dataset.keyboardNavigation="true";$("scan-status").hidden=true;$("choices").setAttribute("role","group");$("choices").setAttribute("aria-labelledby","title");$("choices").setAttribute("aria-describedby","message")}
-const {battle:SAVE,options:PREF}=browserSaveKeys(window);let game=null,options={count:4,level:4,large:false,contrast:false,ownershipBadges:false,sound:true,rivalAuto:true,rivalPace:defaultRivalPace,safeMode:false};
+const {battle:SAVE,options:PREF}=browserSaveKeys(window);let game=null,options={count:4,level:4,large:false,contrast:false,ownershipBadges:false,sound:true,rivalAuto:true,rivalPace:defaultRivalPace,rivalBrief:false,quickMove:false,safeMode:false};
 let hubDisplay=null;
 function applyHubDisplay(){
  const g=$("game");
@@ -228,14 +229,15 @@ function settings(back,page=0,redraw=false){
  [choice("rival-auto","Rival turns: "+(options.rivalAuto?"Automatic":"Step by step"),()=>{options.rivalAuto=!options.rivalAuto;refresh()}),choice("rival-pace","Rival pace: "+(["Relaxed","Normal","Fast"][options.rivalPace]||"Relaxed"),()=>{options.rivalPace=(options.rivalPace+1)%3;refresh()})],
  [choice("auto","Auto Scan: "+(s.autoScan?"On — One Switch":"Off — Two Switches"),()=>{scan.toggleAutoScan();refresh()}),choice("speed","Scan Speed: "+scan.getScanInterval()/1000+" seconds",()=>{scan.cycleScanSpeed();refresh()})],
  [choice("sensitivity","Input Sensitivity: "+scan.getInputSensitivity()+" ms",()=>{scan.cycleInputSensitivity();refresh()}),choice("sound","Sound: "+soundMode(options),()=>{audio.cycle();refresh()})],
- [choice("ownership-badges","ID badges: "+(options.ownershipBadges?"On":"Off"),()=>{options.ownershipBadges=!options.ownershipBadges;refresh()}),choice("reset","Reset Progress",()=>confirm("Reset Progress?","This deletes the saved battle.",()=>settings(back,page),()=>{game=null;save();title()}))]];
+ [choice("ownership-badges","ID badges: "+(options.ownershipBadges?"On":"Off"),()=>{options.ownershipBadges=!options.ownershipBadges;refresh()}),choice("reset","Reset Progress",()=>confirm("Reset Progress?","This deletes the saved battle.",()=>settings(back,page),()=>{game=null;save();title()}))],
+ [choice("rival-brief","Rival narration: "+(options.rivalBrief?"Brief":"Full"),()=>{options.rivalBrief=!options.rivalBrief;refresh()}),choice("quick-move","Quick creature moves: "+(options.quickMove?"On":"Off"),()=>{options.quickMove=!options.quickMove;refresh()})]];
  if(keyboardNavigation)pages=pages.map(group=>group.filter(a=>!["auto","speed","sensitivity"].includes(a.id))).filter(group=>group.length);
- draw("Settings "+(page+1)+" of "+pages.length+" pages",keyboardNavigation?"Keyboard navigation is active. Switch scan preferences are unchanged.":"Change access preferences.",[...pages[page],choice("page","Next settings page",()=>settings(back,(page+1)%pages.length)),choice("back","Back",back)],{redraw,announce:!redraw});
+ draw("Settings "+(page+1)+" of "+pages.length+" pages",pages[page].some(a=>a.id==="quick-move")?"Brief skips routine rival moves and introductions. Quick moves skip confirmation only for safe adjacent creature moves. Attacks still confirm.":keyboardNavigation?"Keyboard navigation is active. Switch scan preferences are unchanged.":"Change access preferences.",[...pages[page],choice("page","Next settings page",()=>settings(back,(page+1)%pages.length)),choice("back","Back",back)],{redraw,announce:!redraw});
 }
 function pause(back=play){audio.stop();if(practice?.trial)return draw("Trial paused","Your saved battle is unchanged.",[choice("continue","Continue",back),choice("menu","Leave trial",spellTrialMenu)]);if(practice)return draw("Tutorial paused","Practice waits. Your saved battle is unchanged.",[choice("continue","Continue",back),choice("help","I Need Help",()=>voice.speak("I need help, please!",{force:true})),choice("menu","Leave tutorial",endPractice)]);draw("Paused","Your battle waits.",[choice("continue","Continue",back),choice("restart","Restart",()=>confirm("Restart battle?","This will replace the saved battle.",()=>pause(back),restartGame)),choice("settings","Settings",()=>settings(()=>pause(back))),choice("help","I Need Help",()=>{NarbeCommunicationSpeech.help(()=>voice.speak("I need help, please! I need help, please!",{force:true}),"I need help, please! I need help, please!")}),choice("menu","Main Menu",()=>confirm("Main Menu?","Your battle is saved.",()=>pause(back),title)),choice("exit","Exit Game",()=>exit(()=>pause(back)))])}
 function list(titleText,message,entries,back,page=0,extras=[]){const size=3,pages=Math.max(1,Math.ceil(entries.length/size));page=Math.min(page,pages-1);draw(titleText+" "+(page+1)+" of "+pages+" pages",message,[...entries.slice(page*size,(page+1)*size),...(pages>1?[choice("page","Next page",()=>list(titleText,message,entries,back,(page+1)%pages,extras))]:[]),...extras,choice("back","Back",back)])}
-function boardSelect(heading,message,points,onSelect,back,{row=null,restoreId=null,extras=[],spell=null,forceGrid=false,page=0}={}){
- const groups=groupSquares(points),mode=selectorMode(points,{spell,forceGrid}),config={extras,spell,forceGrid},selected=groups.find(g=>g.y===row);
+function boardSelect(heading,message,points,onSelect,back,{row=null,restoreId=null,extras=[],spell=null,forceGrid=false,page=0,inspectionExit=false}={}){
+ const groups=groupSquares(points),mode=selectorMode(points,{spell,forceGrid}),config={extras,spell,forceGrid,inspectionExit},selected=groups.find(g=>g.y===row);
  if(mode==="grid"&&row!==null&&!selected)return boardSelect(heading,message,points,onSelect,back,config);
  const direct=mode==="direct",cells=direct?groups.flatMap(g=>g.cells):selected?selected.cells:groups.flatMap(g=>g.cells);
  const rows=()=>boardSelect(heading,message,points,onSelect,back,{...config,restoreId:selected?.id});
@@ -250,7 +252,11 @@ function boardSelect(heading,message,points,onSelect,back,{row=null,restoreId=nu
   }
  }
  if(direct||!selected)choices.push(...extras);
- choices.push(choice("back",!direct&&selected?"Back to rows":"Back",!direct&&selected?rows:back));
+ if(inspectionExit){
+  // A direct escape is always the first scan stop, in rows and columns.
+  choices.unshift(choice(selected?"return":"back","Return to game",back));
+  if(selected)choices.push(choice("back","Back to rows",rows));
+ }else choices.push(choice("back",!direct&&selected?"Back to rows":"Back",!direct&&selected?rows:back));
  if(direct||!selected)choices.push(choice("pause","Pause",()=>pause(()=>boardSelect(heading,message,points,onSelect,back,keyboardNavigation?{...config,row,page,restoreId:"pause"}:config))));
  const displayedCells=keyboardNavigation?cells.filter(p=>choices.some(a=>a.point?.row===p.y||(a.point?.x===p.x&&a.point?.y===p.y))):cells;
  draw(heading+(!direct&&selected?" — row "+(row+1):"")+pageLabel,direct?(keyboardNavigation?"Choose a square. ":"Choose a highlighted square. ")+message:selected?"Choose a column. "+message:"Choose a row. "+message,choices,{restoreId,board:{cells:displayedCells,row:direct?"direct":row}});
@@ -308,6 +314,7 @@ function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=fa
  const {pace,reading}=rivalTiming(text,options.rivalPace);
  const delay=ms=>{if(!valid())return;p.timer=setTimeout(()=>{if(!valid())return;if(document.hidden){pauseRivals("",false);return}if(held){delay(100);return}advanceRival(q,false)},ms)};
  if(document.hidden){pauseRivals("",false);return}
+ if(options.rivalBrief&&briefRivalEvent(e,q.page)){voice.cancel();delay(Math.max(750,pace));return}
  const cue=q.page===0?cueFor({effect:e.effect,spellEffect:e.spellEffect,attackKind:e.attackKind,message:e.lines.join(" "),title:e.title}):null;
  const eventId=JSON.stringify([game.round,q.owner,q.kind,e.title,e.point,e.lines]);
  const speakEvent=(retry=false)=>{
@@ -331,8 +338,28 @@ function placement(){const q=game.placement;if(!q)return finishCast();boardSelec
 function army(){boardSelect("Merlin's army","Select one of your units, then move or shoot.",R.alive(game).filter(u=>u.owner===0&&!u.hazard),(p,returnToSquare)=>unit(p.id,returnToSquare),play)}
 function unit(id,returnToArmy=army){const u=R.getUnit(game,id);if(!u)return play();const b=()=>unit(id,returnToArmy);draw(u.name+(R.riderOf(game,u)?" — "+R.riderOf(game,u).name+" riding":""),R.cell(u)+". "+(u.wizard?R.healthText(u,game)+". ":R.riderOf(game,u)?R.riderOf(game,u).name+": "+R.healthText(R.riderOf(game,u),game)+". ":"")+(u.undead?"Undead servant. Ordinary attacks cannot harm it. ":"")+"Combat "+u.attack+", defence "+u.defence+". "+Math.max(0,u.remaining) +(u.name==="Shadow Wood"?" attacks left.":" moves left.")+(u.name==="Shadow Wood"?" Rooted in place. Choose an adjacent enemy to attack.":"")+(u.wizard&&R.terrainAt(game,u)?.name==="Magic Wood"?" Sheltered in Magic Wood. You may remain here for a chance to gain a spell when the tree vanishes.":"")+(u.engaged?" Engaged: cannot retreat.":"")+(u.equipment?.shadow?" Shadow Form active.":"")+(u.equipment?.wings?" Flying.":""),[...(R.mountTargets(game,u).length?[choice("mount","Mount a creature",()=>ridingTargets(id,false))]:[]),...(R.dismountTargets(game,u).length?[choice("dismount","Dismount wizard",()=>ridingTargets(id,true))]:[]),...(R.legalMoves(game,u).length?[choice("move",u.stationary?"Choose adjacent enemy":"Choose movement",()=>moveTargets(id,false))]:[]),...(u.ranged&&u.remaining>0?[choice("finish","Finish movement to shoot",()=>{R.finishUnit(game,id);save();unit(id)})]:[]),...(R.shots(game,u).length?[choice("shoot","Choose ranged target",()=>moveTargets(id,true))]:[]),choice("back","Back to army",returnToArmy),choice("pause","Pause",()=>pause(b))])}
 function ridingTargets(id,down){const u=R.getUnit(game,id);if(!u)return army();const ts=down?R.dismountTargets(game,u):R.mountTargets(game,u);boardSelect(down?"Dismount":"Choose mount",down?"Choose an empty adjacent square.":"Choose a friendly mount.",ts,(t,back)=>confirm(down?"Dismount wizard?":"Ride "+t.name+"?",R.describe(game,t),back,()=>{(down?R.dismount:R.mount)(game,id,t);save();draw("Action result",last(),[choice("continue","Choose another unit",army),choice("repeat","Repeat information",()=>bridge.announce(last())),choice("pause","Pause",()=>pause(army))])}),()=>unit(id))}
-function moveTargets(id,shoot){const u=R.getUnit(game,id),ts=shoot?R.shots(game,u):R.legalMoves(game,u);boardSelect(shoot?"Ranged target":u.name==="Shadow Wood"?"Adjacent enemy":"Destination",u.name+" at "+R.cell(u),ts,(t,returnToSquare)=>confirm(shoot?"Fire?":u.name==="Shadow Wood"?"Attack adjacent enemy?":"Move or attack?",R.describe(game,t),returnToSquare,()=>{const effect=shoot||R.at(game,t)?"combat":"move",origin={x:u.x,y:u.y,id:u.id};(shoot?R.shoot:R.move)(game,id,t);save();const over=game.phase==="over",after=R.getUnit(game,id);const again=!over&&after&&R.legalMoves(game,after).length;draw("Action result",last(),over?[choice("continue","Continue",play),choice("repeat","Repeat information",()=>bridge.announce(last()))]:[...(again?[choice("again",after.stationary?"Choose another adjacent enemy":"Move again",()=>moveTargets(id,false))]:[]),choice("continue",again?"Unit options":"Continue",()=>unit(id)),choice("army","Choose another unit",army),choice("pause","Pause",()=>pause(()=>unit(id)))],{eventPoint:t,effect,effectOrigin:origin,attackKind:effect==="combat"?(shoot?"ranged":"melee"):""})}),()=>unit(id))}
-function inspect(back){boardSelect("Inspect battlefield","Inspect any square without changing the battle.",R.grid,(p,returnToSquare)=>{const u=R.at(game,p),z=R.terrainAt(game,p),context=inspectionContext(game,p),description=coordinates(p)+". "+R.describe(game,p)+(u?" Ownership: "+ownershipName(u.owner)+".":"")+(z?" "+(game.players[z.owner]?.name||"Neutral")+" owns the "+z.name+". Base: "+ownershipName(z.owner)+".":"")+(u?". Combat "+u.attack+", defence "+u.defence+", movement "+u.move+", manoeuvre "+u.maneuver+", magic resistance "+u.resist+(u.flying?", flying":"")+(u.undead?", undead":"")+(u.ranged?", ranged combat "+u.ranged+", range "+u.range:""):"")+(z?". "+R.magicEffects[z.name]:"")+(z?context.replace(/^\./,""):context);draw("Square information",description,[choice("repeat","Repeat information",()=>bridge.announce(description)),choice("back","Back to square",returnToSquare),choice("return","Return to game",back)])},back,{forceGrid:true})}
+function moveTargets(id,shoot,quickNews=""){
+ const u=R.getUnit(game,id),ts=shoot?R.shots(game,u):R.legalMoves(game,u);
+ const heading=shoot?"Ranged target":u.name==="Shadow Wood"?"Adjacent enemy":"Destination";
+ const message=(quickNews?quickNews+" ":"")+u.name+" at "+R.cell(u)+(quickNews?". "+Math.max(0,u.remaining)+" moves left.":"");
+ boardSelect(heading,message,ts,(t,returnToSquare)=>{
+  const quick=!shoot&&quickMoveAllowed(game,u,t,options.quickMove);
+  const execute=()=>{
+   const effect=shoot||R.at(game,t)?"combat":"move",origin={x:u.x,y:u.y,id:u.id};
+   (shoot?R.shoot:R.move)(game,id,t);save();
+   const over=game.phase==="over",after=R.getUnit(game,id),again=!over&&after&&R.legalMoves(game,after).length;
+   // Continue safe movement straight to the next choice. The revised board
+   // and spoken result are immediate; no automatic movement is performed.
+   if(quick&&again)return moveTargets(id,false,last());
+   draw("Action result",last(),over?[choice("continue","Continue",play),choice("repeat","Repeat information",()=>bridge.announce(last()))]:[
+    ...(again?[choice("again",after.stationary?"Choose another adjacent enemy":"Move again",()=>moveTargets(id,false))]:[]),
+    choice("continue",again?"Unit options":"Continue",()=>unit(id)),choice("army","Choose another unit",army),choice("pause","Pause",()=>pause(()=>unit(id)))
+   ],{eventPoint:t,effect,effectOrigin:origin,attackKind:effect==="combat"?(shoot?"ranged":"melee"):""});
+  };
+  if(quick)execute();else confirm(shoot?"Fire?":u.name==="Shadow Wood"?"Attack adjacent enemy?":"Move or attack?",R.describe(game,t),returnToSquare,execute);
+ },()=>unit(id));
+}
+function inspect(back){boardSelect("Inspect battlefield","Inspect any square without changing the battle.",R.grid,(p,returnToSquare)=>{const u=R.at(game,p),z=R.terrainAt(game,p),context=inspectionContext(game,p),description=coordinates(p)+". "+R.describe(game,p)+(u?" Ownership: "+ownershipName(u.owner)+".":"")+(z?" "+(game.players[z.owner]?.name||"Neutral")+" owns the "+z.name+". Base: "+ownershipName(z.owner)+".":"")+(u?". Combat "+u.attack+", defence "+u.defence+", movement "+u.move+", manoeuvre "+u.maneuver+", magic resistance "+u.resist+(u.flying?", flying":"")+(u.undead?", undead":"")+(u.ranged?", ranged combat "+u.ranged+", range "+u.range:""):"")+(z?". "+R.magicEffects[z.name]:"")+(z?context.replace(/^\./,""):context);draw("Square information",description,[choice("repeat","Repeat information",()=>bridge.announce(description)),choice("back","Back to square",returnToSquare),choice("return","Return to game",back)])},back,{forceGrid:true,inspectionExit:true})}
 function cancelInput(){clearTimeout(holdTimer);held=null;reverse=false;brake=false;rivalHeld=false;bridge.cancelInput();if(rivalPlayback)pauseRivals("",false)}
 function code(e){return e.code==="NumpadEnter"?"Enter":e.code}
 window.addEventListener("keydown",e=>{const k=code(e);if(k!=="Space"&&k!=="Enter")return;if(keyboardNavigation){if(e.repeat||held){e.preventDefault();return}held=k;return}e.preventDefault();if(e.repeat||held)return;held=k;if(rivalPlayback){rivalHeld=true;return}reverse=false;brake=k==="Space"&&bridge.brakePress();if(!brake)bridge.setInputHeld(true);if(k==="Space"&&!scan.getSettings().autoScan){const backwards=()=>{reverse=true;bridge.step(-1);holdTimer=setTimeout(backwards,scan.getScanInterval())};holdTimer=setTimeout(backwards,500)}});
