@@ -7,6 +7,7 @@ import {categories,categorySpells,libraryPages} from "./spell-library.mjs";
 import {createGameAudio,soundMode,cueFor} from "./game-audio.mjs";
 import {ownershipName} from "./ownership-bases.mjs";
 import {inspectionContext} from "./battlefield-context.mjs";
+import {spellTrials,createSpellTrial,attemptSpellTrial} from "./spell-trials.mjs";
 const $=id=>document.getElementById(id),scan=window.NarbeScanManager,voice=window.NarbeVoiceManager;
 const keyboardNavigation=keyboardEnabled(window);
 if(keyboardNavigation){document.documentElement.setAttribute("data-scan-exclude","");$("game").dataset.keyboardNavigation="true";$("scan-status").hidden=true;$("choices").setAttribute("role","group");$("choices").setAttribute("aria-labelledby","title");$("choices").setAttribute("aria-describedby","message")}
@@ -30,7 +31,7 @@ function receiveHubDisplay(e){
 }
 function load(key){try{return readSave(localStorage,key)}catch{return null}}
 function put(key,value){try{writeSave(localStorage,key,value)}catch{}}
-const saved=load(SAVE);if(saved?.version===1&&Array.isArray(saved.players)&&Array.isArray(saved.units))game=saved;Object.assign(options,load(PREF)||{});
+const saved=load(SAVE);if(saved?.version===1&&Array.isArray(saved.players)&&Array.isArray(saved.units))game=saved;Object.assign(options,load(PREF)||{});options.solvedTrials=spellTrials.map(t=>t.id).filter(id=>Array.isArray(options.solvedTrials)&&options.solvedTrials.includes(id));
 let demo=null,demoTimer=null,demoSeed=20261213,demoSerial=0;
 let boardMode=null;let current=null,items=[],menuSerial=0,held=null,holdTimer=null,reverse=false,brake=false,focus=null,rivalPlayback=null,rivalHeld=false;
 // Keep the illustrated composition while there is room. When the command
@@ -144,7 +145,7 @@ function startDemo(){
  const g=$("game");g.dataset.effect="";g.dataset.spellEffect="";g.dataset.attackKind="";g.dataset.effectOrigin="";
  $("summary").textContent="Demo · Round 1 · 8 wizards";$("phase-label").textContent="Automated battle";scene(battle,null,[]);schedule(500)
 }
-function title(){audio.stop();audio.reset();draw("The ancient clearing",keyboardNavigation?"You are Merlin. Defeat every rival wizard. Tab moves; Enter or Space selects.":"You are Merlin. Defeat every rival wizard.",[choice("new","New battle",setup),...(game?[choice("continue","Continue saved battle",play)]:[]),choice("how","How to Play",()=>draw("How to Play","Choose guided practice, full rules or the ownership key.",[choice("practice","Interactive tutorial",startPractice),choice("rules","Read full rules",()=>help(title)),choice("ownership","Ownership key",()=>ownershipKey(title)),choice("back","Back",title)])),choice("library","Spell Library",libraryHome),choice("settings","Settings",()=>settings(title)),choice("exit","Exit Game",()=>exit(title)) ]);if(keyboardNavigation||hubDisplay?.reducedMotion){scene(game||R.createDemoBattle(demoSeed++),null,[])}else startDemo()}
+function title(){audio.stop();audio.reset();draw("The ancient clearing",keyboardNavigation?"You are Merlin. Defeat every rival wizard. Tab moves; Enter or Space selects.":"You are Merlin. Defeat every rival wizard.",[choice("new","New battle",setup),...(game?[choice("continue","Continue saved battle",play)]:[]),choice("how","How to Play",()=>draw("How to Play","Choose guided practice, Spell Trials, full rules or the ownership key.",[choice("practice","Interactive tutorial",startPractice),choice("trials","Spell Trials",spellTrialMenu),choice("rules","Read full rules",()=>help(title)),choice("ownership","Ownership key",()=>ownershipKey(title)),choice("back","Back",title)])),choice("library","Spell Library",libraryHome),choice("settings","Settings",()=>settings(title)),choice("exit","Exit Game",()=>exit(title)) ]);if(keyboardNavigation||hubDisplay?.reducedMotion){scene(game||R.createDemoBattle(demoSeed++),null,[])}else startDemo()}
 function libraryHome(){draw("Spell Library","Browse all spells. Casting chances are base values; alignment and wizard ability may improve them.",[...categories.map((c,i)=>choice("category-"+i,c.name,()=>libraryCategory(i))),choice("back","Main Menu",title)])}
 function libraryCategory(i,page=0){
  const c=categories[i],entries=categorySpells(c);
@@ -168,6 +169,36 @@ function startPractice(){
  if(practice)return practiceSummon();
  practice={original:game};game=R.createGame(2,1,42);game.players[0].hand=["Giant Rat"];game.players[1].hand=[];const w=R.wizard(game,0),r=R.wizard(game,1);Object.assign(r,{x:w.x+3,y:w.y});
  draw("Tutorial 1/5 — Controls",keyboardNavigation?"You are Merlin. Tab and Shift+Tab move focus. Enter or Space selects. No decision is timed. This practice does not affect your saved battle.":"You are Merlin. "+switchInstructions()+" No decision is timed. This practice does not affect your saved battle.",[choice("next","Practise casting",practiceSummon),choice("repeat","Repeat information",()=>bridge.announce(keyboardNavigation?"Tab moves focus. Enter or Space selects. No decision is timed.":switchInstructions()+" No decision is timed.")),choice("back","Leave tutorial",endPractice)])
+}
+// Spell Trials borrow the practice guard so no battle state or achievements
+// are saved. Only clean, profile-specific completion flags enter preferences.
+function spellTrialMenu(){
+ if(practice?.trial){game=practice.original;practice=null;}
+ draw("Spell Trials",options.solvedTrials.length+" of "+spellTrials.length+" completed. Untimed, fixed exercises; your saved battle is unchanged.",[
+ ...spellTrials.map(t=>choice("trial-"+t.id,t.title+(options.solvedTrials.includes(t.id)?" — solved":""),()=>startSpellTrial(t.id))),choice("back","Main Menu",title)])
+}
+function startSpellTrial(id){
+ const original=practice?.trial?practice.original:game,session=createSpellTrial(id);
+ if(!session)return spellTrialMenu();
+ practice={original,trial:session};game=session.game;spellTrialBrief()
+}
+function spellTrialBrief(showHint=false){
+ const {spec}=practice.trial;
+ draw(spec.title,spec.goal+(showHint?" Hint: "+spec.hint:""),[
+ choice("cast","Choose "+spec.spell+" target",spellTrialTarget),
+ choice("hint",showHint?"Hide hint":"Hint",()=>spellTrialBrief(!showHint)),
+ choice("back","Back to trials",spellTrialMenu)])
+}
+function spellTrialTarget(){
+ const session=practice.trial,{spec}=session;
+ boardSelect(spec.spell+" trial",spec.goal,R.castTargets(game,0,spec.spell),(point,back)=>confirm("Cast "+spec.spell+"?",R.describe(game,point),back,()=>{
+  if(!attemptSpellTrial(session,point))return spellTrialTarget();
+  if(session.won&&!options.solvedTrials.includes(spec.id)){options.solvedTrials.push(spec.id);put(PREF,options)}
+  draw(session.won?"Trial complete":"Try again",last()+(session.won?" Objective achieved.":" "+spec.hint),[
+   choice("retry","Retry trial",()=>startSpellTrial(spec.id)),
+   choice("trials","Back to trials",spellTrialMenu),
+   choice("repeat","Repeat result",()=>bridge.announce(last()))],{eventPoint:point,effect:"magic",spellEffect:spec.spell,effectOrigin:R.wizard(game,0)})
+ }),spellTrialBrief,{spell:spec.spell})
 }
 function practiceSummon(){
  draw("Tutorial 2/5 — Casting","Each round starts with one spell per wizard. Real summons can fail; illusions always appear but Disbelieve can remove them. Practise summoning an illusion of a Giant Rat.",[choice("cast","Choose Giant Rat target",()=>boardSelect("Tutorial — Summon Giant Rat","Choose an empty square next to Merlin.",R.castTargets(game,0,"Giant Rat"),(p,back)=>confirm("Summon here?",R.describe(game,p),back,()=>{if(R.cast(game,0,"Giant Rat",p,true))practiceMove()}),practiceSummon)),choice("back","Leave tutorial",endPractice)])
@@ -201,7 +232,7 @@ function settings(back,page=0,redraw=false){
  if(keyboardNavigation)pages=pages.map(group=>group.filter(a=>!["auto","speed","sensitivity"].includes(a.id))).filter(group=>group.length);
  draw("Settings "+(page+1)+" of "+pages.length+" pages",keyboardNavigation?"Keyboard navigation is active. Switch scan preferences are unchanged.":"Change access preferences.",[...pages[page],choice("page","Next settings page",()=>settings(back,(page+1)%pages.length)),choice("back","Back",back)],{redraw,announce:!redraw});
 }
-function pause(back=play){audio.stop();if(practice)return draw("Tutorial paused","Practice waits. Your saved battle is unchanged.",[choice("continue","Continue",back),choice("help","I Need Help",()=>voice.speak("I need help, please!",{force:true})),choice("menu","Leave tutorial",endPractice)]);draw("Paused","Your battle waits.",[choice("continue","Continue",back),choice("restart","Restart",()=>confirm("Restart battle?","This will replace the saved battle.",()=>pause(back),restartGame)),choice("settings","Settings",()=>settings(()=>pause(back))),choice("help","I Need Help",()=>{NarbeCommunicationSpeech.help(()=>voice.speak("I need help, please! I need help, please!",{force:true}),"I need help, please! I need help, please!")}),choice("menu","Main Menu",()=>confirm("Main Menu?","Your battle is saved.",()=>pause(back),title)),choice("exit","Exit Game",()=>exit(()=>pause(back)))])}
+function pause(back=play){audio.stop();if(practice?.trial)return draw("Trial paused","Your saved battle is unchanged.",[choice("continue","Continue",back),choice("menu","Leave trial",spellTrialMenu)]);if(practice)return draw("Tutorial paused","Practice waits. Your saved battle is unchanged.",[choice("continue","Continue",back),choice("help","I Need Help",()=>voice.speak("I need help, please!",{force:true})),choice("menu","Leave tutorial",endPractice)]);draw("Paused","Your battle waits.",[choice("continue","Continue",back),choice("restart","Restart",()=>confirm("Restart battle?","This will replace the saved battle.",()=>pause(back),restartGame)),choice("settings","Settings",()=>settings(()=>pause(back))),choice("help","I Need Help",()=>{NarbeCommunicationSpeech.help(()=>voice.speak("I need help, please! I need help, please!",{force:true}),"I need help, please! I need help, please!")}),choice("menu","Main Menu",()=>confirm("Main Menu?","Your battle is saved.",()=>pause(back),title)),choice("exit","Exit Game",()=>exit(()=>pause(back)))])}
 function list(titleText,message,entries,back,page=0,extras=[]){const size=3,pages=Math.max(1,Math.ceil(entries.length/size));page=Math.min(page,pages-1);draw(titleText+" "+(page+1)+" of "+pages+" pages",message,[...entries.slice(page*size,(page+1)*size),...(pages>1?[choice("page","Next page",()=>list(titleText,message,entries,back,(page+1)%pages,extras))]:[]),...extras,choice("back","Back",back)])}
 function boardSelect(heading,message,points,onSelect,back,{row=null,restoreId=null,extras=[],spell=null,forceGrid=false,page=0}={}){
  const groups=groupSquares(points),mode=selectorMode(points,{spell,forceGrid}),config={extras,spell,forceGrid},selected=groups.find(g=>g.y===row);

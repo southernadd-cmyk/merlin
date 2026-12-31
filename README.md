@@ -4,6 +4,11 @@ A free-to-play, single-human-player browser adaptation inspired by Julian Gollop
 
 **[Play MERLIN](https://southernadd-cmyk.github.io/merlin/)** · [Switch Game Hub](https://southernadd-cmyk.github.io/switch/) · [Full artwork credits and licence notices](LPC-CREDITS.txt) · [Development and rules plan](docs/BUILD_PLAN.md)
 
+
+### Spell Trials
+
+Open **How to Play → Spell Trials** for three untimed exercises using the real battle rules: **The phantom** (Disbelieve), **An undead archer** (Raise Dead) and **Turn the tide** (Subversion). Each is a fixed, repeatable position with a hint, a confirmed target choice and immediate feedback. Completion is stored per profile; an attempt never changes a saved battle or earns campaign achievements. The ordinary tutorial and battle remain unchanged.
+
 ## Features
 
 - All 60 distinct spell effects implemented, including illusions, Disbelieve, Magic Wood, Shadow Wood, mounted combat and Raise Dead.
