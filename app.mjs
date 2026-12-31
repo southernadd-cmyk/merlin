@@ -92,6 +92,9 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  }
  stopDemo();stopRivalPlayback();audio.stop();
  boardMode=board;$("game").classList.toggle("board-picker",!!board);$("board-controls").hidden=!board||keyboardNavigation;$("caption").hidden=!board;$("caption").textContent=board?"Choose a highlighted row or square":"";const key=redraw?current.key:"screen-"+(++menuSerial);current={key,title,message,choices,eventPoint};$("game").classList.toggle("settings-screen",title.startsWith("Settings "));$("game").classList.toggle("library-menu",title==="The ancient clearing"||title==="Spell Library"||categories.some(c=>title.startsWith(c.name+" ")));$("game").dataset.effect=effect;$("game").dataset.spellEffect=spellEffect;$("game").dataset.effectOrigin=effectOrigin?JSON.stringify(effectOrigin):"";$("game").dataset.attackKind=attackKind;$("game").dataset.eventKey=key;
+ // The title keeps its illustrated splash; live battles use the tactical
+ // table and grimoire. This class is presentation-only, never a scan stop.
+ $("game").classList.toggle("battle-deck",!!game&&title!=="The ancient clearing"&&title!=="Prepare for battle"&&!title.startsWith("How to Play")&&!$("game").classList.contains("settings-screen")&&!$("game").classList.contains("library-menu"));
  const rival=game?.rivalTurn,active=rival?game.players[rival.owner]:game?.players[0],isEvent=!!eventPoint||!!effect;
  const portrait=$("wizard-portrait");portrait.dataset.artSource="";portrait.hidden=!game||(!board&&!isEvent&&title!=="Choose a spell"&&title!=="Move and fight");if(!portrait.hidden&&active){const ctx=portrait.getContext("2d");ctx.clearRect(0,0,32,32);const wizard=R.wizard(game,active.id)||{owner:active.id};const art=wizardCanvas(wizard);if(art){ctx.imageSmoothingEnabled=false;ctx.drawImage(art,0,0,32,32);portrait.dataset.artSource="approved"}else{paintWizard(ctx,wizard);portrait.dataset.artSource="legacy"}}
  $("command-kicker").textContent=title==="The ancient clearing"?"The grimoire":isEvent?(rival?"Rival turn":"Merlin’s action"):board?"Battlefield selection":game?.phase==="cast"?"The grimoire":game?.phase==="move"?"Command your army":"The enchanted realm";
@@ -100,6 +103,13 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  $("title").textContent=title;$("message").textContent=message;
  $("game").classList.toggle("compact-reading",!board&&message.length>75);
  $("summary").textContent=game? "Round "+game.round+"/"+R.turnLimit(game)+" · "+R.alignment(game)+" · "+game.players.filter(p=>p.alive).length+" wizards"+(R.wizard(game,0)?" · HP "+R.wizardHP(R.wizard(game,0),game)+"/"+R.wizardMaxHP(R.wizard(game,0),game):""):"One player · Merlin";
+ if($("game").classList.contains("battle-deck")){
+  const summary=$("summary"),stats=summary.textContent.split(" · ");
+  summary.replaceChildren(...stats.flatMap((stat,i)=>{
+   const label=document.createElement("span");label.className="battle-stat";label.textContent=stat;
+   return i?[document.createTextNode(" · "),label]:[label];
+  }));
+ }
  applyHubDisplay();$("game").classList.toggle("ownership-badges",!!options.ownershipBadges);
  if(!stablePause)$("choices").replaceChildren();items=choices.map(a=>{const b=stablePause||document.createElement("button");b.type="button";if(boardMode&&!keyboardNavigation)b.tabIndex=-1;b.textContent=a.displayLabel??a.label;if(a.displayLabel)b.setAttribute("aria-label",a.label);b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.onclick=()=>{if(!mechanic)bridge.align(a.id);if(!voice.getSettings().ttsEnabled)audio.play("select");a.run()};if(!stablePause)$("choices").append(b);return {...a,element:b}});
  fitCommands(!redraw&&!stablePause);
