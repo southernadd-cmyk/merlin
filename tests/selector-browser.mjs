@@ -209,7 +209,24 @@ try{
  assert.equal(await page.locator("#game").evaluate(e=>e.classList.contains("ownership-badges")),false);await page.getByRole("button",{name:"ID badges: Off",exact:true}).click();assert.equal(await page.locator("#game").evaluate(e=>e.classList.contains("ownership-badges")),true);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("merlin-options-v1")).ownershipBadges),true);await page.getByRole("button",{name:"ID badges: On",exact:true}).click();assert.equal(await page.locator("#game").evaluate(e=>e.classList.contains("ownership-badges")),false);
  await page.getByRole("button",{name:"Back",exact:true}).click();
  await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
+ assert.ok(await page.locator("#game").evaluate(e=>e.classList.contains("battle-deck")),"Saved battle opens the tactical table");
+ assert.equal(await page.locator("#summary .battle-stat").count(),4,"Actual round, alignment, wizards and HP remain visible");
+ const commands=await page.locator("#choices button").evaluateAll(es=>es.map(e=>e.dataset.id));
+ assert.equal(commands.length,5,"Presentation does not add scan targets");
+ if(width>=1000&&height>=561&&width/height>=1.5){
+  const layout=await page.evaluate(()=>{const a=document.querySelector("#arena").getBoundingClientRect(),c=document.querySelector("#command").getBoundingClientRect();return {arena:a.width,deck:c.width,art:getComputedStyle(document.querySelector("#illustration")).display,footer:getComputedStyle(document.querySelector("#landscape-frieze")).display,ordered:a.right<=c.left}});
+  assert.ok(layout.arena>layout.deck*2&&layout.art==="none"&&layout.footer==="none"&&layout.ordered,JSON.stringify(layout));
+ }
+ if(width===1440){
+  await press(page,"Space");
+  const selected=page.locator("#choices button.scan");
+  assert.equal(await selected.getAttribute("data-id"),commands[0],"Original first switch target is retained");
+  const mark=await selected.evaluate(e=>({outline:getComputedStyle(e).outlineWidth,triangle:getComputedStyle(e,"::before").borderLeftWidth}));
+  assert.equal(mark.outline,"4px");assert.equal(mark.triangle,"7px");
+  await page.screenshot({path:"artifacts/mb-battle-table.png"});
+ }
  await page.getByRole("button",{name:"Spellbook",exact:true}).click();
+ assert.ok(await page.locator("#game").evaluate(e=>e.classList.contains("battle-deck")));
  await page.getByRole("button",{name:/Giant Rat/}).click();
  await page.getByRole("button",{name:"Cast real creature",exact:true}).click();
  await press(page,"Space");await check(page,"#board-current","Row 4, column 1");

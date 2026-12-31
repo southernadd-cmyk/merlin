@@ -286,3 +286,110 @@ header .brand h1 .brand-subtitle{display:block;font-size:clamp(12px,1.35vw,22px)
  #game.expanded-deck.board-picker:not([data-keyboard-navigation=true]):not(.wide-labels) #arena{grid-column:1;grid-row:2}
  #game.expanded-deck.board-picker:not([data-keyboard-navigation=true]):not(.wide-labels) #command{grid-column:1;grid-row:3}
 }
+
+/* Battle table: the illuminated illustration stays on the title page, while
+   the actual tactical map commands the room. The facing grimoire is a single
+   ruled surface with inscribed commands, not a pile of separate menu cards. */
+#game.battle-deck:not(.contrast) #command{
+ background:var(--paper-texture),linear-gradient(90deg,#b58c51 0,#e6c995 5px,#f1dab0 12px,#e8c99a 96%,#b88c50);
+ border:3px solid #382719;outline:1px solid #cea76a;outline-offset:-3px;
+ box-shadow:inset 5px 0 0 #a97b40,inset 7px 0 0 #efd49c,inset -4px 0 0 #b68b53;
+}
+#game.battle-deck #command .command-heading{
+ border-bottom:3px double #8d5e39;
+ padding-bottom:5px;
+}
+#game.battle-deck:not(.contrast) #message{
+ border-bottom:1px solid #94613a;
+ padding-bottom:7px;
+}
+#game.battle-deck:not(.contrast) #choices{
+ gap:2px;
+}
+#game.battle-deck:not(.contrast) #choices button{
+ background:linear-gradient(90deg,#d3ad70 0,#ecd2a0 10%,#f5deb3 72%,#e3c28c);
+ border:0;border-bottom:1px solid #9e7549;
+ border-radius:1px;
+ color:#291a10;text-shadow:none;
+ box-shadow:inset 0 1px 0 #fff0cb;
+ padding-inline:28px 9px;
+ text-align:left;
+}
+#game.battle-deck:not(.contrast) #choices button::before{
+ content:"";position:absolute;left:11px;top:50%;width:7px;height:7px;
+ border:1px solid currentColor;transform:translateY(-50%) rotate(45deg);
+ pointer-events:none;
+}
+#game.battle-deck:not(.contrast) #choices button:hover{
+ background:linear-gradient(90deg,#d7b17b,#fff0ca);
+ filter:none;
+}
+#game.battle-deck:not(.contrast) #choices button:is(.scan,:focus-visible){
+ color:#fff6dc;background:linear-gradient(100deg,#6d271e,#a44b29);
+ outline:4px solid #f6d26a;outline-offset:-4px;box-shadow:none;
+}
+#game.battle-deck:not(.contrast) #choices button:is(.scan,:focus-visible)::before{
+ height:0;width:0;border:7px solid transparent;border-left-color:currentColor;
+ left:9px;transform:translateY(-50%);
+}
+#game.battle-deck:not(.contrast) #choices button.scan.braked{outline-style:dotted}
+#game.battle-deck:not(.contrast) #board-current:not(:disabled){
+ color:#fff7de;background:linear-gradient(100deg,#742a1f,#99452c);
+}
+#game.battle-deck:not(.contrast) #board-current:disabled{
+ color:#322418;background:#efd6a5;border:1px solid #997343;
+}
+#game.battle-deck:not(.contrast) #board-controls .board-nav button{
+ background:linear-gradient(#f4deb4,#d9b77e);
+ border:1px solid #946838;
+}
+#game.battle-deck:not(.contrast) #board-controls .board-nav button:is(.scan,:focus-visible){
+ color:#fff7de;background:#702c20;outline:4px solid #f6d26a;
+}
+
+/* Wide live battles reclaim the decorative side-art and frieze space. Keep
+   the board/deck split fixed for every normal battle decision, so target
+   selection doesn't shift a previously studied position. The pre-existing
+   expanded reading deck still takes priority if content requires reflow. */
+@media(min-width:1000px) and (min-height:561px) and (min-aspect-ratio:3/2){
+ #game.battle-deck:not(.expanded-deck),#game.battle-deck.board-picker:not(.expanded-deck){
+  grid-template-columns:minmax(0,1fr) minmax(340px,29%);
+  grid-template-rows:auto minmax(0,1fr);
+  gap:7px;
+ }
+ #game.battle-deck #illustration,#game.battle-deck #landscape-frieze{display:none}
+ #game.battle-deck #arena{grid-column:1;grid-row:2}
+ #game.battle-deck #command{grid-column:2;grid-row:2}
+ #game.battle-deck header .brand h1{font-size:clamp(34px,3vw,48px)}
+ #game.battle-deck header .brand h1 .brand-subtitle{font-size:clamp(11px,1.1vw,16px)}
+ #game.battle-deck header{min-height:0;padding-top:4px;padding-bottom:5px}
+ #game.battle-deck #summary{font-size:clamp(15px,1.5vw,22px);line-height:1.2}
+ #game.battle-deck #phase-label{font-size:clamp(13px,1.25vw,18px)}
+ #game.battle-deck .battle-stat{
+  display:inline-block;padding:2px 5px;border-bottom:1px solid #e4bd76;
+ }
+ #game.battle-deck:not(.contrast) #command{padding:13px 16px 10px 18px}
+ #game.battle-deck:not(.contrast) #choices button{min-height:54px}
+}
+@media(max-width:999px),(max-height:560px){
+ #game.battle-deck:not(.contrast) #choices button{padding-inline:19px 5px}
+ #game.battle-deck:not(.contrast) #choices button::before{left:6px;width:5px;height:5px}
+ #game.battle-deck:not(.contrast) #choices button:is(.scan,:focus-visible)::before{
+  left:5px;border-width:5px;height:0;width:0;
+ }
+}
+@media(forced-colors:active){
+ #game.battle-deck #choices button:is(.scan,:focus-visible),#game.battle-deck #board-controls button:is(.scan,:focus-visible){
+  outline:4px solid Highlight!important;outline-offset:-4px;background:Canvas!important;color:CanvasText!important;
+ }
+}
+
+/* Decorative marginalia consumes only surplus space below the commands.
+   It never creates an extra scan target or reduces the readable controls. */
+@media(min-width:1000px) and (min-height:680px){
+ #game.battle-deck:not(.contrast):not(.expanded-deck) #command::after{
+  content:"";flex:1 1 0;min-height:0;pointer-events:none;
+  background:url("frieze.svg") repeat-x center bottom/auto 30px;
+  opacity:.48;
+ }
+}
