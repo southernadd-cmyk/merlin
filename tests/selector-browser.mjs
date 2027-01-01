@@ -92,6 +92,7 @@ try{
  // wait. A cancelled start must never change the saved game; a second
  // selection starts automatically as soon as the art arrives.
  {const page=await browser.newPage();let release;const gate=new Promise(r=>release=r);
+ let animationRequests=0;page.on("request",r=>{if(/\/anim-.*\.png$/.test(r.url()))animationRequests++});
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.route(/\/(humanoids|animals|mounts|flying|dragons|undead|spell-atlas|wall-autotiles|fire-autotiles|blob-autotiles)\.png$/,async route=>{await gate;await route.continue()});
  try{await page.goto(url,{waitUntil:"commit"});await check(page,"#title","The ancient clearing");
@@ -102,6 +103,7 @@ try{
  await page.locator('[data-id="cancel"]').click();await check(page,"#title","Prepare for battle");
  assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),null);
  await page.locator('[data-id="start"]').click();await check(page,"#title","Preparing the battlefield");
+ assert.equal(animationRequests,0,"Optional animation banks must not compete with pending battle atlases");
  release();await check(page,"#title","Choose a spell");
  assert.equal(await page.evaluate(async()=>await (await import("./scene.mjs")).approvedArtReady),true);
  assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem("merlin-battle-v1")).round===1));

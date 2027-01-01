@@ -1,4 +1,4 @@
-import {paintAnimation} from "./animation-banks.mjs";
+import {paintAnimation,setAnimationRequestsEnabled} from "./animation-banks.mjs";
 import {travelPose,arrivalPose,fallPose,corpseFallPose,resurrectionPose,actionProgress,deathProfile,creatureFallProgress,disappearancePose,timing} from "./animation-poses.mjs";
 import {wizardCanvas,approvedMount} from "./approved-equipment.mjs";
 import {loadApproved,paintApproved,directionFor} from "./approved-sprites.mjs";
@@ -39,11 +39,12 @@ export function creatureScale(u){if(u.wizard)return .98;switch(u.name){case "Gre
 const facing=new Map();
 // The title needs only standing wizards; the other atlases are loaded
 // after the first menu paint, before a real battle or illustrated spell.
+setAnimationRequestsEnabled(false);
 export const wizardAtlasReady=loadApproved(()=>{},atlas=>atlas==="wizards.png");
 export const approvedArtReady=wizardAtlasReady.then(async wizards=>{
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  const results=await Promise.all([loadApproved(()=>{},atlas=>atlas!=="wizards.png"),loadSpellArt()]);
- paintFrame();return wizards&&results.every(Boolean);
+ setAnimationRequestsEnabled(true);paintFrame();return wizards&&results.every(Boolean);
 });
 export function sprite(u,explicitRider=null){
  const rider=explicitRider||(state&&riderOf(state,u)),m=motion.get(u.id);
