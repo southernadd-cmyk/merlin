@@ -12,7 +12,7 @@ jobs:
           node-version: '22'
       - run: node --check app.mjs
       - run: node --check scene.mjs
-      - run: node --test tests/*.test.mjs
+      - run: node --test tests/*.test.mjs tests/*.test.cjs
   browser:
     runs-on: ubuntu-24.04
     steps:
@@ -23,11 +23,13 @@ jobs:
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node scripts/build-pages.mjs
+      - run: node scripts/check-offline-manifest.mjs
       - run: mkdir -p artifacts && MERLIN_TEST_SITE=_site node scripts/audit-animation-pixels.mjs
       - run: mkdir -p artifacts && MERLIN_TEST_SITE=_site node tests/selector-browser.mjs
       - run: mkdir -p artifacts && MERLIN_TEST_SITE=_site node tests/keyboard-browser.mjs
       - run: MERLIN_TEST_SITE=_site node tests/spell-trials-browser.mjs
       - run: MERLIN_TEST_SITE=_site node tests/scan-announcement-browser.mjs
+      - run: MERLIN_TEST_SITE=_site node tests/offline-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
