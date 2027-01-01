@@ -3,7 +3,7 @@ import {quickMoveAllowed} from "./quick-movement.mjs";
 import {keyboardEnabled,boardPage,createKeyboardBridge} from "./keyboard-navigation.mjs";
 import {browserSaveKeys,readSave,writeSave} from "./profile-storage.mjs";
 import {spellSignals,victorySignals,publish} from "./hub-achievements.mjs";
-import * as R from "./rules.mjs";import {paintWizard} from "./pixel-art.mjs";import {wizardCanvas} from "./approved-equipment.mjs";import {render as scene,setBoardTap,paintLibraryArt,approvedArtReady} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
+import * as R from "./rules.mjs";import {paintWizard} from "./pixel-art.mjs";import {wizardCanvas} from "./approved-equipment.mjs";import {render as scene,setBoardTap,paintLibraryArt,wizardAtlasReady,approvedArtReady} from "./scene.mjs";import {groupSquares,squareId,coordinates,selectorMode} from "./board-selector.mjs";
 import {categories,categorySpells,libraryPages} from "./spell-library.mjs";
 import {createGameAudio,soundMode,cueFor} from "./game-audio.mjs";
 import {ownershipName} from "./ownership-bases.mjs";
@@ -26,13 +26,14 @@ function receiveHubDisplay(e){
  if(!p||typeof p.highContrast!=="boolean"||typeof p.largeText!=="boolean"||typeof p.reducedMotion!=="boolean"||!["yellow","cyan","white","pink"].includes(p.highlight))return;
  hubDisplay={highContrast:p.highContrast,largeText:p.largeText,reducedMotion:p.reducedMotion,highlight:p.highlight};
  applyHubDisplay();
- if(!current)return; // Still preparing artwork. The first draw uses these settings.
+ if(!current||!artSettled)return; // The first complete board uses these settings.
  if(current?.title==="The ancient clearing"&&p.reducedMotion){const battle=demo;stopDemo();scene(battle||game,null,[])}
  else scene(demo||game,focus,boardMode?.cells||[]);
 }
 function load(key){try{return readSave(localStorage,key)}catch{return null}}
 function put(key,value){try{writeSave(localStorage,key,value)}catch{}}
 const saved=load(SAVE);if(saved?.version===1&&Array.isArray(saved.players)&&Array.isArray(saved.units))game=saved;Object.assign(options,load(PREF)||{});options.solvedTrials=spellTrials.map(t=>t.id).filter(id=>Array.isArray(options.solvedTrials)&&options.solvedTrials.includes(id));
+let artSettled=false;
 let demo=null,demoTimer=null,demoSeed=20261213,demoSerial=0;
 let boardMode=null;let current=null,items=[],menuSerial=0,held=null,holdTimer=null,reverse=false,brake=false,focus=null,rivalPlayback=null,rivalHeld=false;
 // Keep the illustrated composition while there is room. When the command
@@ -66,7 +67,7 @@ for(const element of [commandDeck,$("message"),$("choices"),$("board-controls"),
 window.addEventListener("resize",()=>fitCommands(true));
 
 const audio=createGameAudio(SafeAudio,options);
-const bridge=keyboardNavigation?createKeyboardBridge({doc:document,speak:t=>{audio.stop();return voice.speak(t)},highlight(item){revealCommand(item?.element);focus=item?.point||current?.eventPoint||null;if(boardMode)$("caption").textContent=item?.label||"Choose a row or square";if(current&&!demo&&current.title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[])}}):NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>{audio.stop();return voice.speak(t)},onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){document.querySelector(".board-hint").textContent=switchInstructions()+" Or tap the board."; $("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}revealCommand(boardMode?$("board-current"):item?.element);if(!demo&&current?.title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){if(!voice.getSettings().ttsEnabled)audio.play("select");item.run()}}});
+const bridge=keyboardNavigation?createKeyboardBridge({doc:document,speak:t=>{audio.stop();return voice.speak(t)},highlight(item){revealCommand(item?.element);focus=item?.point||current?.eventPoint||null;if(boardMode)$("caption").textContent=item?.label||"Choose a row or square";if(artSettled&&current&&!demo&&current.title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[])}}):NarbeChoiceScanAdapter.create({statusHost:$("scan-status"),stateHost:$("game"),holdThreshold:500,speak:t=>{audio.stop();return voice.speak(t)},onHighlight(item,state){items.forEach(a=>a.element.classList.toggle("scan",a.id===item?.id));items.forEach(a=>a.element.classList.toggle("braked",a.id===item?.id&&state.braked));focus=item?.point||current?.eventPoint||null;if(boardMode){document.querySelector(".board-hint").textContent=switchInstructions()+" Or tap the board."; $("board-current").textContent=item?.label||"Ready to scan";$("board-current").disabled=!item; $("caption").textContent=item?.label||"Choose a highlighted square or row";}revealCommand(boardMode?$("board-current"):item?.element);if(artSettled&&!demo&&current?.title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[])},onSelect(item){if(item){if(!voice.getSettings().ttsEnabled)audio.play("select");item.run()}}});
 const choice=(id,label,run,point=null)=>({id,label,run,point});
 const menuIcons={
  new:"M3 3l4 1 13 13-3 3L4 7 3 3z M13 17l4-4 M3 21l4-4 M21 3l-4 1-5 5 M21 3l-1 4-5 5 M3 21l4-1",
@@ -115,7 +116,7 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
  applyHubDisplay();$("game").classList.toggle("ownership-badges",!!options.ownershipBadges);
  if(!stablePause)$("choices").replaceChildren();items=choices.map(a=>{const b=stablePause||document.createElement("button");b.type="button";if(boardMode&&!keyboardNavigation)b.tabIndex=-1;b.textContent=a.displayLabel??a.label;if(a.displayLabel)b.setAttribute("aria-label",a.label);b.dataset.id=a.id;if(title==="The ancient clearing"){const icon=menuIcon(a.id);if(icon){b.dataset.menuIcon="true";b.prepend(icon)}}b.onclick=()=>{if(!mechanic)bridge.align(a.id);if(!voice.getSettings().ttsEnabled)audio.play("select");a.run()};if(!stablePause)$("choices").append(b);return {...a,element:b}});
  fitCommands(!redraw&&!stablePause);
- if(keyboardNavigation){bridge.sync({key,items},{restoreId:stablePause?"pause":restoreId,mechanic});$("game").dataset.choiceActive="false";$("game").dataset.choiceState="keyboard";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else if(mechanic){bridge.sync(null);focus=eventPoint;$("game").dataset.choiceActive="false";$("game").dataset.choiceState="suspended";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else bridge.sync({key,items},{fresh:!redraw,restoreId});if(title!=="The ancient clearing")scene(game,focus,boardMode?.cells||[]);if(!mechanic){
+ if(keyboardNavigation){bridge.sync({key,items},{restoreId:stablePause?"pause":restoreId,mechanic});$("game").dataset.choiceActive="false";$("game").dataset.choiceState="keyboard";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else if(mechanic){bridge.sync(null);focus=eventPoint;$("game").dataset.choiceActive="false";$("game").dataset.choiceState="suspended";$("game").dataset.choiceIndex="-1";$("game").dataset.choiceSelected="";}else bridge.sync({key,items},{fresh:!redraw,restoreId});if(title!=="The ancient clearing"&&artSettled)scene(game,focus,boardMode?.cells||[]);if(!mechanic){
  const cue=!redraw&&(!rival||rival.page===0)?cueFor({effect,spellEffect,attackKind,message:rival?.current?.lines?.join(" ")||message,title}):null;
  const eventId=rival?JSON.stringify([game.round,rival.owner,rival.kind,rival.current?.title,rival.current?.point,rival.current?.lines]):title==="Victory"||title==="Defeat"||title==="Draw"?JSON.stringify([game?.round,title,game?.log?.at(-1)]):key;
  if(cue){voice.cancel();audio.sequence(cue,eventId).then(()=>{if(current?.key===key&&announce&&bridge.active)bridge.announce(title+". "+message)})}
@@ -146,18 +147,30 @@ function startDemo(){
  const g=$("game");g.dataset.effect="";g.dataset.spellEffect="";g.dataset.attackKind="";g.dataset.effectOrigin="";
  $("summary").textContent="Demo · Round 1 · 8 wizards";$("phase-label").textContent="Automated battle";scene(battle,null,[]);schedule(500)
 }
-function title(){audio.stop();audio.reset();draw("The ancient clearing",keyboardNavigation?"You are Merlin. Defeat every rival wizard. Tab moves; Enter or Space selects.":"You are Merlin. Defeat every rival wizard.",[choice("new","New battle",setup),...(game?[choice("continue","Continue saved battle",play)]:[]),choice("how","How to Play",()=>draw("How to Play","Choose guided practice, Spell Trials, full rules or the ownership key.",[choice("practice","Interactive tutorial",startPractice),choice("trials","Spell Trials",spellTrialMenu),choice("rules","Read full rules",()=>help(title)),choice("ownership","Ownership key",()=>ownershipKey(title)),choice("back","Back",title)])),choice("library","Spell Library",libraryHome),choice("settings","Settings",()=>settings(title)),choice("exit","Exit Game",()=>exit(title)) ]);if(keyboardNavigation||hubDisplay?.reducedMotion){scene(game||R.createDemoBattle(demoSeed++),null,[])}else startDemo()}
+function title(){audio.stop();audio.reset();draw("The ancient clearing",keyboardNavigation?"You are Merlin. Defeat every rival wizard. Tab moves; Enter or Space selects.":"You are Merlin. Defeat every rival wizard.",[choice("new","New battle",setup),...(game?[choice("continue","Continue saved battle",()=>withBattleArt(title,play))]:[]),choice("how","How to Play",howToPlay),choice("library","Spell Library",libraryHome),choice("settings","Settings",()=>settings(title)),choice("exit","Exit Game",()=>exit(title)) ]);if(!artSettled){scene(R.createDemoBattle(demoSeed++),null,[]);return}showTitleBattle()}
+function howToPlay(){draw("How to Play","Choose guided practice, Spell Trials, full rules or the ownership key.",[choice("practice","Interactive tutorial",()=>withBattleArt(howToPlay,startPractice)),choice("trials","Spell Trials",spellTrialMenu),choice("rules","Read full rules",()=>help(title)),choice("ownership","Ownership key",()=>ownershipKey(title)),choice("back","Back",title)])}
+function showTitleBattle(){
+ if(keyboardNavigation||hubDisplay?.reducedMotion){scene(game||R.createDemoBattle(demoSeed++),null,[])}else startDemo()
+}
+// Keep all text menus available while the board artwork loads. A selected
+// battle/spell action continues automatically, unless the player cancels.
+function withBattleArt(back,action){
+ if(artSettled)return action();
+ draw("Preparing the battlefield","Loading character artwork. Your choice will continue automatically.",[choice("cancel","Cancel",back)]);
+ const key=current.key;
+ approvedArtReady.then(()=>{if(current?.key===key)action()});
+}
 function libraryHome(){draw("Spell Library","Browse all spells. Casting chances are base values; alignment and wizard ability may improve them.",[...categories.map((c,i)=>choice("category-"+i,c.name,()=>libraryCategory(i))),choice("back","Main Menu",title)])}
 function libraryCategory(i,page=0){
  const c=categories[i],entries=categorySpells(c);
- const pages=Math.ceil(entries.length/3);draw(c.name+" "+(page+1)+" of "+pages+" pages","Choose a spell to read its details.",[...entries.slice(page*3,page*3+3).map(p=>choice("library-"+p.name,p.name,()=>libraryDetail(i,p.name,0,page))),...(pages>1?[choice("page","Next page",()=>libraryCategory(i,(page+1)%pages))]:[]),choice("back","Back",libraryHome)])
+ const pages=Math.ceil(entries.length/3);draw(c.name+" "+(page+1)+" of "+pages+" pages","Choose a spell to read its details.",[...entries.slice(page*3,page*3+3).map(p=>choice("library-"+p.name,p.name,()=>withBattleArt(()=>libraryCategory(i,page),()=>libraryDetail(i,p.name,0,page)))),...(pages>1?[choice("page","Next page",()=>libraryCategory(i,(page+1)%pages))]:[]),choice("back","Back",libraryHome)])
 }
 function libraryDetail(i,name,part=0,listPage=0){
  const pages=libraryPages(name);
  draw(name+" · "+(part+1)+" of "+pages.length+" pages",pages[part],[choice("next","Next details",()=>libraryDetail(i,name,(part+1)%pages.length,listPage)),choice("repeat","Repeat information",()=>bridge.announce(name+". "+pages[part])),choice("back","Back to spells",()=>libraryCategory(i,listPage))]);
  paintLibraryArt($("wizard-portrait"),name);
 }
-function setup(){draw("Prepare for battle","Every rival is computer controlled. "+R.startingWizardHP(options.level)+" health and "+R.STARTING_SPELLS+" spells per wizard. "+(options.level>=7?"Expert rules: no first-round protection.":"All wizards survive round one.")+(options.level<=2?" Merlin gains "+R.beginnerBonus(options.level)+" combat and defence for beginner support.":"")+(options.safeMode?" Safe Mode: Merlin cannot be killed.":""),[choice("rivals","Rivals: "+(options.count-1),()=>{options.count=options.count===8?2:options.count+1;save();setup()}),choice("level","Computer level: "+options.level,()=>{options.level=options.level===8?1:options.level+1;save();setup()}),choice("safe-mode","Safe Mode: "+(options.safeMode?"On":"Off"),()=>{options.safeMode=!options.safeMode;save();setup()}),choice("start","Begin as Merlin",()=>game&&game.phase!=="over"?confirm("Replace saved battle?","The existing battle will be lost.",setup,newGame):newGame()),choice("back","Back",title)])}
+function setup(){draw("Prepare for battle","Every rival is computer controlled. "+R.startingWizardHP(options.level)+" health and "+R.STARTING_SPELLS+" spells per wizard. "+(options.level>=7?"Expert rules: no first-round protection.":"All wizards survive round one.")+(options.level<=2?" Merlin gains "+R.beginnerBonus(options.level)+" combat and defence for beginner support.":"")+(options.safeMode?" Safe Mode: Merlin cannot be killed.":""),[choice("rivals","Rivals: "+(options.count-1),()=>{options.count=options.count===8?2:options.count+1;save();setup()}),choice("level","Computer level: "+options.level,()=>{options.level=options.level===8?1:options.level+1;save();setup()}),choice("safe-mode","Safe Mode: "+(options.safeMode?"On":"Off"),()=>{options.safeMode=!options.safeMode;save();setup()}),choice("start","Begin as Merlin",()=>withBattleArt(setup,()=>game&&game.phase!=="over"?confirm("Replace saved battle?","The existing battle will be lost.",setup,newGame):newGame())),choice("back","Back",title)])}
 function newGame(){game=R.createGame(options.count,options.level,undefined,options.safeMode===true);save();play()}
 function restartGame(){game=R.createGame(game.players.length,game.level,undefined,game.safeMode===true);save();play()}
 function confirm(t,m,back,yes){draw(t,m,[choice("cancel","Cancel",back),choice("yes","Confirm",yes)])}
@@ -177,7 +190,7 @@ function spellTrialMenu(page=0){
  if(practice?.trial){page=Math.floor(spellTrials.findIndex(t=>t.id===practice.trial.spec.id)/3);game=practice.original;practice=null;}
  const pages=Math.ceil(spellTrials.length/3);
  draw("Spell Trials",options.solvedTrials.length+" of "+spellTrials.length+" completed. Untimed, fixed exercises; your saved battle is unchanged. Page "+(page+1)+" of "+pages+".",[
- ...spellTrials.slice(page*3,page*3+3).map(t=>choice("trial-"+t.id,t.title+(options.solvedTrials.includes(t.id)?" — solved":""),()=>startSpellTrial(t.id))),
+ ...spellTrials.slice(page*3,page*3+3).map(t=>choice("trial-"+t.id,t.title+(options.solvedTrials.includes(t.id)?" — solved":""),()=>withBattleArt(()=>spellTrialMenu(page),()=>startSpellTrial(t.id)))),
  ...(pages>1?[choice("trial-page",page+1<pages?"Next trials":"First trials",()=>spellTrialMenu((page+1)%pages))]:[]),choice("back","Main Menu",title)])
 }
 function startSpellTrial(id){
@@ -370,8 +383,8 @@ window.addEventListener("keyup",e=>{const k=code(e);if(k!=="Space"&&k!=="Enter")
 window.addEventListener("blur",cancelInput);window.addEventListener("narbe-input-cancelled",cancelInput);document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelInput()});
 
 if(game?.pendingCast&&!game.placement&&!game.attackChain&&!game.rivalTurn){delete game.pendingCast;if(game.phase==="cast")R.startRivals(game,"cast");save()}
-// Gate the first interactive screen on the complete approved atlas load.
-// Loading remains noninteractive: no scanner choices or intermediate sprites.
+// The title only needs the wizard atlas; bring the remaining artwork in
+// behind the usable menu. Actual battle entry waits automatically when needed.
 $("title").textContent="Preparing the battlefield";
 $("message").textContent="Loading character artwork.";
 try{
@@ -380,5 +393,10 @@ try{
   window.parent.postMessage({type:"switch-hub-display-settings-request"},location.origin);
  }
 }catch{}
-await approvedArtReady;
+approvedArtReady.then(()=>{
+ artSettled=true;
+ if(current?.title==="The ancient clearing")showTitleBattle();
+ else if(current?.title!=="Preparing the battlefield")scene(game,focus,boardMode?.cells||[]);
+});
+await wizardAtlasReady;
 title();

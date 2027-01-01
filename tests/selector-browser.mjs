@@ -88,14 +88,23 @@ try{
   await page.waitForFunction(async()=>{const {paintAnimation}=await import("./animation-banks.mjs");
    return paintAnimation(document.createElement("canvas").getContext("2d"),"Merlin",0,{action:"cast",progress:0})});
  }finally{release();await page.close()}}
- // Hold atlas requests until the initial loading state is visible.
+ // Keep real title and setup choices available while the full battle arts
+ // wait. A cancelled start must never change the saved game; a second
+ // selection starts automatically as soon as the art arrives.
  {const page=await browser.newPage();let release;const gate=new Promise(r=>release=r);
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
- await page.route(/\/(wizards|humanoids|animals|mounts|flying|dragons|undead)\.png$/,async route=>{await gate;await route.continue()});
- try{await page.goto(url,{waitUntil:"commit"});await page.waitForFunction(()=>document.querySelector("#title")?.textContent==="Preparing the battlefield");
- assert.equal(await page.locator("#choices button").count(),0,"No gameplay choices before atlas readiness");
- release();await page.waitForFunction(()=>document.querySelector("#choices button"));
+ await page.route(/\/(humanoids|animals|mounts|flying|dragons|undead|spell-atlas|wall-autotiles|fire-autotiles|blob-autotiles)\.png$/,async route=>{await gate;await route.continue()});
+ try{await page.goto(url,{waitUntil:"commit"});await check(page,"#title","The ancient clearing");
+ await page.locator('[data-id="new"]').click();await check(page,"#title","Prepare for battle");
+ await page.locator('[data-id="start"]').click();await check(page,"#title","Preparing the battlefield");
+ assert.equal(await page.locator("#choices button").count(),1);
+ assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),null);
+ await page.locator('[data-id="cancel"]').click();await check(page,"#title","Prepare for battle");
+ assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),null);
+ await page.locator('[data-id="start"]').click();await check(page,"#title","Preparing the battlefield");
+ release();await check(page,"#title","Choose a spell");
  assert.equal(await page.evaluate(async()=>await (await import("./scene.mjs")).approvedArtReady),true);
+ assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem("merlin-battle-v1")).round===1));
  }finally{release();await page.close()}}
  for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404,632],[1170,526]]){
  const page=await browser.newPage({viewport:{width,height}});

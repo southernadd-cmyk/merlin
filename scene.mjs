@@ -37,7 +37,14 @@ const canvas=document.querySelector("#fallback"),host=document.querySelector("#t
 let targets=[],tap=null,project2d=null,lastCue="",spellCue=null,attackCue=null,lastPositions=new Map(),deaths=new Map(),motion=new Map(),frame=0;const arrivals=new Map(),resurrections=new Map();let previousCorpses=new Set();let state=null,focus=null,T=null,renderer=null,scene=null,camera=null,actors=null;
 export function creatureScale(u){if(u.wizard)return .98;switch(u.name){case "Green Dragon":case "Red Dragon":case "Golden Dragon":return 1.55;case "Giant":case "Ogre":case "Hydra":return 1.25;default:return .98}}
 const facing=new Map();
-export const approvedArtReady=Promise.all([loadApproved(),loadSpellArt()]).then(results=>{paintFrame();return results.every(Boolean)});
+// The title needs only standing wizards; the other atlases are loaded
+// after the first menu paint, before a real battle or illustrated spell.
+export const wizardAtlasReady=loadApproved(()=>{},atlas=>atlas==="wizards.png");
+export const approvedArtReady=wizardAtlasReady.then(async wizards=>{
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ const results=await Promise.all([loadApproved(()=>{},atlas=>atlas!=="wizards.png"),loadSpellArt()]);
+ paintFrame();return wizards&&results.every(Boolean);
+});
 export function sprite(u,explicitRider=null){
  const rider=explicitRider||(state&&riderOf(state,u)),m=motion.get(u.id);
  let dir=facing.get(u.id)||0;
