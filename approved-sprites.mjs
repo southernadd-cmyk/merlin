@@ -4,8 +4,8 @@ export const CELL=96;
 export const directions=["front","right","back","left"];
 export function directionFor(dx,dy){if(!dx&&!dy)return 0;return Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy<0?2:0)}
 const images=new Map();
-export function loadApproved(onReady=()=>{}){
- return Promise.all([...new Set(Object.values(spriteMap).map(p=>p.atlas))].map(atlas=>new Promise(resolve=>{
+export function loadApproved(onReady=()=>{},include=()=>true){
+ return Promise.all([...new Set(Object.values(spriteMap).map(p=>p.atlas))].filter(include).map(atlas=>new Promise(resolve=>{
  const im=new Image();im.onload=()=>{const columns=Object.values(spriteMap).filter(p=>p.atlas===atlas).length;if(im.naturalWidth===columns*CELL&&im.naturalHeight===4*CELL){images.set(atlas,im);resolve(true)}else resolve(false)};im.onerror=()=>resolve(false);im.src=new URL(atlas,import.meta.url).href;
  }))).then(results=>{onReady();return results.every(Boolean)})
 }

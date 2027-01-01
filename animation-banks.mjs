@@ -6,6 +6,8 @@ export function frameIndex(action,progress){const count=frameCounts[action];retu
 export function animationCell(action,dir,progress){return {column:frameIndex(action,progress),row:Math.max(0,Math.min(3,dir|0))}}
 // Request each visible character's animations once, without delaying the menu.
 const requested=new Set();
+let requestsEnabled=true;
+export function setAnimationRequestsEnabled(enabled){requestsEnabled=enabled}
 let manifest;
 async function loadCharacter(name){
  if(!manifest)manifest=fetch(new URL("animation-manifest.json",import.meta.url))
@@ -23,7 +25,7 @@ async function loadCharacter(name){
  }
 }
 export function paintAnimation(ctx,name,dir,pose,x=0,y=0,size=96){
- if(!requested.has(name)&&Object.hasOwn(spriteMap,name)){requested.add(name);void loadCharacter(name)}
+ if(requestsEnabled&&!requested.has(name)&&Object.hasOwn(spriteMap,name)){requested.add(name);void loadCharacter(name)}
  if(!pose)return false;const im=banks.get(name+":"+pose.action);if(!im)return false;
  const {column,row}=animationCell(pose.action,dir,pose.progress);ctx.imageSmoothingEnabled=false;ctx.drawImage(im,column*96,row*96,96,96,x,y,size,size);return true
 }
