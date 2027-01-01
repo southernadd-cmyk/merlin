@@ -7,7 +7,7 @@ A free-to-play, single-human-player browser adaptation inspired by Julian Gollop
 
 ### Spell Trials
 
-Open **How to Play → Spell Trials** for three untimed exercises using the real battle rules: **The phantom** (Disbelieve), **An undead archer** (Raise Dead) and **Turn the tide** (Subversion). Each is a fixed, repeatable position with a hint, a confirmed target choice and immediate feedback. Completion is stored per profile; an attempt never changes a saved battle or earns campaign achievements. The ordinary tutorial and battle remain unchanged.
+Open **How to Play → Spell Trials** for six untimed exercises using the real battle rules: **The phantom** (Disbelieve), **An undead archer** (Raise Dead) **Turn the tide** (Subversion), **Unseat the army** (Decree against a mounted wizard), **Blade against bone** (preparing for undead melee), and **The balance of Law** (alignment and summoning chance). Each is a fixed, repeatable position with a hint, a confirmed spell/target choice and immediate feedback. Two short pages keep the list compact. Fixed trial outcomes are not guarantees in ordinary battles. Completion is stored per profile; an attempt never changes a saved battle or earns campaign achievements. The ordinary tutorial and battle remain unchanged.
 
 ## Features
 

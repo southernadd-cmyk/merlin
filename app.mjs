@@ -8,7 +8,7 @@ import {categories,categorySpells,libraryPages} from "./spell-library.mjs";
 import {createGameAudio,soundMode,cueFor} from "./game-audio.mjs";
 import {ownershipName} from "./ownership-bases.mjs";
 import {inspectionContext} from "./battlefield-context.mjs";
-import {spellTrials,createSpellTrial,attemptSpellTrial} from "./spell-trials.mjs";
+import {spellTrials,trialSpells,createSpellTrial,attemptSpellTrial} from "./spell-trials.mjs";
 const $=id=>document.getElementById(id),scan=window.NarbeScanManager,voice=window.NarbeVoiceManager;
 const keyboardNavigation=keyboardEnabled(window);
 if(keyboardNavigation){document.documentElement.setAttribute("data-scan-exclude","");$("game").dataset.keyboardNavigation="true";$("scan-status").hidden=true;$("choices").setAttribute("role","group");$("choices").setAttribute("aria-labelledby","title");$("choices").setAttribute("aria-describedby","message")}
@@ -173,10 +173,12 @@ function startPractice(){
 }
 // Spell Trials borrow the practice guard so no battle state or achievements
 // are saved. Only clean, profile-specific completion flags enter preferences.
-function spellTrialMenu(){
- if(practice?.trial){game=practice.original;practice=null;}
- draw("Spell Trials",options.solvedTrials.length+" of "+spellTrials.length+" completed. Untimed, fixed exercises; your saved battle is unchanged.",[
- ...spellTrials.map(t=>choice("trial-"+t.id,t.title+(options.solvedTrials.includes(t.id)?" — solved":""),()=>startSpellTrial(t.id))),choice("back","Main Menu",title)])
+function spellTrialMenu(page=0){
+ if(practice?.trial){page=Math.floor(spellTrials.findIndex(t=>t.id===practice.trial.spec.id)/3);game=practice.original;practice=null;}
+ const pages=Math.ceil(spellTrials.length/3);
+ draw("Spell Trials",options.solvedTrials.length+" of "+spellTrials.length+" completed. Untimed, fixed exercises; your saved battle is unchanged. Page "+(page+1)+" of "+pages+".",[
+ ...spellTrials.slice(page*3,page*3+3).map(t=>choice("trial-"+t.id,t.title+(options.solvedTrials.includes(t.id)?" — solved":""),()=>startSpellTrial(t.id))),
+ ...(pages>1?[choice("trial-page",page+1<pages?"Next trials":"First trials",()=>spellTrialMenu((page+1)%pages))]:[]),choice("back","Main Menu",title)])
 }
 function startSpellTrial(id){
  const original=practice?.trial?practice.original:game,session=createSpellTrial(id);
@@ -184,22 +186,23 @@ function startSpellTrial(id){
  practice={original,trial:session};game=session.game;spellTrialBrief()
 }
 function spellTrialBrief(showHint=false){
- const {spec}=practice.trial;
+ const {spec}=practice.trial,spells=trialSpells(spec);
  draw(spec.title,spec.goal+(showHint?" Hint: "+spec.hint:""),[
- choice("cast","Choose "+spec.spell+" target",spellTrialTarget),
+ ...spells.map(n=>choice(spells.length===1?"cast":"cast-"+n,spells.length===1?"Choose "+n+" target":n+" · "+R.chance(game,n)+"%",()=>spellTrialTarget(n))),
  choice("hint",showHint?"Hide hint":"Hint",()=>spellTrialBrief(!showHint)),
  choice("back","Back to trials",spellTrialMenu)])
 }
-function spellTrialTarget(){
+function spellTrialTarget(spell){
  const session=practice.trial,{spec}=session;
- boardSelect(spec.spell+" trial",spec.goal,R.castTargets(game,0,spec.spell),(point,back)=>confirm("Cast "+spec.spell+"?",R.describe(game,point),back,()=>{
-  if(!attemptSpellTrial(session,point))return spellTrialTarget();
+ boardSelect(spell+" trial",spec.goal,R.castTargets(game,0,spell),(point,back)=>confirm("Cast "+spell+"?",R.describe(game,point),back,()=>{
+  if(!attemptSpellTrial(session,point,spell))return spellTrialTarget(spell);
   if(session.won&&!options.solvedTrials.includes(spec.id)){options.solvedTrials.push(spec.id);put(PREF,options)}
-  draw(session.won?"Trial complete":"Try again",last()+(session.won?" Objective achieved.":" "+spec.hint),[
+  const result=last()+(session.feedback?" "+session.feedback:"")+(session.won?" Objective achieved.":" "+spec.hint);
+  draw(session.won?"Trial complete":"Try again",result,[
    choice("retry","Retry trial",()=>startSpellTrial(spec.id)),
    choice("trials","Back to trials",spellTrialMenu),
-   choice("repeat","Repeat result",()=>bridge.announce(last()))],{eventPoint:point,effect:"magic",spellEffect:spec.spell,effectOrigin:R.wizard(game,0)})
- }),spellTrialBrief,{spell:spec.spell})
+   choice("repeat","Repeat result",()=>bridge.announce(result))],{eventPoint:point,effect:"magic",spellEffect:spell,effectOrigin:R.wizard(game,0)})
+ }),spellTrialBrief,{spell})
 }
 function practiceSummon(){
  draw("Tutorial 2/5 — Casting","Each round starts with one spell per wizard. Real summons can fail; illusions always appear but Disbelieve can remove them. Practise summoning an illusion of a Giant Rat.",[choice("cast","Choose Giant Rat target",()=>boardSelect("Tutorial — Summon Giant Rat","Choose an empty square next to Merlin.",R.castTargets(game,0,"Giant Rat"),(p,back)=>confirm("Summon here?",R.describe(game,p),back,()=>{if(R.cast(game,0,"Giant Rat",p,true))practiceMove()}),practiceSummon)),choice("back","Leave tutorial",endPractice)])

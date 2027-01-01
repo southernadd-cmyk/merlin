@@ -38,11 +38,16 @@ try{
   for(const id of ["raise","subversion"]){
    await choose("trial-"+id);await choose("cast");await choose("square-3-3");await choose("yes");await title("Trial complete");await choose("trials");
   }
-  assert.match(await page.locator("#message").textContent(),/3 of 3 completed/);
+  assert.match(await page.locator("#message").textContent(),/3 of 6 completed/);
+  await choose("trial-page");await choose("trial-mounted");await choose("cast");await choose("square-3-3");await choose("yes");await title("Trial complete");await choose("trials");
+  await choose("trial-undead");await choose("cast-Magic Shield");await choose("square-1-4");await choose("yes");await title("Try again");
+  await choose("retry");await choose("cast-Magic Sword");await choose("square-1-4");await choose("cancel");await choose("square-1-4");await choose("yes");await title("Trial complete");await choose("trials");
+  await choose("trial-alignment");await choose("cast-Law-2");await choose("square-1-4");await choose("yes");await title("Trial complete");assert.match(await page.locator("#message").textContent(),/80 percent/);await choose("trials");
+  assert.match(await page.locator("#message").textContent(),/6 of 6 completed/);
   assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"))),original);
-  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("merlin-options-v1")).solvedTrials),["illusion","raise","subversion"]);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("merlin-options-v1")).solvedTrials),["illusion","raise","subversion","mounted","undead","alignment"]);
   await page.reload();await title("The ancient clearing");
-  await choose("how");await choose("trials");assert.match(await page.locator("#message").textContent(),/3 of 3 completed/);
+  await choose("how");await choose("trials");assert.match(await page.locator("#message").textContent(),/6 of 6 completed/);
   await choose("back");await title("The ancient clearing");assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"))),original);
   assert.deepEqual(errors,[]);await page.close();
   console.log("PASS spell trials "+(auto?"one switch":"two switches")+" "+width+"x"+height);
@@ -68,9 +73,14 @@ try{
   await native("trial-"+id);await native("cast");await native("square-3-3");await native("yes");
   assert.equal(await frame.locator("#title").textContent(),"Trial complete");await native("trials");
  }
- assert.match(await frame.locator("#message").textContent(),/3 of 3 completed/);
+ await native("trial-page");
+ for(const [id,spell,point] of [["mounted","cast","square-3-3"],["undead","cast-Magic Sword","square-1-4"],["alignment","cast-Law-2","square-1-4"]]){
+  await native("trial-"+id);await native(spell);await native(point);await native("yes");
+  assert.equal(await frame.locator("#title").textContent(),"Trial complete");await native("trials");
+ }
+ assert.match(await frame.locator("#message").textContent(),/6 of 6 completed/);
  assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),prefix+"battle"),original);
- assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).solvedTrials,prefix+"options"),["illusion","raise","subversion"]);
+ assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).solvedTrials,prefix+"options"),["illusion","raise","subversion","mounted","undead","alignment"]);
  assert.equal(await p.evaluate(()=>localStorage.getItem("merlin-options-v1")),null);
  await p.close();console.log("PASS Hub keyboard and profile isolation");
 }finally{await browser.close();server.close()}
