@@ -47,3 +47,6 @@ button.scan.braked{outline-style:dotted}
 
 /* Fixed overhead board: a shared label layer above both graphics backends. */
 #arena #board-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto;z-index:2}#magic-cue{z-index:3}#arena .arena-caption{z-index:4;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,1.3vw,16px);padding:4px 8px;bottom:5px;line-height:1.25}#arena #three canvas{width:100%;height:100%}
+
+/* Keep the live choice text available to assistive technology without creating a layout or scan stop. */
+#scan-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
