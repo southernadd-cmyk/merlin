@@ -32,7 +32,7 @@ const browser=await chromium.launch({args:["--no-sandbox","--enable-unsafe-swift
 try{
  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await page.addInitScript(()=>{if(window===top){localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:true,scanSpeedIndex:0,parking:"off",inputSensitivityIndex:0}))}});
  if(live)await page.route(liveOrigin+"/switch/",route=>route.fulfill({status:200,contentType:"text/html",body:host}));
  await page.goto(live?liveOrigin+"/switch/":"http://127.0.0.1:"+server.address().port+"/switch/");

@@ -50,3 +50,6 @@ button.scan.braked{outline-style:dotted}
 
 /* Keep the live choice text available to assistive technology without creating a layout or scan stop. */
 #scan-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* A downloaded release reports device speech independently of scan focus. */
+#offline-speech-note{font:500 .85rem/1.3 system-ui,sans-serif;margin:.25rem 0;color:inherit}#offline-speech-note[hidden]{display:none}

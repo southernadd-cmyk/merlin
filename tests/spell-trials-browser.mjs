@@ -14,7 +14,7 @@ try{
  if(!process.env.MERLIN_ONLY_NATIVE)for(const [auto,width,height] of [[false,1280,720],[true,390,844]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:"reduce"});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+  await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
   await page.addInitScript(({auto,original})=>{
    if(!localStorage.getItem("merlin-battle-v1"))localStorage.setItem("merlin-battle-v1",JSON.stringify(original));
    localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));
@@ -56,7 +56,7 @@ try{
  // with the Hub-profile battle and completion preferences isolated.
  const profile="0123456789abcdef0123456789abcdef",prefix="switch-hub-save-v1:"+profile+":merlin:";
  const p=await browser.newPage({viewport:{width:853,height:480},reducedMotion:"reduce"});
- await p.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await p.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await p.route(url+"switch/",r=>r.fulfill({contentType:"text/html",body:'<iframe title="Merlin" style="width:100%;height:95vh;border:0" src="/?hubKeyboard=1&hubProfile='+profile+'"></iframe>'}));
  await p.addInitScript(({prefix,original})=>{if(!localStorage.getItem(prefix+"battle"))localStorage.setItem(prefix+"battle",JSON.stringify(original));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));},{prefix,original});
  await p.goto(url+"switch/");

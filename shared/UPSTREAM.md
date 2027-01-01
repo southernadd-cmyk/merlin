@@ -1,6 +1,6 @@
 # Upstream shared modules
 
-Unmodified MIT modules from https://github.com/NARBEHOUSE/Narbehouse.github.io/tree/main/bennyshub/shared, retrieved 13 December 2026. Blob identifiers:
+MIT modules from https://github.com/NARBEHOUSE/Narbehouse.github.io/tree/main/bennyshub/shared, retrieved 13 December 2026. Upstream baseline blob identifiers:
 
 - platform.js: bcc58f46a1625e7793d399fce6e2fa8b21d8d5f6
 - scan-status-badge.js: e29ae4c448ac58fbcc42f67a8ab434f23e82f01e
@@ -14,3 +14,5 @@ Unmodified MIT modules from https://github.com/NARBEHOUSE/Narbehouse.github.io/t
 - communication-speech.js: c9930c6f8eeb757572c2bd3f1bb009e3b655a0ec
 
 Standalone communication speaker worker assets are not included in this foundation. Same-origin hub communication integration and external-frame settings transport need validation. Standard browser voice fallback remains available.
+
+Local voice-manager, communication-speech and iOS wake-up adaptations restrict offline launches to local device voices without changing the saved settings. The upstream scanner and platform input boundary remain unchanged.

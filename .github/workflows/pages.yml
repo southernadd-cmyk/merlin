@@ -20,9 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check app.mjs && node --check scene.mjs && node --test tests/*.test.mjs
+      - run: node --check app.mjs && node --check scene.mjs && node --test tests/*.test.mjs tests/*.test.cjs
       - uses: actions/configure-pages@v5
       - run: node scripts/build-pages.mjs
+      - run: node scripts/check-offline-manifest.mjs
       - name: Select unique artifact name
         id: artifact
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"

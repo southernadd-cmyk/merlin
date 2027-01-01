@@ -22,7 +22,7 @@ try{
  for(const [auto,width,height] of [[false,1280,720],[true,390,844]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:"reduce"});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+  await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
   await page.addInitScript(({auto,state})=>{
    localStorage.setItem("merlin-battle-v1",JSON.stringify(state));
    localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));
@@ -99,7 +99,7 @@ try{
  // In native keyboard mode the browser's real focus is the announcement source.
  const page=await browser.newPage();
  await page.addInitScript(({state,prefix})=>{localStorage.setItem(prefix+"battle",JSON.stringify(state));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}))},{state,prefix});
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await page.goto(url+"switch/");
  const frame=await page.locator("iframe").elementHandle().then(e=>e.contentFrame());
  await wait(frame,()=>document.querySelector("#game")?.dataset.keyboardNavigation==="true"&&document.querySelector("#choices button"));

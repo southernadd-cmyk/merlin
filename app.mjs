@@ -68,6 +68,20 @@ for(const element of [commandDeck,$("message"),$("choices"),$("board-controls"),
 window.addEventListener("resize",()=>fitCommands(true));
 
 const audio=createGameAudio(SafeAudio,options);
+// Use device voices temporarily for a pinned download. Keep the saved voice,
+// settings and the external reader's scanned-choice fallback unchanged.
+const offlineNote=$("offline-speech-note");let offlineHelp=0;
+function offlineVoiceNote(){if(!voice.isOffline())return "";return !voice.getSettings().ttsEnabled?"Offline: speech off. Text remains available.":voice.getOfflineVoice()?"Offline: device speech; saved voice unchanged.":"Offline speech unavailable. Text remains available."}
+function refreshOfflineVoice(){const note=offlineVoiceNote();offlineNote.hidden=!note;if(note!==offlineNote.textContent)offlineNote.textContent=note;fitCommands()}
+voice.onSettingsChange(()=>queueMicrotask(refreshOfflineVoice));window.addEventListener("online",refreshOfflineVoice);window.addEventListener("offline",refreshOfflineVoice);refreshOfflineVoice();
+function requestHelp(text,communication=true){
+ const fallback=()=>voice.speak(text,{force:true});
+ if(!voice.isOffline())return communication?NarbeCommunicationSpeech.help(fallback,text):fallback();
+ const revision=++offlineHelp;offlineNote.hidden=false;offlineNote.textContent="Help request: "+text;
+ const ticket=NarbeCommunicationSpeech.help(fallback,text);
+ ticket?.finished.then(result=>{if(revision!==offlineHelp)return;offlineNote.textContent="Help request: "+text+(result?.reason==="end"?" Device speech completed.":" Speech unavailable or stopped.");fitCommands()});
+ return ticket;
+}
 const scanAnnouncement=keyboardNavigation?null:createScanAnnouncement($("scan-announcement"),voice.getSettings().ttsEnabled);
 if(keyboardNavigation)$("scan-announcement").hidden=true;
 else voice.onSettingsChange(()=>queueMicrotask(()=>scanAnnouncement.speechEnabled(voice.getSettings().ttsEnabled)));
@@ -98,6 +112,7 @@ function draw(title,message,choices,{restoreId=null,redraw=false,announce=true,b
   keyboardScreen=nextKey;
  }
  stopDemo();stopRivalPlayback();audio.stop();
+ if(voice.isOffline()){offlineHelp++;refreshOfflineVoice()}
  boardMode=board;$("game").classList.toggle("board-picker",!!board);$("board-controls").hidden=!board||keyboardNavigation;$("caption").hidden=!board;$("caption").textContent=board?"Choose a highlighted row or square":"";const key=redraw?current.key:"screen-"+(++menuSerial);current={key,title,message,choices,eventPoint};$("game").classList.toggle("settings-screen",title.startsWith("Settings "));$("game").classList.toggle("library-menu",title==="The ancient clearing"||title==="Spell Library"||categories.some(c=>title.startsWith(c.name+" ")));$("game").dataset.effect=effect;$("game").dataset.spellEffect=spellEffect;$("game").dataset.effectOrigin=effectOrigin?JSON.stringify(effectOrigin):"";$("game").dataset.attackKind=attackKind;$("game").dataset.eventKey=key;
  // The title keeps its illustrated splash; live battles use the tactical
  // table and grimoire. This class is presentation-only, never a scan stop.
@@ -254,7 +269,7 @@ function settings(back,page=0,redraw=false){
  if(keyboardNavigation)pages=pages.map(group=>group.filter(a=>!["auto","speed","sensitivity"].includes(a.id))).filter(group=>group.length);
  draw("Settings "+(page+1)+" of "+pages.length+" pages",pages[page].some(a=>a.id==="quick-move")?"Brief skips routine rival moves and introductions. Quick moves skip confirmation only for safe adjacent creature moves. Attacks still confirm.":keyboardNavigation?"Keyboard navigation is active. Switch scan preferences are unchanged.":"Change access preferences.",[...pages[page],choice("page","Next settings page",()=>settings(back,(page+1)%pages.length)),choice("back","Back",back)],{redraw,announce:!redraw});
 }
-function pause(back=play){audio.stop();if(practice?.trial)return draw("Trial paused","Your saved battle is unchanged.",[choice("continue","Continue",back),choice("menu","Leave trial",spellTrialMenu)]);if(practice)return draw("Tutorial paused","Practice waits. Your saved battle is unchanged.",[choice("continue","Continue",back),choice("help","I Need Help",()=>voice.speak("I need help, please!",{force:true})),choice("menu","Leave tutorial",endPractice)]);draw("Paused","Your battle waits.",[choice("continue","Continue",back),choice("restart","Restart",()=>confirm("Restart battle?","This will replace the saved battle.",()=>pause(back),restartGame)),choice("settings","Settings",()=>settings(()=>pause(back))),choice("help","I Need Help",()=>{NarbeCommunicationSpeech.help(()=>voice.speak("I need help, please! I need help, please!",{force:true}),"I need help, please! I need help, please!")}),choice("menu","Main Menu",()=>confirm("Main Menu?","Your battle is saved.",()=>pause(back),title)),choice("exit","Exit Game",()=>exit(()=>pause(back)))])}
+function pause(back=play){audio.stop();if(practice?.trial)return draw("Trial paused","Your saved battle is unchanged.",[choice("continue","Continue",back),choice("menu","Leave trial",spellTrialMenu)]);if(practice)return draw("Tutorial paused","Practice waits. Your saved battle is unchanged.",[choice("continue","Continue",back),choice("help","I Need Help",()=>requestHelp("I need help, please!",false)),choice("menu","Leave tutorial",endPractice)]);draw("Paused","Your battle waits.",[choice("continue","Continue",back),choice("restart","Restart",()=>confirm("Restart battle?","This will replace the saved battle.",()=>pause(back),restartGame)),choice("settings","Settings",()=>settings(()=>pause(back))),choice("help","I Need Help",()=>requestHelp("I need help, please! I need help, please!")),choice("menu","Main Menu",()=>confirm("Main Menu?","Your battle is saved.",()=>pause(back),title)),choice("exit","Exit Game",()=>exit(()=>pause(back)))])}
 function list(titleText,message,entries,back,page=0,extras=[]){const size=3,pages=Math.max(1,Math.ceil(entries.length/size));page=Math.min(page,pages-1);draw(titleText+" "+(page+1)+" of "+pages+" pages",message,[...entries.slice(page*size,(page+1)*size),...(pages>1?[choice("page","Next page",()=>list(titleText,message,entries,back,(page+1)%pages,extras))]:[]),...extras,choice("back","Back",back)])}
 function boardSelect(heading,message,points,onSelect,back,{row=null,restoreId=null,extras=[],spell=null,forceGrid=false,page=0,inspectionExit=false}={}){
  const groups=groupSquares(points),mode=selectorMode(points,{spell,forceGrid}),config={extras,spell,forceGrid,inspectionExit},selected=groups.find(g=>g.y===row);
@@ -346,7 +361,7 @@ function rivalScreen({manual=!options.rivalAuto,notice="",announce=true,intro=fa
   if(result?.reason==="disabled"||!voice.getSettings().ttsEnabled){delay(reading);return}
   // A failed, cancelled or timed-out owned ticket cannot advance past an
   // unheard event. Leave the text visible with replay and manual controls.
-  if(!retry){p.timer=setTimeout(()=>speakEvent(true),650);return}
+  if(!retry&&!(voice.isOffline()&&result?.reason==="unavailable")){p.timer=setTimeout(()=>speakEvent(true),650);return}
   pauseRivals("Speech unavailable. Choose Next event to continue, retry speech, or continue without speech.",true,true);
  },()=>{if(valid())pauseRivals("Speech unavailable. Choose Next event to continue, retry speech, or continue without speech.",true,true)});
  };

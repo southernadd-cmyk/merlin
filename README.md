@@ -82,7 +82,7 @@ Artwork licences apply to the relevant assets, not automatically to the whole ga
 
 ## Development
 
-Serve the repository using a static HTTP server and open `index.html`. Three.js is pinned to 0.170.0 via jsDelivr ([MIT licence](https://github.com/mrdoob/three.js/blob/r170/LICENSE)); the Canvas fallback remains playable if the module or WebGL is unavailable.
+Serve the repository using a static HTTP server and open `index.html`. Three.js is pinned to 0.170.0 and vendored locally ([MIT licence](vendor/three-r170/LICENSE)); the Canvas fallback remains playable if the module or WebGL is unavailable.
 
 With Node.js 22:
 
@@ -99,3 +99,6 @@ A compatible hub can launch Merlin with a profile identity. Each player then has
 ## Licence
 
 The [MIT licence](LICENSE) covers this game's own source code only. The artwork keeps its own licences, including CC BY-SA 3.0: see [LPC-CREDITS.txt](LPC-CREDITS.txt).
+
+### Offline play in Switch Game Hub
+Once Merlin is enabled for offline play in the Hub, select **Offline options** from its game information, review the size, and confirm the download while connected. The verified snapshot includes every staged game module, renderer, atlas, animation, font and licence. **Play offline** uses the downloaded release from the Hub; the same player’s battle and trial records remain available when reconnecting. Removing a download does not erase saves. The local r170 renderer needs no CDN; Canvas remains available on devices without WebGL. Offline speech uses an available device-local voice without changing the saved voice; without one, readable text and the scanned-choice announcement remain available, including a visible Help request. Rival event recovery still permits the player to reread an event before proceeding.

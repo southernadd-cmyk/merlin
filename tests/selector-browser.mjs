@@ -13,7 +13,7 @@ const seed=R.createGame(2,4,4);seed.players[0].hand=["Giant Rat","Wall"];
 async function press(page,key){await page.waitForTimeout(80);await page.keyboard.press(key);await page.waitForTimeout(80)}
 const check=async(page,selector,expected)=>{await page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[selector,expected]);};
 try{
- {const page=await browser.newPage();await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ {const page=await browser.newPage();await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}))},seed);
  await page.goto(url);await page.waitForFunction(()=>document.querySelector("#game").dataset.demo==="true");
  assert.match(await page.locator("#summary").textContent(),/Demo.*8 wizards/);
@@ -29,7 +29,7 @@ try{
  const state=R.createGame(2,4,7),merlin=R.wizard(state,0);
  Object.assign(merlin,{x:0,y:0});
  state.units.push({...R.spells["Giant Rat"],id:state.nextId++,owner:1,x:1,y:0,illusion:true});
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}));localStorage.setItem("merlin-options-v1",JSON.stringify({large:true}))},state);
  await page.goto(url);
  await page.getByRole("button",{name:"Continue saved battle",exact:true}).click();
@@ -59,7 +59,7 @@ try{
  const orc={...R.spells.Orc,id:state.nextId++,owner:0,x:3,y:4,remaining:3};
  state.units.push(orc,{...R.spells["Giant Rat"],id:state.nextId++,owner:1,x:6,y:4,remaining:0});
  const expected=structuredClone(state);R.move(expected,orc.id,{x:4,y:4});
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("merlin-options-v1",JSON.stringify({quickMove:true,soundMode:"Off"}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},state);
  await page.goto(url);
  const hit=async id=>{
@@ -76,7 +76,7 @@ try{
  await page.close();}
  // Optional animations must never block the first interactive choices.
  {const page=await browser.newPage();let release;const gate=new Promise(r=>release=r);
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await page.route(/\/anim-.*\.png$/,async route=>{await gate;await route.continue()});
  try{
   const requested=page.waitForRequest(/\/anim-merlin-cast\.png$/);
@@ -93,7 +93,7 @@ try{
  // selection starts automatically as soon as the art arrives.
  {const page=await browser.newPage();let release;const gate=new Promise(r=>release=r);
  let animationRequests=0;page.on("request",r=>{if(/\/anim-.*\.png$/.test(r.url()))animationRequests++});
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await page.route(/\/(humanoids|animals|mounts|flying|dragons|undead|spell-atlas|wall-autotiles|fire-autotiles|blob-autotiles)\.png$/,async route=>{await gate;await route.continue()});
  try{await page.goto(url,{waitUntil:"commit"});await check(page,"#title","The ancient clearing");
  await page.locator('[data-id="new"]').click();await check(page,"#title","Prepare for battle");
@@ -111,7 +111,7 @@ try{
  for(const [width,height] of [[1440,900],[390,844],[806,360],[1755,790],[1404,632],[1170,526]]){
  const page=await browser.newPage({viewport:{width,height}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,inputSensitivityIndex:0,scanSpeedIndex:1,parking:"off"}))},seed);
  await page.goto(url);
  const approved=await page.evaluate(async()=>{const {approvedArtReady,sprite}=await import("./scene.mjs");const {spriteMap}=await import("./approved-sprites.mjs");const ok=await approvedArtReady;return {ok,missing:Object.keys(spriteMap).filter((name,i)=>sprite({name,id:-100,owner:0,wizard:i<8}).dataset.approved!=="true")}});assert.equal(approved.ok,true,"Approved PNG atlases must load from the served deployment");assert.deepEqual(approved.missing,[],"No approved roster member may silently fall back to old artwork");
@@ -312,7 +312,7 @@ try{
  // but does not require a speech ticket for unambiguous routine movement.
  {const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:"reduce"});
  const state=R.createGame(4,4,91),expected=structuredClone(state);R.beginMovement(expected);R.endRound(expected);
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("merlin-options-v1",JSON.stringify({rivalAuto:true,rivalBrief:true,rivalPace:2,soundMode:"Off"}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:true}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},state);
  await page.goto(url);
  await page.evaluate(()=>{const v=window.NarbeVoiceManager,old=v.speak;window.briefSpoken=[];v.speak=(text,...args)=>{if(!document.querySelector('[data-id="pause"]')?.textContent.includes("either switch"))return old(text,...args);window.briefSpoken.push(text);return {started:Promise.resolve(true),finished:Promise.resolve({reason:"end",started:true}),cancel(){}}}});
@@ -331,7 +331,7 @@ try{
  // Full eight-wizard casting phase, speech ticket ownership, pause and
  // resume, manual step, saved cursor and return to a stationary choice.
  const p=await browser.newPage({viewport:{width:1440,height:900}});
- await p.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await p.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  const initial=R.createGame(8,4,91);
  const expected=structuredClone(initial);R.beginMovement(expected);
  await p.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("merlin-options-v1",JSON.stringify({rivalAuto:true,rivalPace:2}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},initial);
@@ -367,7 +367,7 @@ try{
  await p.close();
  // Reproduce the reported failure with TTS enabled and two failed tickets.
  const recovery=await browser.newPage({viewport:{width:1440,height:900}});
- await recovery.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await recovery.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  const recoverySeed=R.createGame(2,4,91);
  await recovery.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("merlin-options-v1",JSON.stringify({rivalAuto:true,rivalPace:2,soundMode:"Off"}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:true}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},recoverySeed);
  await recovery.goto(url);
@@ -382,7 +382,7 @@ try{
  assert.equal(await recovery.evaluate(()=>window.NarbeVoiceManager.getSettings().ttsEnabled),false);
  await recovery.close();
  const safePage=await browser.newPage({viewport:{width:1440,height:900}});
- await safePage.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await safePage.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
  await safePage.addInitScript(()=>{localStorage.setItem("merlin-options-v1",JSON.stringify({level:8,count:2}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))});
  await safePage.goto(url);
  await safePage.locator('[data-id="new"]').click();
@@ -400,7 +400,7 @@ try{
  for(const [width,height] of [[632,304],[640,360]]) {
   const page=await browser.newPage({viewport:{width,height}});
   try{
-   await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+   await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
    await page.addInitScript(s=>{localStorage.setItem("merlin-battle-v1",JSON.stringify(s));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off"}))},seed);
    await page.goto(url);await page.locator('[data-id="continue"]').waitFor();await page.evaluate(()=>document.fonts.ready);
    const fit=async(label)=>{const bad=await page.evaluate(()=>{
@@ -424,7 +424,7 @@ try{
  // Exercise the deployed game in a real same-origin hub iframe, with two distinct identities.
  const profilesPage=await browser.newPage({viewport:{width:1440,height:900}});
  try{
-  await profilesPage.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+  await profilesPage.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
   await profilesPage.route(url+"switch/",r=>r.fulfill({contentType:"text/html",body:'<!doctype html><iframe id="profile-game" style="width:100vw;height:95vh;border:0"></iframe>'}));
   await profilesPage.goto(url+"switch/");
   const p1="a".repeat(32),p2="b".repeat(32),prefix=id=>"switch-hub-save-v1:"+id+":merlin:";

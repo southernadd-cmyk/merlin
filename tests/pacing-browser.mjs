@@ -23,7 +23,7 @@ const browser=await chromium.launch({executablePath:process.env.MERLIN_CHROMIUM|
 try{
  async function start(seed,tts=false){
   const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
-  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+  await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
   await page.addInitScript(({prefix,seed,tts})=>{if(window===top){localStorage.setItem(prefix+"battle",JSON.stringify(seed));localStorage.setItem(prefix+"options",JSON.stringify({rivalAuto:true,rivalPace:1,soundMode:"Off"}));localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:tts}));localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:false,parking:"off",inputSensitivityIndex:0}))}},{prefix,seed,tts});
   await page.goto("http://127.0.0.1:"+server.address().port+"/switch/");
   await page.locator("#launch").click();
