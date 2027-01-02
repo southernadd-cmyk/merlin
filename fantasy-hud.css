@@ -393,3 +393,26 @@ header .brand h1 .brand-subtitle{display:block;font-size:clamp(12px,1.35vw,22px)
   opacity:.48;
  }
 }
+
+/* Extreme browser zoom leaves too little height to show a useful battlefield
+   and every command at once. Keep both in a vertically reflowing game, with
+   a full viewport of command space. The selected command follows automatically
+   instead of clipping; the battlefield remains above it, not discarded. */
+@media(max-height:360px) and (max-width:600px) {
+ #game#game,#game#game.expanded-deck,#game#game.board-picker,#game#game.expanded-deck.board-picker{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto minmax(100px,32dvh) minmax(120px,calc(100dvh - 12px))!important;
+  height:100dvh;max-height:100dvh;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;scroll-behavior:auto;
+ }
+ #game#game header{grid-column:1;grid-row:1}
+ #game#game #illustration,#game#game #landscape-frieze{display:none!important}
+ #game#game #arena{display:block;grid-column:1;grid-row:2;min-height:100px}
+ #game#game #command{grid-column:1;grid-row:3;min-width:0;min-height:120px}
+ #game#game:not(.board-picker) #choices,#game#game[data-keyboard-navigation=true] #choices{
+  grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content;
+ }
+ #game#game #choices button,#game#game #board-controls button{
+  min-width:0;min-height:64px;height:auto;overflow-wrap:anywhere;white-space:normal;
+ }
+}
