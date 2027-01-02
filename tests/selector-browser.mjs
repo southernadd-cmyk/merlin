@@ -52,6 +52,46 @@ try{
  assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"))),state);
  await page.close();
  }
+
+ // A 320×256 CSS-pixel Hub host leaves roughly 312×167 in the game.
+ // Check the visible board picker, not its intentionally hidden internal
+ // buttons. Actual switch selection must reveal commands without scrolling.
+ for(const auto of [false,true]){
+  const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:"reduce"});
+  await page.route("**/vendor/three-r170/three.module.min.js",r=>r.abort());
+  await page.addInitScript(auto=>{
+   localStorage.setItem("merlin-options-v1",JSON.stringify({count:2,level:1,soundMode:"Off"}));
+   localStorage.setItem("narbe-voice-settings",JSON.stringify({ttsEnabled:false}));
+   localStorage.setItem("narbe-scan-settings",JSON.stringify({autoScan:auto,inputSensitivityIndex:0,scanSpeedIndex:0,parking:"off"}));
+  },auto);
+  await page.goto(url);await check(page,"#title","The ancient clearing");
+  async function chosen(id,verify=false){
+   const matched=()=>page.locator("#game").getAttribute("data-choice-selected").then(x=>x===id);
+   if(auto)await page.waitForFunction(id=>document.querySelector("#game").dataset.choiceSelected===id,id,{timeout:45000});
+   else for(let n=0;n<50&&!await matched();n++)await press(page,"Space");
+   assert.equal(await matched(),true,id+" reachable by switch");
+   if(verify){
+    const current=await page.locator("#game").evaluate(e=>e.classList.contains("board-picker"));
+    const el=current?page.locator("#board-current"):page.locator('#choices [data-id="'+id+'"]');
+    const geometry=await el.evaluate(e=>{
+     const r=e.getBoundingClientRect(),deck=document.querySelector("#command").getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+     return {inside:r.top>=Math.max(deck.top,0)-2&&r.bottom<=Math.min(deck.bottom,innerHeight)+2&&r.left>=0&&r.right<=innerWidth+1,
+      labelFits:e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1,hit:hit===e||e.contains(hit),width:r.width,height:r.height};
+    });
+    assert.ok(geometry.inside&&geometry.labelFits&&geometry.hit&&geometry.width>=24&&geometry.height>=64,id+" "+JSON.stringify(geometry));
+   }
+   await press(page,"Enter");
+  }
+  await chosen("new");await chosen("start");await check(page,"#title","Choose a spell");
+  const before=await page.evaluate(()=>localStorage.getItem("merlin-battle-v1"));
+  await page.setViewportSize({width:312,height:167});
+  await chosen("board",true);await check(page,"#title","Inspect battlefield");
+  await chosen("back",true);await check(page,"#title","Choose a spell");
+  assert.equal(await page.evaluate(()=>localStorage.getItem("merlin-battle-v1")),before,"Inspection still read-only");
+  await chosen("pause",true);await check(page,"#title","Paused");
+  assert.ok(await page.locator("#arena").evaluate(e=>e.getBoundingClientRect().height>=100),"Real board remains available above the commands");
+  await page.close();
+ }
  // Quick moves never change the underlying engine or commit attacks/dangerous
  // steps. After a safe square they immediately offer the next destination.
  {const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:"reduce"});

@@ -48,6 +48,13 @@ function revealCommand(button){
  const top=deck.top+commandDeck.clientTop,bottom=top+commandDeck.clientHeight;
  if(target.top<top||target.height>commandDeck.clientHeight)commandDeck.scrollTop+=target.top-top;
  else if(target.bottom>bottom)commandDeck.scrollTop+=target.bottom-bottom;
+ // The extreme-height reflow is a scrollable game root, not a tiny clipped
+ // deck. Follow the actual visible control (board-current for board picks).
+ if(getComputedStyle(gameRoot).overflowY==="auto"){
+  const a=button.getBoundingClientRect(),g=gameRoot.getBoundingClientRect(),top=g.top+gameRoot.clientTop,bottom=top+gameRoot.clientHeight;
+  if(a.top<top||a.height>gameRoot.clientHeight)gameRoot.scrollTop+=a.top-top;
+  else if(a.bottom>bottom)gameRoot.scrollTop+=a.bottom-bottom;
+ }
 }
 function fitCommands(reset=false){
  if(reset){gameRoot.classList.remove("expanded-deck");commandDeck.scrollTop=0}

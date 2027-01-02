@@ -79,11 +79,11 @@ try{
   const original=page.viewportSize(),prior=await active(),ids=await frame.locator('#choices button').evaluateAll(es=>es.map(e=>e.dataset.id));
   const priorSave=await saved();
   try{
-   for(const viewport of [{width:853,height:480},{width:320,height:720},original]){
+   for(const viewport of [{width:853,height:480},{width:320,height:720},{width:320,height:256},original]){
     await page.setViewportSize(viewport);await page.waitForTimeout(100);
     if(viewport===original)await doubleText();
     for(const id of ids){await focus(id);await deckVisible(id)}
-    await page.screenshot({path:'artifacts/reflow-'+checkpoint+'-'+(viewport===original?'text200':viewport.width)+'.png'});
+    await page.screenshot({path:'artifacts/reflow-'+checkpoint+'-'+(viewport===original?'text200':viewport.width+'x'+viewport.height)+'.png'});
    }
   }finally{await restoreText();await page.setViewportSize(original);if(prior)await focus(prior)}
   assert.deepEqual(await saved(),priorSave,'Reflow and focus must not change the battle');
